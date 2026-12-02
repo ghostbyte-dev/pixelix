@@ -38,6 +38,10 @@ class VernissageDirectMessagesService(
         0
     }
 
+    override fun getConversation(conversationId: String) = loadResource<Conversation> {
+        throw NotImplementedError("Conversation not supported on Vernissage API yet")
+    }
+
     override fun getChatMessages(accountId: String, maxId: String?) = loadResource<Chat> {
         throw NotImplementedError("Chat not supported on Vernissage API yet")
     }

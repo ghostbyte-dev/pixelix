@@ -317,6 +317,11 @@ interface PixelfedApi {
     @GET("api/v1.1/direct/unread_count")
     suspend fun getUnreadCount(): PixelfedUnreadCountDto
 
+    @GET("api/v1.1/direct/conversations/{id}")
+    suspend fun getConversation(
+        @Path("id") conversationId: String
+    ): PixelfedConversationDto
+
     @GET("api/v1.1/direct/conversations/{id}/messages")
     suspend fun getChatMessages(
         @Path("id") conversationId: String,

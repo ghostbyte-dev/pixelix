@@ -71,6 +71,10 @@ class PixelfedDirectMessagesService(
         dto.primary + dto.requests
     }
 
+    override fun getConversation(conversationId: String) = loadResource {
+        api.getConversation(conversationId).toDomain()
+    }
+
     override fun getChatMessages(accountId: String, maxId: String?) = loadResource {
         api.getChatMessages(conversationId = accountId, maxId = maxId).toDomain(accountId)
     }

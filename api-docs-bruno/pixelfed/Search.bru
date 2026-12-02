@@ -5,15 +5,15 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/v2/search?q=photo&_pe=1&resolve=true&type=statuses
+  url: {{baseUrl}}/api/v2/search?q=hiebeler&_pe=1&resolve=true
   body: none
   auth: inherit
 }
 
 params:query {
-  q: photo
+  q: hiebeler
   _pe: 1
   resolve: true
-  type: statuses
+  ~type: statuses
   ~limit: 5
 }

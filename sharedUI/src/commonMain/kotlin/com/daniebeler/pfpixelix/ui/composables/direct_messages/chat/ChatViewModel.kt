@@ -28,8 +28,8 @@ class ChatViewModel(
     var chatState by mutableStateOf(ChatState())
     var newMessage by mutableStateOf("")
     var newMessageState by mutableStateOf(NewMessageState())
-    fun getChat(accountId: String, refreshing: Boolean = false) {
-        directMessagesService.getChat(accountId).onEach { result ->
+    fun getChatMessages(accountId: String, refreshing: Boolean = false) {
+        directMessagesService.getChatMessages(accountId).onEach { result ->
             chatState = when (result) {
                 is Resource.Success -> {
                     ChatState(
@@ -50,10 +50,10 @@ class ChatViewModel(
         }.launchIn(viewModelScope)
     }
 
-    fun getChatPaginated(accountId: String) {
+    fun getChatMessagesPaginated(accountId: String) {
         if (chatState.chat != null && !chatState.isLoading && !chatState.endReached) {
             if (chatState.chat!!.messages.isNotEmpty()) {
-                directMessagesService.getChat(accountId, chatState.chat!!.messages.last().id)
+                directMessagesService.getChatMessages(accountId, chatState.chat!!.messages.last().id)
                     .onEach { result ->
                         chatState = when (result) {
                             is Resource.Success -> {

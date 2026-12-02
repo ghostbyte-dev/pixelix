@@ -81,7 +81,7 @@ fun ChatComposable(
 ) {
     val lazyListState = rememberLazyListState()
     LaunchedEffect(Unit) {
-        viewModel.getChat(accountId)
+        viewModel.getChatMessages(accountId)
     }
 
     LaunchedEffect(viewModel.newMessageState) {
@@ -100,7 +100,7 @@ fun ChatComposable(
         ) {
             CustomPullToRefreshBox(
                 isRefreshing = viewModel.chatState.isRefreshing,
-                onRefresh = { viewModel.getChat(accountId, true) },
+                onRefresh = { viewModel.getChatMessages(accountId, true) },
                 enabled = PlatformFeatures.supportsPullToRefresh,
                 modifier = Modifier.imePadding()
             ) {
@@ -293,7 +293,7 @@ fun ChatComposable(
         }
 
         InfiniteListHandler(lazyListState = lazyListState) {
-            viewModel.getChatPaginated(accountId)
+            viewModel.getChatMessagesPaginated(accountId)
         }
     }
 }

@@ -10,6 +10,7 @@ import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedChatDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedCollectionDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedConversationDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDirectConversationsResponseDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDirectMessagesResponseDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedUnreadCountDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedInstanceDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedMediaAttachmentDto
@@ -313,6 +314,14 @@ interface PixelfedApi {
 
     @GET("api/v1.1/direct/unread_count")
     suspend fun getUnreadCount(): PixelfedUnreadCountDto
+
+    @GET("api/v1.1/direct/conversations/{id}/messages")
+    suspend fun getChatMessages(
+        @Path("id") conversationId: String,
+        @Query("limit") limit: Int = 20,
+        @Query("max_id") maxId: String? = null,
+        @Query("min_id") minId: String? = null
+    ): PixelfedDirectMessagesResponseDto
 
     @GET("api/v1.1/direct/thread")
     suspend fun getChat(

@@ -18,7 +18,7 @@ interface DirectMessagesService {
 
     fun getUnreadCount(): Flow<Resource<Int>>
 
-    fun getChat(accountId: String, maxId: String? = null): Flow<Resource<Chat>>
+    fun getChatMessages(accountId: String, maxId: String? = null): Flow<Resource<Chat>>
 
     fun sendMessage(createMessageDto: NewMessage): Flow<Resource<Message>>
 
@@ -46,10 +46,10 @@ class DirectMessagesServiceDelegate(
 
     override fun getUnreadCount(): Flow<Resource<Int>> = current.getUnreadCount()
 
-    override fun getChat(
+    override fun getChatMessages(
         accountId: String,
         maxId: String?
-    ): Flow<Resource<Chat>> = current.getChat(accountId, maxId)
+    ): Flow<Resource<Chat>> = current.getChatMessages(accountId, maxId)
 
     override fun sendMessage(createMessageDto: NewMessage): Flow<Resource<Message>> = current.sendMessage(createMessageDto)
 

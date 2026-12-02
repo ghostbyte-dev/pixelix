@@ -119,7 +119,9 @@ fun ConversationsComposable(
                         }) {
                             Box(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
                                 ConversationElementComposable(
-                                    conversation = it, navController = navController
+                                    conversation = it,
+                                    currentAccountId = viewModel.currentAccountId,
+                                    navController = navController
                                 )
                             }
                         }

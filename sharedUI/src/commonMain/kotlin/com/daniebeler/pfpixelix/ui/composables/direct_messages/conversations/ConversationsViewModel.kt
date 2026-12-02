@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.model.Account
+import com.daniebeler.pfpixelix.domain.service.general.AuthService
 import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesService
 import com.daniebeler.pfpixelix.domain.service.general.ExploreService
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
@@ -23,8 +24,12 @@ import kotlinx.coroutines.flow.onEach
 @Inject
 class ConversationsViewModel(
     private val dmService: DirectMessagesService,
-    private val exploreService: ExploreService
+    private val exploreService: ExploreService,
+    private val authService: AuthService
 ) : ViewModel() {
+
+    val currentAccountId: String
+        get() = authService.getCurrentSession()?.accountId.orEmpty()
 
     var conversationsState by mutableStateOf(ConversationsState())
     var newConversationUsername by mutableStateOf(TextFieldValue())

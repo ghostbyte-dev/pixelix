@@ -1,0 +1,23 @@
+info:
+  name: Chat
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/direct-messages/7701069918724164318/statuses?page=1&size=40"
+  params:
+    - name: page
+      value: "1"
+      type: query
+    - name: size
+      value: "40"
+      type: query
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

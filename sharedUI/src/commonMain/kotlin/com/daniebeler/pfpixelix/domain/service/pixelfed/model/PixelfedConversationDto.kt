@@ -14,7 +14,7 @@ data class PixelfedConversationDto(
 
 fun PixelfedConversationDto.toDomain(): Conversation {
     return Conversation(
-        id = this.id,
+        id = this.id.toString(),
         unread = this.unread,
         accounts = this.accounts.map { it.toDomain() },
         lastPost = this.lastPost.toDomain()

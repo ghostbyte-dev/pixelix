@@ -5,6 +5,7 @@ import com.daniebeler.pfpixelix.domain.model.Chat
 import com.daniebeler.pfpixelix.domain.model.Conversation
 import com.daniebeler.pfpixelix.domain.model.Message
 import com.daniebeler.pfpixelix.domain.model.NewMessage
+import com.daniebeler.pfpixelix.domain.model.PagePaginatedResponse
 import com.daniebeler.pfpixelix.domain.repository.pixelfed.PixelfedApi
 import com.daniebeler.pfpixelix.domain.service.pixelfed.PixelfedCollectionService
 import com.daniebeler.pfpixelix.domain.service.pixelfed.PixelfedDirectMessagesService
@@ -17,7 +18,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.Json
 
 interface DirectMessagesService {
-    fun getConversations(): Flow<Resource<List<Conversation>>>
+    fun getConversations(): Flow<Resource<PagePaginatedResponse<Conversation>>>
 
     fun getChat(accountId: String, maxId: String? = null): Flow<Resource<Chat>>
 
@@ -40,7 +41,7 @@ class DirectMessagesServiceDelegate(
             else -> pixelfed
         }
 
-    override fun getConversations(): Flow<Resource<List<Conversation>>> = current.getConversations()
+    override fun getConversations(): Flow<Resource<PagePaginatedResponse<Conversation>>> = current.getConversations()
 
     override fun getChat(
         accountId: String,

@@ -1,5 +1,6 @@
 package com.daniebeler.pfpixelix.domain.repository.vernissage
 
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedConversationDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageMediaAttachmentMetadataRequest
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedNodeInfoDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageAccountDto
@@ -416,4 +417,8 @@ interface VernissageApi {
 
     @GET
     suspend fun getNodeInfo(@Url domain: String): PixelfedNodeInfoDto
+
+    // Direct Messages
+    @GET("api/v1/direct-messages")
+    suspend fun getConversations(): VernissagePagePaginatedResponse<PixelfedConversationDto>
 }

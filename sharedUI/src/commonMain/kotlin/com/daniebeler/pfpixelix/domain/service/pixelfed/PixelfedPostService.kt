@@ -6,6 +6,7 @@ import com.daniebeler.pfpixelix.domain.model.NewReport
 import com.daniebeler.pfpixelix.domain.model.PaginatedResponse
 import com.daniebeler.pfpixelix.domain.model.Post
 import com.daniebeler.pfpixelix.domain.model.PostContext
+import com.daniebeler.pfpixelix.domain.model.toPixelfed
 import com.daniebeler.pfpixelix.domain.repository.pixelfed.PixelfedApi
 import com.daniebeler.pfpixelix.domain.service.general.AuthService
 import com.daniebeler.pfpixelix.domain.service.general.PostService
@@ -158,7 +159,7 @@ class PixelfedPostService(
     }
 
     override fun reportPost(reportBody: NewReport) = loadResource {
-        api.reportPost(json.encodeToString(reportBody)).toDomain()
+        api.reportPost(reportBody.toPixelfed()).toDomain()
     }
 
     override fun pinPost(postId: String): Flow<Resource<Post>> = loadResource {

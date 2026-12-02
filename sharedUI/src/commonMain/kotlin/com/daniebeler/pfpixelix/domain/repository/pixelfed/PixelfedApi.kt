@@ -25,6 +25,7 @@ import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedSearchDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedSettingsDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedTagDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.request.PixelfedNewPostRequest
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.request.PixelfedNewReportRequest
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.request.PixelfedUpdateUserRequest
 import de.jensklingenberg.ktorfit.Call
 import de.jensklingenberg.ktorfit.http.Body
@@ -396,7 +397,7 @@ interface PixelfedApi {
     @Headers("Content-Type: application/json")
     @POST("api/v1.1/report")
     suspend fun reportPost(
-        @Body reportPostBody: String
+        @Body reportPostBody: PixelfedNewReportRequest
     ): PixelfedReportResponseDto
 
     @POST("api/v1/statuses/{postId}/pin")

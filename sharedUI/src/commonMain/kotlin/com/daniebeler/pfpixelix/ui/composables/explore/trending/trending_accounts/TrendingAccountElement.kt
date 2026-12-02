@@ -43,7 +43,7 @@ fun TrendingAccountElement(
             .padding(8.dp)
             .fillMaxWidth()
             .clickable {
-                navController.navigate(Destination.Profile(account.id, account.username))
+                navController.navigate(Destination.Profile(account.id, account.acct))
             }
     ) {
 

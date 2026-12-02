@@ -61,7 +61,7 @@ fun AccountListItem(
     SegmentedListItem(
         onClick = {
             onClick()
-            navController.navigate(Destination.Profile(account.id, account.username))
+            navController.navigate(Destination.Profile(account.id, account.acct))
         },
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
         modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp),
@@ -159,7 +159,7 @@ fun CustomAccount(
     AccountRow(
         account = account, showFollowers = showFollowers, modifier = Modifier.clickable {
             onClick()
-            navController.navigate(Destination.Profile(account.id, account.username))
+            navController.navigate(Destination.Profile(account.id, account.acct))
         }) {
         FollowButton(
             firstLoaded = relationship != null,

@@ -82,7 +82,6 @@ import com.daniebeler.pfpixelix.utils.rememberBlurHashBitmap
 import com.daniebeler.pfpixelix.utils.timeAgo
 import com.daniebeler.pfpixelix.utils.zoomable.rememberZoomState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -131,6 +130,7 @@ import pixelix.app.generated.resources.software
 import pixelix.app.generated.resources.tag
 import pixelix.app.generated.resources.this_action_cannot_be_undone
 import pixelix.app.generated.resources.trash
+import kotlin.time.Duration.Companion.milliseconds
 
 private val HeartRedColor = Color(0xFFDD2E44)
 
@@ -349,7 +349,7 @@ private fun PostHeader(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(start = 16.dp, end = 12.dp).clickable {
-            navController.navigate(Destination.Profile(post.account.id, post.account.username))
+            navController.navigate(Destination.Profile(post.account.id, post.account.acct))
         }) {
         AsyncImage(
             model = post.account.avatar,

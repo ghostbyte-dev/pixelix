@@ -16,36 +16,25 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.daniebeler.pfpixelix.domain.model.request.MediaAttachmentMetadataRequest
-import com.daniebeler.pfpixelix.utils.KmpUri
-import com.daniebeler.pfpixelix.utils.parseExifMetadata
-import com.daniebeler.pfpixelix.utils.toKmpUri
-import io.github.vinceglb.filekit.dialogs.FileKitMode
-import io.github.vinceglb.filekit.dialogs.FileKitType
-import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
-import io.github.vinceglb.filekit.readBytes
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import io.github.vinceglb.filekit.dialogs.compose.PickerResultLauncher
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import pixelix.app.generated.resources.Res
+import pixelix.app.generated.resources.files
 import pixelix.app.generated.resources.photo
-import pixelix.app.generated.resources.select_images
+import pixelix.app.generated.resources.select_from_files
+import pixelix.app.generated.resources.select_from_gallery
 import pixelix.app.generated.resources.select_images_description
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EmptyImageTab(
-    supportVideos: Boolean,
-    addImage: (KmpUri, MediaAttachmentMetadataRequest) -> Unit
+    galleryLauncher: PickerResultLauncher,
+    filesLauncher: PickerResultLauncher
 ) {
-    val scope = rememberCoroutineScope()
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
@@ -55,30 +44,6 @@ fun EmptyImageTab(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            val launcher = rememberFilePickerLauncher(
-                type = if (supportVideos) {
-                    FileKitType.ImageAndVideo
-                } else {
-                    FileKitType.Image
-                }, mode = FileKitMode.Multiple()
-            ) { files ->
-                files?.forEach { file ->
-                    scope.launch(Dispatchers.Default) {
-                        try {
-                            val bytes = file.readBytes()
-
-                            val extractedMetadata = parseExifMetadata(bytes)
-
-                            withContext(Dispatchers.Main) {
-                                addImage(file.toKmpUri(), extractedMetadata)
-                            }
-                        } catch (e: Throwable) {
-                            e.printStackTrace()
-                        }
-                    }
-                }
-            }
-
             Text(stringResource(Res.string.select_images_description), textAlign = TextAlign.Center)
             Spacer(Modifier.height(12.dp))
 
@@ -86,7 +51,7 @@ fun EmptyImageTab(
             Button(
                 contentPadding = ButtonDefaults.contentPaddingFor(buttonSize, hasStartIcon = true),
                 onClick = {
-                    launcher.launch()
+                    galleryLauncher.launch()
                 },
             ) {
 
@@ -97,8 +62,31 @@ fun EmptyImageTab(
                 )
                 Spacer(Modifier.size(ButtonDefaults.iconSpacingFor(buttonSize)))
                 Text(
-                    stringResource(Res.string.select_images),
+                    stringResource(Res.string.select_from_gallery),
                     style = ButtonDefaults.textStyleFor(buttonSize)
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+
+            val smallerButtonSize = ButtonDefaults.ExtraSmallContainerHeight
+            Button(
+                contentPadding = ButtonDefaults.contentPaddingFor(
+                    smallerButtonSize,
+                    hasStartIcon = true
+                ),
+                onClick = {
+                    filesLauncher.launch()
+                },
+            ) {
+                Icon(
+                    vectorResource(Res.drawable.files),
+                    contentDescription = "",
+                    modifier = Modifier.size(ButtonDefaults.iconSizeFor(smallerButtonSize)),
+                )
+                Spacer(Modifier.size(ButtonDefaults.iconSpacingFor(smallerButtonSize)))
+                Text(
+                    stringResource(Res.string.select_from_files),
+                    style = ButtonDefaults.textStyleFor(smallerButtonSize)
                 )
             }
         }

@@ -26,7 +26,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -67,6 +66,10 @@ import com.daniebeler.pfpixelix.utils.getPlatformUriObject
 import com.daniebeler.pfpixelix.utils.parseExifMetadata
 import com.daniebeler.pfpixelix.utils.toKmpUri
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import io.github.vinceglb.filekit.PlatformFile
+import io.github.vinceglb.filekit.dialogs.FileKitMode
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.readBytes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -93,7 +96,6 @@ import pixelix.app.generated.resources.publish
 import pixelix.app.generated.resources.release
 import pixelix.app.generated.resources.save
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PostEditorComposable(
     navController: AppNavigator,
@@ -145,6 +147,49 @@ fun PostEditorComposable(
     }
     val pagerState =
         rememberPagerState(initialPage = 0, pageCount = { viewModel.mediaItems.size + 1 })
+
+    var filePickerError by remember { mutableStateOf<String?>(null) }
+
+    val onFilesPicked: (List<PlatformFile>?) -> Unit = { files ->
+        files?.forEach { file ->
+            scope.launch(Dispatchers.Default) {
+                try {
+                    val bytes = file.readBytes()
+
+                    val extractedMetadata = parseExifMetadata(bytes)
+
+                    withContext(Dispatchers.Main) {
+                        viewModel.addImage(file.toKmpUri(), extractedMetadata)
+                    }
+                } catch (e: Throwable) {
+                    e.printStackTrace()
+                }
+            }
+        }
+    }
+    val supportVideos = viewModel.capabilities.value.newPost.supportVideos;
+    val galleryLauncher = rememberFilePickerLauncher(
+        type = if (supportVideos) {
+            FileKitType.ImageAndVideo
+        } else {
+            FileKitType.Image
+        }, mode = FileKitMode.Multiple(),
+        onResult = onFilesPicked
+    )
+
+    val imageExtensions = listOf("jpg", "jpeg", "png", "gif", "webp", "heic")
+    val videoExtensions = listOf("mp4", "mov", "mkv", "webm")
+    val filesLauncher = rememberFilePickerLauncher(
+        type = FileKitType.File(
+            extensions = if (supportVideos) imageExtensions + videoExtensions else imageExtensions
+        ),
+        mode = FileKitMode.Multiple(),
+        onError = { error -> filePickerError = error.message },
+        onResult = onFilesPicked
+    )
+
+
+
     Scaffold(
         contentWindowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Top), topBar = {
             val topBarButtonSize = ButtonDefaults.ExtraSmallContainerHeight
@@ -353,12 +398,11 @@ fun PostEditorComposable(
                                 .background(MaterialTheme.colorScheme.background)
                         ) { tabIndex ->
                             if (viewModel.mediaItems.isEmpty()) {
-                                EmptyImageTab(supportVideos = viewModel.capabilities.value.newPost.supportVideos) { file, metadata ->
-                                    viewModel.addImage(
-                                        file,
-                                        metadata
-                                    )
-                                }
+                                EmptyImageTab(
+                                    galleryLauncher = galleryLauncher,
+                                    filesLauncher = filesLauncher
+                                )
+
                             } else {
                                 if (tabIndex < viewModel.mediaItems.size) {
                                     ImageTab(
@@ -385,11 +429,10 @@ fun PostEditorComposable(
                                         availableLicenses = viewModel.licensesState.licenses
                                     )
                                 } else {
-                                    EmptyImageTab(supportVideos = viewModel.capabilities.value.newPost.supportVideos) { file, metadata ->
-                                        viewModel.addImage(
-                                            file, metadata
-                                        )
-                                    }
+                                    EmptyImageTab(
+                                        galleryLauncher = galleryLauncher,
+                                        filesLauncher = filesLauncher
+                                    )
                                 }
                             }
                         }
@@ -503,5 +546,10 @@ fun PostEditorComposable(
             errorMessage = viewModel.postSubmissionState.error, onDismiss = {
                 viewModel.postSubmissionState = viewModel.postSubmissionState.copy(error = "")
             })
+        ErrorComposableDialog(
+            errorMessage = filePickerError, onDismiss = {
+                filePickerError = null
+            }
+        )
     }
 }

@@ -1,6 +1,7 @@
 package com.daniebeler.pfpixelix.ui.events
 
 import com.daniebeler.pfpixelix.di.AppScope
+import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesReadTracker
 import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesService
 import com.daniebeler.pfpixelix.domain.service.general.Session
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
@@ -19,7 +20,8 @@ import kotlinx.coroutines.launch
 class DirectMessagesBadgeRefresher(
     private val session: Session,
     private val dmService: DirectMessagesService,
-    private val badgeState: DirectMessagesBadgeState
+    private val badgeState: DirectMessagesBadgeState,
+    private val readTracker: DirectMessagesReadTracker
 ) {
     private var started = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -34,6 +36,11 @@ class DirectMessagesBadgeRefresher(
                 .collectLatest { accountId ->
                     if (!accountId.isNullOrEmpty()) {
                         refresh()
+                        scope.launch {
+                            readTracker.readConversations.collect {
+                                refresh()
+                            }
+                        }
                     } else {
                         badgeState.clear()
                     }

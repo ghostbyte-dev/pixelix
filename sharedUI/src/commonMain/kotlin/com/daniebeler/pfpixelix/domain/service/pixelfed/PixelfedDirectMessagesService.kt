@@ -5,6 +5,7 @@ import com.daniebeler.pfpixelix.domain.model.NewMessage
 import com.daniebeler.pfpixelix.domain.model.PagePaginatedResponse
 import com.daniebeler.pfpixelix.domain.repository.pixelfed.PixelfedApi
 import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesService
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedReadConversationRequest
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.toDomain
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.domain.service.utils.loadResource
@@ -80,5 +81,13 @@ class PixelfedDirectMessagesService(
 
     override fun deleteMessage(id: String) = loadResource {
         api.deleteMessage(id)
+    }
+
+    override fun markConversationAsRead(conversationId: String, messageId: String?) = loadResource {
+        api.markConversationAsRead(
+            conversationId = conversationId,
+            request = if (messageId != null) PixelfedReadConversationRequest(messageId) else null
+        )
+        Unit
     }
 }

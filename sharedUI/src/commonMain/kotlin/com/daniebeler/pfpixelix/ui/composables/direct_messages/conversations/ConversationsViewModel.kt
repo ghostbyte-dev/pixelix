@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.model.Account
 import com.daniebeler.pfpixelix.domain.service.general.AuthService
+import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesReadTracker
 import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesService
 import com.daniebeler.pfpixelix.domain.service.general.ExploreService
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
@@ -25,7 +26,8 @@ import kotlinx.coroutines.flow.onEach
 class ConversationsViewModel(
     private val dmService: DirectMessagesService,
     private val exploreService: ExploreService,
-    private val authService: AuthService
+    private val authService: AuthService,
+    private val readTracker: DirectMessagesReadTracker
 ) : ViewModel() {
 
     val currentAccountId: String
@@ -38,6 +40,20 @@ class ConversationsViewModel(
 
     init {
         getConversations(refreshing = false)
+        observeReadConversations()
+    }
+
+    private fun observeReadConversations() {
+        readTracker.readConversations.onEach { conversationId ->
+            val updated = conversationsState.conversations.map {
+                if (it.id == conversationId) {
+                    it.copy(unread = false, unreadCount = 0)
+                } else {
+                    it
+                }
+            }
+            conversationsState = conversationsState.copy(conversations = updated)
+        }.launchIn(viewModelScope)
     }
 
     fun getConversations(refreshing: Boolean = false) {

@@ -28,6 +28,12 @@ class ChatViewModel(
     var chatState by mutableStateOf(ChatState())
     var newMessage by mutableStateOf("")
     var newMessageState by mutableStateOf(NewMessageState())
+
+    fun markAsRead(conversationId: String, messageId: String? = null) {
+        directMessagesService.markConversationAsRead(conversationId, messageId).onEach { _ ->
+        }.launchIn(viewModelScope)
+    }
+
     fun getChatMessages(accountId: String, refreshing: Boolean = false) {
         directMessagesService.getChatMessages(accountId).onEach { result ->
             chatState = when (result) {

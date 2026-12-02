@@ -82,6 +82,7 @@ fun ChatComposable(
     val lazyListState = rememberLazyListState()
     LaunchedEffect(Unit) {
         viewModel.getChatMessages(accountId)
+        viewModel.markAsRead(accountId)
     }
 
     LaunchedEffect(viewModel.newMessageState) {

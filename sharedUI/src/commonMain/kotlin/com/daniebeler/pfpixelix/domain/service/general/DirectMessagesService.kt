@@ -12,6 +12,7 @@ import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 
 interface DirectMessagesService {
     fun getConversations(page: Int = 1, size: Int = 20): Flow<Resource<PagePaginatedResponse<Conversation>>>
@@ -23,6 +24,8 @@ interface DirectMessagesService {
     fun sendMessage(createMessageDto: NewMessage): Flow<Resource<Message>>
 
     fun deleteMessage(id: String): Flow<Resource<List<Int>>>
+
+    fun markConversationAsRead(conversationId: String, messageId: String? = null): Flow<Resource<Unit>>
 }
 
 @Inject
@@ -30,7 +33,8 @@ interface DirectMessagesService {
 class DirectMessagesServiceDelegate(
     private val session: Session,
     private val pixelfed: PixelfedDirectMessagesService,
-    private val vernissage: VernissageDirectMessagesService
+    private val vernissage: VernissageDirectMessagesService,
+    private val readTracker: DirectMessagesReadTracker
 ) : DirectMessagesService {
 
     private val current: DirectMessagesService
@@ -54,4 +58,21 @@ class DirectMessagesServiceDelegate(
     override fun sendMessage(createMessageDto: NewMessage): Flow<Resource<Message>> = current.sendMessage(createMessageDto)
 
     override fun deleteMessage(id: String): Flow<Resource<List<Int>>> = current.deleteMessage(id)
+
+    override fun markConversationAsRead(
+        conversationId: String,
+        messageId: String?
+    ): Flow<Resource<Unit>> = flow {
+        emit(Resource.Loading())
+        var success = false
+        current.markConversationAsRead(conversationId, messageId).collect { res ->
+            if (res is Resource.Success) {
+                success = true
+            }
+            emit(res)
+        }
+        if (success) {
+            readTracker.markRead(conversationId)
+        }
+    }
 }

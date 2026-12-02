@@ -18,26 +18,48 @@ class PixelfedDirectMessagesService(
     private val api: PixelfedApi,
     private val json: Json
 ): DirectMessagesService {
+
+    private var nextCursor: String? = null
+
     override fun getConversations(
         page: Int,
         size: Int
     ): Flow<Resource<PagePaginatedResponse<Conversation>>> = flow {
         emit(Resource.Loading())
         try {
-            if (page > 1) {
-                emit(Resource.Success(PagePaginatedResponse(data = emptyList(), currentPage = page, size = size, total = 0)))
-            } else {
-                val dtos = api.getConversations()
-                val conversations = dtos.map { it.toDomain() }
-                emit(Resource.Success(
+            if (page == 1) {
+                nextCursor = null
+            } else if (nextCursor == null) {
+                emit(
+                    Resource.Success(
+                        PagePaginatedResponse(
+                            data = emptyList(),
+                            currentPage = page,
+                            size = size,
+                            total = 0
+                        )
+                    )
+                )
+                return@flow
+            }
+
+            val response = api.getConversations(filter = "primary", limit = size, cursor = nextCursor)
+            nextCursor = response.meta?.nextCursor
+
+            val conversations = response.data.map { it.toDomain() }
+            val hasMore = !nextCursor.isNullOrEmpty()
+            val total = if (hasMore) (page * size) + 1 else (page - 1) * size + conversations.size
+
+            emit(
+                Resource.Success(
                     PagePaginatedResponse(
                         data = conversations,
-                        currentPage = 1,
-                        size = conversations.size,
-                        total = conversations.size
+                        currentPage = page,
+                        size = size,
+                        total = total
                     )
-                ))
-            }
+                )
+            )
         } catch (e: Throwable) {
             emit(Resource.Error(e.message ?: "Unknown Error"))
         }

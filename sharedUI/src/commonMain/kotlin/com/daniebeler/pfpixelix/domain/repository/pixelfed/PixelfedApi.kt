@@ -9,6 +9,7 @@ import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedAccountDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedChatDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedCollectionDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedConversationDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDirectConversationsResponseDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedInstanceDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedMediaAttachmentDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedMessageDto
@@ -302,8 +303,12 @@ interface PixelfedApi {
 
 
     // Direct Messages
-    @GET("api/v1/conversations")
-    suspend fun getConversations(): List<PixelfedConversationDto>
+    @GET("api/v1.1/direct/conversations")
+    suspend fun getConversations(
+        @Query("filter") filter: String? = "primary",
+        @Query("limit") limit: Int = 20,
+        @Query("cursor") cursor: String? = null
+    ): PixelfedDirectConversationsResponseDto
 
     @GET("api/v1.1/direct/thread")
     suspend fun getChat(

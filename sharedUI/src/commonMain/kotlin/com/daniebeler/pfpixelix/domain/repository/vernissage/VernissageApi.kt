@@ -1,6 +1,6 @@
 package com.daniebeler.pfpixelix.domain.repository.vernissage
 
-import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedConversationDto
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageConversationDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageMediaAttachmentMetadataRequest
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedNodeInfoDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageAccountDto
@@ -420,5 +420,8 @@ interface VernissageApi {
 
     // Direct Messages
     @GET("api/v1/direct-messages")
-    suspend fun getConversations(): VernissagePagePaginatedResponse<PixelfedConversationDto>
+    suspend fun getConversations(
+        @Query("page") page: Int = 1,
+        @Query("size") size: Int = 20
+    ): VernissagePagePaginatedResponse<VernissageConversationDto>
 }

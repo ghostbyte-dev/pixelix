@@ -52,7 +52,7 @@ fun ConversationElementComposable(conversation: Conversation, navController: App
 
             Row {
                 Text(
-                    text = conversation.lastPost.content,
+                    text = conversation.lastPost?.content.orEmpty(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

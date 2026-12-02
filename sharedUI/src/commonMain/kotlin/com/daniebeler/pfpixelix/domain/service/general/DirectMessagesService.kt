@@ -6,19 +6,15 @@ import com.daniebeler.pfpixelix.domain.model.Conversation
 import com.daniebeler.pfpixelix.domain.model.Message
 import com.daniebeler.pfpixelix.domain.model.NewMessage
 import com.daniebeler.pfpixelix.domain.model.PagePaginatedResponse
-import com.daniebeler.pfpixelix.domain.repository.pixelfed.PixelfedApi
-import com.daniebeler.pfpixelix.domain.service.pixelfed.PixelfedCollectionService
 import com.daniebeler.pfpixelix.domain.service.pixelfed.PixelfedDirectMessagesService
+import com.daniebeler.pfpixelix.domain.service.vernissage.VernissageDirectMessagesService
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
-import com.daniebeler.pfpixelix.domain.service.utils.loadListResources
-import com.daniebeler.pfpixelix.domain.service.utils.loadResource
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
-import kotlinx.serialization.json.Json
 
 interface DirectMessagesService {
-    fun getConversations(): Flow<Resource<PagePaginatedResponse<Conversation>>>
+    fun getConversations(page: Int = 1, size: Int = 20): Flow<Resource<PagePaginatedResponse<Conversation>>>
 
     fun getChat(accountId: String, maxId: String? = null): Flow<Resource<Chat>>
 
@@ -32,16 +28,19 @@ interface DirectMessagesService {
 class DirectMessagesServiceDelegate(
     private val session: Session,
     private val pixelfed: PixelfedDirectMessagesService,
-    //private val vernissage: VernissageTimelineService
+    private val vernissage: VernissageDirectMessagesService
 ) : DirectMessagesService {
 
     private val current: DirectMessagesService
-        get() = when (session.backendType) {
-            // BackendType.VERNISSAGE -> vernissage
+        get() = when (session.backendType.value) {
+            BackendType.VERNISSAGE -> vernissage
             else -> pixelfed
         }
 
-    override fun getConversations(): Flow<Resource<PagePaginatedResponse<Conversation>>> = current.getConversations()
+    override fun getConversations(
+        page: Int,
+        size: Int
+    ): Flow<Resource<PagePaginatedResponse<Conversation>>> = current.getConversations(page, size)
 
     override fun getChat(
         accountId: String,

@@ -124,7 +124,7 @@ fun ConversationsComposable(
                             }
                         }
 
-                        if (!viewModel.conversationsState.isRefreshing) {
+                        if (viewModel.conversationsState.isLoading && !viewModel.conversationsState.isRefreshing) {
                             item {
                                 Box(
                                     modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()
@@ -164,7 +164,7 @@ fun ConversationsComposable(
         }
 
         InfiniteListHandler(lazyListState = listState) {
-            //viewModel.getNotificationsPaginated()
+            viewModel.getConversationsPaginated()
         }
 
         if (showBottomSheet) {

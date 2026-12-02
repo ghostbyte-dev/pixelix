@@ -1,6 +1,8 @@
 package com.daniebeler.pfpixelix.ui.composables.direct_messages.conversations
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,12 +35,15 @@ fun ConversationElementComposable(conversation: Conversation, navController: App
         Modifier
             .fillMaxWidth()
             .clickable {
-                navController.navigate(Destination.Chat(conversation.accounts.first().id))
+                if (conversation.accounts.isNotEmpty()) {
+                    navController.navigate(Destination.Chat(conversation.accounts.first().id))
+                }
             }
             .padding(horizontal = 12.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically) {
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         AsyncImage(
-            model = conversation.accounts.first().avatar,
+            model = conversation.accounts.firstOrNull()?.avatar,
             error = painterResource(Res.drawable.default_avatar),
             contentDescription = "",
             modifier = Modifier
@@ -47,18 +52,49 @@ fun ConversationElementComposable(conversation: Conversation, navController: App
                 .clip(CircleShape)
         )
         Spacer(modifier = Modifier.width(10.dp))
-        Column {
-            Text(text = conversation.accounts.first().acct, fontWeight = FontWeight.Bold)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = conversation.accounts.firstOrNull()?.acct.orEmpty(),
+                fontWeight = if (conversation.unread || conversation.unreadCount > 0) FontWeight.Bold else FontWeight.SemiBold
+            )
 
-            Row {
-                Text(
-                    text = conversation.lastPost?.content.orEmpty(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+            Spacer(modifier = Modifier.height(2.dp))
+
+            Text(
+                text = conversation.lastMessageText ?: conversation.lastPost?.content.orEmpty(),
+                color = if (conversation.unread || conversation.unreadCount > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = if (conversation.unread || conversation.unreadCount > 0) FontWeight.Medium else FontWeight.Normal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        if (conversation.unread || conversation.unreadCount > 0) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary)
+                    .padding(horizontal = if (conversation.unreadCount > 0) 8.dp else 5.dp, vertical = 4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                if (conversation.unreadCount > 0) {
+                    Text(
+                        text = if (conversation.unreadCount > 99) "99+" else conversation.unreadCount.toString(),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .height(6.dp)
+                            .width(6.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.onPrimary)
+                    )
+                }
             }
-
         }
     }
 }

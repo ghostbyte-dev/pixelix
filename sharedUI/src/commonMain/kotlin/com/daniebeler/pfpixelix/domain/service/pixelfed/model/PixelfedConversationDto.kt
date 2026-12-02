@@ -83,11 +83,16 @@ fun PixelfedDirectMessageDto.toPost(): Post {
 }
 
 fun PixelfedConversationDto.toDomain(): Conversation {
-    val unread = (this.unreadCount ?: 0) > 0
+    val count = this.unreadCount ?: 0
+    val unread = count > 0
     return Conversation(
         id = this.id,
         unread = unread,
+        unreadCount = count,
         accounts = this.participants.map { it.toDomain() },
+        lastMessageText = this.lastMessage?.text,
+        lastActivityAt = this.lastMessage?.createdAt ?: this.updatedAt,
+        isMuted = this.muted ?: false,
         lastPost = this.lastMessage?.toPost()
     )
 }

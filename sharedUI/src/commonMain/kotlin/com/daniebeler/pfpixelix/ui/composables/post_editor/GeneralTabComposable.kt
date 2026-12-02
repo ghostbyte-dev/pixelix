@@ -43,7 +43,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -67,7 +66,6 @@ import pixelix.app.generated.resources.disable_comments
 import pixelix.app.generated.resources.eye_off
 import pixelix.app.generated.resources.followers_only
 import pixelix.app.generated.resources.globe
-import pixelix.app.generated.resources.location
 import pixelix.app.generated.resources.lock
 import pixelix.app.generated.resources.mentioned_only
 import pixelix.app.generated.resources.send
@@ -357,11 +355,6 @@ fun GeneralTab(
                         viewModel.locationId = it.id
                     },
                     initialValue = null,
-                    labelStringId = Res.string.location,
-                    modifier = Modifier.fillMaxWidth(),
-                    imeAction = ImeAction.Default,
-                    suggestionsBoxColor = MaterialTheme.colorScheme.surfaceContainer,
-                    submitButton = null
                 )
             }
         }

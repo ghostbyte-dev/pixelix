@@ -34,6 +34,10 @@ class VernissageDirectMessagesService(
         )
     }
 
+    override fun getUnreadCount(): Flow<Resource<Int>> = loadResource {
+        0
+    }
+
     override fun getChat(accountId: String, maxId: String?) = loadResource<Chat> {
         throw NotImplementedError("Chat not supported on Vernissage API yet")
     }

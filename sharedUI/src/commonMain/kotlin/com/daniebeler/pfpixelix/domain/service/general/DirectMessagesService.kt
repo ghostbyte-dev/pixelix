@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.Flow
 interface DirectMessagesService {
     fun getConversations(page: Int = 1, size: Int = 20): Flow<Resource<PagePaginatedResponse<Conversation>>>
 
+    fun getUnreadCount(): Flow<Resource<Int>>
+
     fun getChat(accountId: String, maxId: String? = null): Flow<Resource<Chat>>
 
     fun sendMessage(createMessageDto: NewMessage): Flow<Resource<Message>>
@@ -41,6 +43,8 @@ class DirectMessagesServiceDelegate(
         page: Int,
         size: Int
     ): Flow<Resource<PagePaginatedResponse<Conversation>>> = current.getConversations(page, size)
+
+    override fun getUnreadCount(): Flow<Resource<Int>> = current.getUnreadCount()
 
     override fun getChat(
         accountId: String,

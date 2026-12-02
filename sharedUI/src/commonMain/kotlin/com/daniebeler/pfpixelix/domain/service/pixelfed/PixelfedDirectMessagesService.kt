@@ -65,6 +65,11 @@ class PixelfedDirectMessagesService(
         }
     }
 
+    override fun getUnreadCount(): Flow<Resource<Int>> = loadResource {
+        val dto = api.getUnreadCount()
+        dto.primary + dto.requests
+    }
+
     override fun getChat(accountId: String, maxId: String?) = loadResource {
         api.getChat(accountId, maxId).toDomain()
     }

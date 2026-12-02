@@ -9,12 +9,15 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,6 +31,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -123,13 +127,28 @@ fun HomeComposable(
                         }
 
                         if (viewModel.capabilities.value.general.supportsDMs) {
-                            IconButton(onClick = {
-                                navController.navigate(Destination.Conversations)
-                            }) {
-                                Icon(
-                                    imageVector = vectorResource(Res.drawable.mail),
-                                    contentDescription = "Conversations"
-                                )
+                            val dmUnreadCount by appComponent.directMessagesBadgeState.count.collectAsState()
+                            BadgedBox(
+                                badge = {
+                                    if (dmUnreadCount > 0) {
+                                        Badge(
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                                            modifier = Modifier.offset(x = (-4).dp, y = 4.dp)
+                                        ) {
+                                            Text(text = if (dmUnreadCount > 99) "99+" else dmUnreadCount.toString())
+                                        }
+                                    }
+                                }
+                            ) {
+                                IconButton(onClick = {
+                                    navController.navigate(Destination.Conversations)
+                                }) {
+                                    Icon(
+                                        imageVector = vectorResource(Res.drawable.mail),
+                                        contentDescription = "Conversations"
+                                    )
+                                }
                             }
                         }
 

@@ -2,6 +2,7 @@ package com.daniebeler.pfpixelix.ui.composables.direct_messages.chat
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -48,17 +50,18 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import coil3.compose.AsyncImage
-import com.daniebeler.pfpixelix.di.injectViewModel
-import com.daniebeler.pfpixelix.ui.composables.states.EndOfListComposable
+import com.daniebeler.pfpixelix.domain.service.platform.PlatformFeatures
+import com.daniebeler.pfpixelix.ui.composables.MaxWidthTopBar
 import com.daniebeler.pfpixelix.ui.composables.states.ErrorComposable
 import com.daniebeler.pfpixelix.ui.composables.states.ErrorComposableDialog
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
 import com.daniebeler.pfpixelix.ui.composables.widgets.CustomPullToRefreshBox
 import com.daniebeler.pfpixelix.ui.composables.widgets.InfiniteListHandler
+import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
 import com.daniebeler.pfpixelix.utils.imeAwareInsets
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -70,17 +73,16 @@ import pixelix.app.generated.resources.default_avatar
 import pixelix.app.generated.resources.message
 import pixelix.app.generated.resources.send
 
-@OptIn(ExperimentalMaterial3Api::class)
-
 @Composable
 fun ChatComposable(
     navController: AppNavigator,
-    accountId: String,
-    viewModel: ChatViewModel = injectViewModel(key = "chat$accountId") { chatViewModel }
+    conversationId: String? = null,
+    accountId: String? = null,
+    viewModel: ChatViewModel = metroViewModel(key = "chat-${conversationId.orEmpty()}-${accountId.orEmpty()}")
 ) {
     val lazyListState = rememberLazyListState()
-    LaunchedEffect(Unit) {
-        viewModel.getChat(accountId)
+    LaunchedEffect(conversationId, accountId) {
+        viewModel.initializeChat(conversationId = conversationId, accountId = accountId)
     }
 
     LaunchedEffect(viewModel.newMessageState) {
@@ -90,7 +92,8 @@ fun ChatComposable(
     }
     Box(modifier = Modifier.fillMaxSize()) {
         val statusBarPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-        val navigationBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val navigationBarPadding =
+            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
         Box(
             modifier = Modifier.padding(top = TopAppBarDefaults.TopAppBarExpandedHeight + statusBarPadding - 24.dp)
@@ -98,73 +101,75 @@ fun ChatComposable(
         ) {
             CustomPullToRefreshBox(
                 isRefreshing = viewModel.chatState.isRefreshing,
-                onRefresh = { viewModel.getChat(accountId, true) },
-                modifier = Modifier
-                    .imePadding()
+                onRefresh = { viewModel.refresh(conversationId = conversationId, accountId = accountId) },
+                enabled = PlatformFeatures.supportsPullToRefresh,
+                modifier = Modifier.imePadding()
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
+                    modifier = Modifier.fillMaxSize()
                         .padding(bottom = navigationBarPadding, start = 8.dp, end = 8.dp)
                 ) {
-                    LazyColumn(
-                        state = lazyListState,
-                        modifier = Modifier.weight(1f),
-                        reverseLayout = true,
-                        contentPadding = PaddingValues(top = 24.dp),
-                        content = {
-                            if (viewModel.chatState.chat != null && viewModel.chatState.chat?.messages!!.isNotEmpty()) {
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        LazyColumn(
+                            state = lazyListState,
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            reverseLayout = true,
+                            verticalArrangement = Arrangement.Top,
+                            contentPadding = PaddingValues(top = 24.dp),
+                            content = {
+                                if (viewModel.chatState.hasLoadedMessages && viewModel.chatState.chat != null) {
+                                    val messages = viewModel.chatState.chat!!.messages
+                                    if (messages.isNotEmpty()) {
+                                        items(messages, key = {
+                                            it.id
+                                        }) { message ->
+                                            Box(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
+                                                ChatElementComposable(
+                                                    message = message,
+                                                    deleteMessage = { viewModel.deleteMessage(message.id) },
+                                                    navController = navController
+                                                )
+                                            }
+                                        }
 
-                                items(viewModel.chatState.chat!!.messages, key = {
-                                    it.id
-                                }) {
-                                    ConversationElementComposable(
-                                        message = it,
-                                        { viewModel.deleteMessage(it.reportId) },
-                                        navController = navController
-                                    )
-                                }
-
-                                if (viewModel.chatState.isLoading) {
-                                    item {
-                                        LoadingComposable()
+                                        if (viewModel.chatState.isLoadingMore) {
+                                            item {
+                                                LoadingComposable()
+                                            }
+                                        }
+                                    } else if (viewModel.chatState.error.isEmpty()) {
+                                        item {
+                                            Spacer(modifier = Modifier.height(56.dp))
+                                            Box(
+                                                modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()
+                                                    .clip(
+                                                        RoundedCornerShape(8.dp)
+                                                    ).background(MaterialTheme.colorScheme.primaryContainer)
+                                                    .padding(8.dp)
+                                            ) {
+                                                Text(
+                                                    text = stringResource(Res.string.beginning_of_chat_note),
+                                                    textAlign = TextAlign.Center,
+                                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                    modifier = Modifier.fillMaxWidth()
+                                                )
+                                            }
+                                        }
                                     }
                                 }
+                            })
 
-                                if (viewModel.chatState.endReached) {
-                                    item {
-                                        EndOfListComposable()
-                                    }
-                                }
-                            }
-
-                            if (viewModel.chatState.chat != null && viewModel.chatState.chat?.messages?.isEmpty() == true) {
-                                item {
-                                    Spacer(modifier = Modifier.height(56.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(
-                                                RoundedCornerShape(8.dp)
-                                            )
-                                            .background(MaterialTheme.colorScheme.primaryContainer)
-                                            .padding(8.dp)
-                                    ) {
-                                        Text(
-                                            text = stringResource(Res.string.beginning_of_chat_note),
-                                            textAlign = TextAlign.Center,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
-                                    }
-                                }
-                            }
-                        })
+                        if (viewModel.chatState.isLoading && !viewModel.chatState.hasLoadedMessages && !viewModel.chatState.isRefreshing) {
+                            LoadingComposable(modifier = Modifier.fillMaxSize())
+                        }
+                    }
                     Column(
                         modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
                             verticalAlignment = Alignment.Bottom
                         ) {
                             OutlinedTextField(
@@ -188,35 +193,29 @@ fun ChatComposable(
                             if (viewModel.newMessageState.isLoading) {
                                 Box(
                                     contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .height(56.dp)
-                                        .width(56.dp)
-                                        .padding(0.dp, 0.dp)
-                                        .clip(RoundedCornerShape(12.dp))
+                                    modifier = Modifier.height(56.dp).width(56.dp)
+                                        .padding(0.dp, 0.dp).clip(RoundedCornerShape(12.dp))
                                         .background(MaterialTheme.colorScheme.primary)
                                 ) {
-                                    LoadingComposable(size = 48.dp, color = MaterialTheme.colorScheme.onPrimary)
+                                    LoadingComposable(
+                                        size = 48.dp, color = MaterialTheme.colorScheme.onPrimary
+                                    )
                                 }
                             } else {
                                 Button(
                                     onClick = {
-                                        viewModel.sendMessage(accountId)
+                                        viewModel.sendMessage()
                                     },
-                                    enabled = viewModel.newMessage.length <= 500,
-                                    modifier =
-                                        Modifier
-                                            .height(56.dp)
-                                            .width(56.dp)
-                                            .padding(0.dp, 0.dp),
+                                    enabled = viewModel.chatState.conversationId != null && viewModel.newMessage.length <= 500,
+                                    modifier = Modifier.height(56.dp).width(56.dp)
+                                        .padding(0.dp, 0.dp),
                                     shape = RoundedCornerShape(12.dp),
                                     contentPadding = PaddingValues(12.dp)
                                 ) {
                                     Icon(
                                         imageVector = vectorResource(Res.drawable.send),
                                         contentDescription = "send",
-                                        Modifier
-                                            .fillMaxSize()
-                                            .fillMaxWidth()
+                                        Modifier.fillMaxSize().fillMaxWidth()
                                     )
                                 }
                             }
@@ -224,19 +223,13 @@ fun ChatComposable(
                         if (viewModel.newMessage.length > 470) {
                             Text(
                                 text = stringResource(
-                                    Res.string.character_count,
-                                    viewModel.newMessage.length,
-                                    500
+                                    Res.string.character_count, viewModel.newMessage.length, 500
                                 ),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (viewModel.newMessage.length > 500)
-                                    MaterialTheme.colorScheme.error
-                                else
-                                    MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (viewModel.newMessage.length > 500) MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(
-                                    top = 4.dp,
-                                    start = 4.dp,
-                                    bottom = 4.dp
+                                    top = 4.dp, start = 4.dp, bottom = 4.dp
                                 )
                             )
                         }
@@ -249,58 +242,74 @@ fun ChatComposable(
             viewModel.newMessageState = NewMessageState()
         })
 
-        TopAppBar(
-            modifier = Modifier.clip(
-                RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
-            ),
-            title = {
-                if (viewModel.chatState.chat != null) {
-                    Row(
-                        modifier = Modifier.clickable {
-                            navController.navigate(Destination.Profile(accountId, viewModel.chatState.chat?.username))
-                        }, verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        AsyncImage(
-                            model = viewModel.chatState.chat!!.avatar,
-                            error = painterResource(Res.drawable.default_avatar),
-                            contentDescription = "",
-                            modifier = Modifier
-                                .height(46.dp)
-                                .width(46.dp)
-                                .clip(CircleShape)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-
-                        Column {
-
-                            Text(text = viewModel.chatState.chat!!.name)
-                            Text(
-                                text = viewModel.chatState.chat!!.url.substringAfter("https://")
-                                    .substringBefore("/"),
-                                fontSize = 12.sp,
-                                lineHeight = 6.sp,
-                                color = MaterialTheme.colorScheme.primary
+        MaxWidthTopBar {
+            TopAppBar(
+                modifier = Modifier.clip(
+                    RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+                ), title = {
+                    if (viewModel.chatState.chat != null) {
+                        Row(
+                            modifier = Modifier.clickable {
+                                val targetUserId = viewModel.chatState.participantAccountId ?: accountId
+                                val targetUsername = viewModel.chatState.chat?.username?.ifEmpty { null }
+                                if (targetUserId != null || targetUsername != null) {
+                                    navController.navigate(
+                                        Destination.Profile(
+                                            targetUserId,
+                                            targetUsername
+                                        )
+                                    )
+                                }
+                            }, verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            AsyncImage(
+                                model = viewModel.chatState.chat!!.avatar,
+                                error = painterResource(Res.drawable.default_avatar),
+                                contentDescription = "",
+                                modifier = Modifier.height(46.dp).width(46.dp).clip(CircleShape)
                             )
+                            Spacer(modifier = Modifier.width(10.dp))
+
+                            Column {
+
+                                Text(text = viewModel.chatState.chat!!.name)
+                                if (viewModel.chatState.chat!!.url.isNotEmpty()) {
+                                    Text(
+                                        text = viewModel.chatState.chat!!.url.substringAfter("https://")
+                                            .substringBefore("/"),
+                                        fontSize = 12.sp,
+                                        lineHeight = 6.sp,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                } else if (viewModel.chatState.chat!!.username.isNotEmpty()) {
+                                    Text(
+                                        text = "@${viewModel.chatState.chat!!.username}",
+                                        fontSize = 12.sp,
+                                        lineHeight = 6.sp,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
                         }
                     }
-                }
 
-            }, navigationIcon = {
-                IconButton(onClick = {
-                    navController.popBackStack()
-                }) {
-                    Icon(
-                        imageVector = vectorResource(Res.drawable.arrow_left), contentDescription = ""
-                    )
-                }
-            }, colors = TopAppBarDefaults.mediumTopAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer
+                }, navigationIcon = {
+                    IconButton(onClick = {
+                        navController.popBackStack()
+                    }) {
+                        Icon(
+                            imageVector = vectorResource(Res.drawable.arrow_left),
+                            contentDescription = ""
+                        )
+                    }
+                }, colors = TopAppBarDefaults.mediumTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                )
             )
-        )
-
+        }
 
         InfiniteListHandler(lazyListState = lazyListState) {
-            viewModel.getChatPaginated(accountId)
+            viewModel.getChatMessagesPaginated()
         }
     }
 }

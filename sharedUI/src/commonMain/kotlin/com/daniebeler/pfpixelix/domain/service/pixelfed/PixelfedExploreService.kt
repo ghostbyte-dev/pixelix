@@ -20,8 +20,8 @@ import com.daniebeler.pfpixelix.domain.service.utils.loadPaginatedListResources
 import com.daniebeler.pfpixelix.domain.service.utils.loadResource
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissagePagePaginatedResponse
 import com.daniebeler.pfpixelix.ui.composables.explore.trending.TrendingRange
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
-import me.tatarka.inject.annotations.Inject
 
 @Inject
 class PixelfedExploreService(
@@ -45,12 +45,16 @@ class PixelfedExploreService(
             }
         }.filterSensitive(prefs.hideSensitiveContent)
 
-    override fun search(searchText: String, type: String?, limit: Int) = loadResource {
+    override fun search(searchText: String, type: String?, limit: Int, includePosts: Boolean) = loadResource {
         api.getSearch(searchText, type, limit).toDomain()
     }
 
     override fun searchLocations(searchText: String, countryCode: String?) = loadListResources {
         api.searchLocations(searchText).map { it.toDomain() }
+    }
+
+    override fun getPostsForPlace(id: String, slug: String) = loadResource {
+        api.getPostsForPlace(id = id, slug = slug).toDomain()
     }
 
     override fun getAllCountries(): Flow<Resource<List<Country>>> = loadResource {

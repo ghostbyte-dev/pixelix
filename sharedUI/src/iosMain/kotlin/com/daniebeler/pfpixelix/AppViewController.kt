@@ -5,20 +5,23 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeUIViewController
 import coil3.SingletonImageLoader
 import com.daniebeler.pfpixelix.di.AppComponent
-import com.daniebeler.pfpixelix.di.create
 import com.daniebeler.pfpixelix.domain.service.icon.IosAppIconManager
 import com.daniebeler.pfpixelix.utils.KmpContext
 import com.daniebeler.pfpixelix.utils.configureLogger
+import dev.zacsweers.metro.createGraphFactory
+import kotlin.experimental.ExperimentalNativeApi
 import platform.UIKit.UIViewController
 
 class IosUrlCallback {
     var onRedirect: (String) -> Unit = {}
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class,
+    ExperimentalNativeApi::class
+)
 fun AppViewController(urlCallback: IosUrlCallback): UIViewController {
     var viewController: UIViewController? = null
-    val appComponent = AppComponent.Companion.create(
+    val appComponent = createGraphFactory<AppComponent.Factory>().create(
         object : KmpContext() {
             override val viewController get() = viewController!!
         },

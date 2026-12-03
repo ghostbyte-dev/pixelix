@@ -3,28 +3,37 @@ package com.daniebeler.pfpixelix.domain.repository.pixelfed
 import com.daniebeler.pfpixelix.domain.model.FediseaInstance
 import com.daniebeler.pfpixelix.domain.model.FediseaServersResponse
 import com.daniebeler.pfpixelix.domain.model.FediseaSoftware
-import com.daniebeler.pfpixelix.domain.model.NewMessage
 import com.daniebeler.pfpixelix.domain.model.NewReply
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedAccountDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedChatDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedCollectionDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedConversationDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDeleteMessageResponseDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDirectConversationsResponseDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDirectMessageItemDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDirectMessagesResponseDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedSendMessageRequestDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedStartConversationRequestDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedReadConversationRequest
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedReadConversationResponseDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedUnreadCountDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedInstanceDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedMediaAttachmentDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedMessageDto
-import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedNewMessageDto
-import com.daniebeler.pfpixelix.domain.service.pixelfed.model.request.PixelfedNewPostRequest
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedNodeInfoDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedNotificationDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedPlaceDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedPostContextDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedPostDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedPostsForPlaceDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedRelatedHashtagDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedRelationshipDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedReportResponseDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedSearchDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedSettingsDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedTagDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.request.PixelfedNewPostRequest
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.request.PixelfedNewReportRequest
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.request.PixelfedUpdateUserRequest
 import de.jensklingenberg.ktorfit.Call
 import de.jensklingenberg.ktorfit.http.Body
@@ -153,7 +162,8 @@ interface PixelfedApi {
     suspend fun getPostsByAccountId(
         @Path("accountid") accountId: String,
         @Query("max_id") maxId: String? = null,
-        @Query("limit") limit: Int
+        @Query("limit") limit: Int,
+        @Query("pinned") pinned: Boolean = false
     ): List<PixelfedPostDto>
 
     @GET("api/v1/accounts/relationships")
@@ -258,7 +268,7 @@ interface PixelfedApi {
     suspend fun getPostsOfCollection(
         @Path("collectionid") collectionId: String,
         @Query("page") page: Int,
-        ): List<PixelfedPostDto>
+    ): List<PixelfedPostDto>
 
     @POST("api/v1.1/collections/remove")
     suspend fun removePostOfCollection(
@@ -301,8 +311,41 @@ interface PixelfedApi {
 
 
     // Direct Messages
-    @GET("api/v1/conversations")
-    suspend fun getConversations(): List<PixelfedConversationDto>
+    @GET("api/v1.1/direct/conversations")
+    suspend fun getConversations(
+        @Query("filter") filter: String? = "primary",
+        @Query("limit") limit: Int = 20,
+        @Query("cursor") cursor: String? = null
+    ): PixelfedDirectConversationsResponseDto
+
+    @GET("api/v1.1/direct/unread_count")
+    suspend fun getUnreadCount(): PixelfedUnreadCountDto
+
+    @GET("api/v1.1/direct/conversations/{id}")
+    suspend fun getConversation(
+        @Path("id") conversationId: String
+    ): PixelfedConversationDto
+
+    @Headers("Content-Type: application/json")
+    @POST("api/v1.1/direct/conversations")
+    suspend fun startConversation(
+        @Body request: PixelfedStartConversationRequestDto
+    ): PixelfedConversationDto
+
+    @GET("api/v1.1/direct/conversations/{id}/messages")
+    suspend fun getChatMessages(
+        @Path("id") conversationId: String,
+        @Query("limit") limit: Int = 20,
+        @Query("max_id") maxId: String? = null,
+        @Query("min_id") minId: String? = null
+    ): PixelfedDirectMessagesResponseDto
+
+    @Headers("Content-Type: application/json")
+    @POST("api/v1.1/direct/conversations/{id}/read")
+    suspend fun markConversationAsRead(
+        @Path("id") conversationId: String,
+        @Body request: PixelfedReadConversationRequest? = null
+    ): PixelfedReadConversationResponseDto
 
     @GET("api/v1.1/direct/thread")
     suspend fun getChat(
@@ -311,11 +354,17 @@ interface PixelfedApi {
     ): PixelfedChatDto
 
     @Headers("Content-Type: application/json")
-    @POST("api/v1.1/direct/thread/send")
-    suspend fun sendMessage(@Body createMessage: NewMessage): PixelfedMessageDto
+    @POST("api/v1.1/direct/conversations/{id}/messages")
+    suspend fun sendMessage(
+        @Path("id") conversationId: String,
+        @Body request: PixelfedSendMessageRequestDto
+    ): PixelfedDirectMessageItemDto
 
-    @DELETE("api/v1.1/direct/thread/message")
-    suspend fun deleteMessage(@Query("id") id: String): List<Int>
+    @DELETE("api/v1.1/direct/conversations/{id}/messages/{messageId}")
+    suspend fun deleteMessage(
+        @Path("id") conversationId: String,
+        @Path("messageId") messageId: String
+    ): PixelfedDeleteMessageResponseDto
     // Other
 
     @GET("api/v1/bookmarks?_pe=1")
@@ -340,13 +389,22 @@ interface PixelfedApi {
 
     @GET("api/v2/search?_pe=1")
     suspend fun getSearch(
-        @Query("q") searchText: String, @Query("type") type: String?, @Query("limit") limit: Int
+        @Query("q") searchText: String,
+        @Query("type") type: String?,
+        @Query("limit") limit: Int,
+        @Query("resolve") resolve: Boolean = true
     ): PixelfedSearchDto
 
     @GET("api/v1.1/compose/search/location?limit=5")
     suspend fun searchLocations(
         @Query("q") searchText: String
     ): List<PixelfedPlaceDto>
+
+    @GET("api/v1.1/places/posts/{id}/{slug}")
+    suspend fun getPostsForPlace(
+        @Path("id") id: String,
+        @Path("slug") slug: String,
+    ): PixelfedPostsForPlaceDto
 
     @POST("api/v2/media")
     suspend fun uploadMedia(
@@ -386,8 +444,18 @@ interface PixelfedApi {
     @Headers("Content-Type: application/json")
     @POST("api/v1.1/report")
     suspend fun reportPost(
-        @Body reportPostBody: String
+        @Body reportPostBody: PixelfedNewReportRequest
     ): PixelfedReportResponseDto
+
+    @POST("api/v1/statuses/{postId}/pin")
+    suspend fun pinPost(
+        @Path postId: String
+    ): PixelfedPostDto
+
+    @POST("api/v1/statuses/{postId}/unpin")
+    suspend fun unpinPost(
+        @Path postId: String
+    ): PixelfedPostDto
 
     @GET("api/pixelfed/v1/web/settings")
     suspend fun getSettings(): PixelfedSettingsDto

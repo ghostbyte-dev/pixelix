@@ -1,6 +1,7 @@
 package com.daniebeler.pfpixelix.ui.composables.widgets
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
@@ -12,24 +13,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import coil3.compose.AsyncImage
 import com.daniebeler.pfpixelix.di.LocalAppComponent
 import com.daniebeler.pfpixelix.domain.model.Post
+import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
-import com.daniebeler.pfpixelix.utils.BlurHashDecoder
+import com.daniebeler.pfpixelix.utils.rememberBlurHashBitmap
 import org.jetbrains.compose.resources.vectorResource
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.eye_off
+import pixelix.app.generated.resources.images
+import pixelix.app.generated.resources.pin
 import pixelix.app.generated.resources.remove_circle
-import pixelix.app.generated.resources.stack
 
 private const val DEFAULT_BLUR_HASH = "LEHLk~WB2yk8pyo0adR*.7kCMdnj"
 
@@ -46,10 +47,10 @@ fun CustomPost(
 ) {
     val prefs = LocalAppComponent.current.preferences
     val blurSensitiveContent by prefs.blurSensitiveContentFlow
-        .collectAsState(initial = prefs.hideSensitiveContent)
+        .collectAsState(initial = prefs.blurSensitiveContent)
 
     val firstBlurHash = post.mediaAttachments.firstOrNull()?.blurHash ?: DEFAULT_BLUR_HASH
-    val blurHashBitmap = remember(firstBlurHash) { BlurHashDecoder.decode(firstBlurHash) }
+    val blurHashBitmap = rememberBlurHashBitmap(firstBlurHash)
 
     val handleClick: () -> Unit = {
         if (onClick != null) {
@@ -98,11 +99,36 @@ fun CustomPost(
                 }
 
                 if (post.mediaAttachments.size > 1 && !edit) {
-                    Box(modifier = Modifier.padding(8.dp).align(Alignment.TopEnd)) {
+                    Box(
+                        modifier = Modifier.padding(8.dp).align(Alignment.TopEnd)
+                            .background(
+                            MaterialTheme.colorScheme.surfaceContainer.copy(0.8f),
+                                RoundedCornerShape(8.dp)
+                        ).size(28.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Icon(
-                            imageVector = vectorResource(Res.drawable.stack),
+                            imageVector = vectorResource(Res.drawable.images),
                             tint = Color.White,
-                            contentDescription = null
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                if (post.pinned) {
+                    Box(
+                        modifier = Modifier.padding(8.dp).align(Alignment.TopStart)
+                            .background(
+                                MaterialTheme.colorScheme.surfaceContainer.copy(0.8f),
+                                RoundedCornerShape(8.dp)
+                            ).size(28.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = vectorResource(Res.drawable.pin),
+                            tint = Color.White,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }

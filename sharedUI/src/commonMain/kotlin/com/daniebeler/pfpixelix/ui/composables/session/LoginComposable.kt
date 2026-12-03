@@ -4,42 +4,46 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,6 +51,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
@@ -56,14 +62,15 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.daniebeler.pfpixelix.di.injectViewModel
+import co.touchlab.kermit.Logger
 import com.daniebeler.pfpixelix.domain.service.general.BackendType
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
 import com.daniebeler.pfpixelix.ui.composables.widgets.SuggestionsBar
+import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -71,7 +78,9 @@ import org.jetbrains.compose.resources.vectorResource
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.chevron_right
 import pixelix.app.generated.resources.close
+import pixelix.app.generated.resources.error
 import pixelix.app.generated.resources.i_don_t_have_an_account
+import pixelix.app.generated.resources.ok
 import pixelix.app.generated.resources.pixelfed_full_logo_black
 import pixelix.app.generated.resources.pixelfed_full_logo_white
 import pixelix.app.generated.resources.pixelix_logo_black_xxl
@@ -80,12 +89,11 @@ import pixelix.app.generated.resources.server_url
 import pixelix.app.generated.resources.vernissage_full_logo_black
 import pixelix.app.generated.resources.vernissage_full_logo_white
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginComposable(
     isCloseable: Boolean = false,
     navController: AppNavigator,
-    viewModel: LoginViewModel = injectViewModel("LoginViewModel") { loginViewModel }
+    viewModel: LoginViewModel = metroViewModel(key = "LoginViewModel")
 ) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5
     val suggestionsState by viewModel.serversSuggestionsManager.suggestionsState.collectAsStateWithLifecycle()
@@ -101,105 +109,95 @@ fun LoginComposable(
                 navController.popBackStack()
             }
         })
-    Box(Modifier.imePadding().fillMaxSize()) {
-        Scaffold(contentWindowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Top)) { innerPadding ->
-            Column(Modifier.imePadding().fillMaxSize()) {
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .imePadding()
+    ) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .widthIn(max = 600.dp)
+                .fillMaxSize()
+                .statusBarsPadding()
+        ) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val viewportHeight = maxHeight
+                val density = LocalDensity.current
+                var headerHeight by remember { mutableStateOf(0.dp) }
+
                 Column(
-                    modifier = Modifier.fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surfaceContainer)
-                        .padding(paddingValues = innerPadding)
-                        .verticalScroll(rememberScrollState())
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Box(
-                        modifier = Modifier.padding(start = 16.dp, top = 12.dp),
+                    Column(
+                        modifier = Modifier.onSizeChanged {
+                            headerHeight = with(density) { it.height.toDp() }
+                        },
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         if (isCloseable) {
-                            IconButton(
-                                onClick = {
-                                    viewModel.onClose()
-                                    navController.popBackStack()
-                                },
-                                modifier = Modifier.clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary)
-                            ) {
-                                Icon(
-                                    imageVector = vectorResource(Res.drawable.close),
-                                    contentDescription = "",
-                                    tint = MaterialTheme.colorScheme.onPrimary
-                                )
+                            Box(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp)) {
+                                IconButton(
+                                    onClick = {
+                                        viewModel.onClose()
+                                        navController.popBackStack()
+                                    },
+                                    modifier = Modifier.clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primary)
+                                ) {
+                                    Icon(
+                                        imageVector = vectorResource(Res.drawable.close),
+                                        contentDescription = "",
+                                        tint = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                }
                             }
+                        } else {
+                            Spacer(Modifier.height(48.dp))
                         }
-                    }
 
-                    if (!isCloseable) {
-                        Spacer(Modifier.height(48.dp))
-                    }
-
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Image(
                             modifier = Modifier.size(100.dp).clip(CircleShape),
                             painter = painterResource(
-                                if (dark) {
-                                    Res.drawable.pixelix_logo_black_xxl
-                                } else {
-                                    Res.drawable.pixelix_logo_white_xxl
-                                }
+                                if (dark) Res.drawable.pixelix_logo_black_xxl
+                                else Res.drawable.pixelix_logo_white_xxl
                             ),
                             contentDescription = null
                         )
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(Modifier.height(12.dp))
 
-                        Text(
-                            text = "Welcome to Pixelix", style = MaterialTheme.typography.titleLarge
-                        )
+                        Text(text = "Welcome to Pixelix", style = MaterialTheme.typography.titleLarge)
 
-                        Spacer(modifier = Modifier.height(36.dp))
+                        Spacer(Modifier.height(36.dp))
+                    }
 
-                        Column(
-                            modifier = Modifier.fillMaxWidth().clip(
-                                RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-                            ).background(MaterialTheme.colorScheme.background)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                            .background(MaterialTheme.colorScheme.background)
+                            .heightIn(min = viewportHeight - headerHeight)
+                            .navigationBarsPadding()
+                    ) {
+                        Spacer(Modifier.height(16.dp))
 
-                        ) {
+                        when (viewModel.currentStep) {
+                            LoginStep.PLATFORM_SELECTION -> PlatformSelectionLayout(
+                                onPlatformSelected = { viewModel.selectPlatform(it) }
+                            )
 
-                            Spacer(modifier = Modifier.height(16.dp))
-
-                            viewModel.error?.let { err ->
-                                if (err.isNotBlank()) {
-                                    Row(
-                                        Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.Center
-                                    ) {
-                                        Text(text = err)
-                                    }
-                                }
-                            }
-
-                            when (viewModel.currentStep) {
-                                LoginStep.PLATFORM_SELECTION -> {
-                                    PlatformSelectionLayout(
-                                        onPlatformSelected = { platform ->
-                                            viewModel.selectPlatform(platform)
-                                        })
-                                }
-
-                                LoginStep.SERVER_INPUT -> {
-                                    ServerInputLayout(
-                                        viewModel = viewModel
-                                    )
-                                }
-
-                            }
-
+                            LoginStep.SERVER_INPUT -> ServerInputLayout(viewModel = viewModel)
                         }
                     }
                 }
             }
-
         }
-        if (viewModel.serversSuggestionsManager.suggestionsOpen) {
 
+        if (viewModel.serversSuggestionsManager.suggestionsOpen) {
             Box(
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest)
@@ -208,24 +206,33 @@ fun LoginComposable(
                     state = suggestionsState,
                     bottomBarPadding = false,
                     onSelected = { selected ->
+                        Logger.v(tag = "suggestions") { "on selected" }
                         viewModel.selectSuggestion(
-                            viewModel.serversSuggestionsManager.selectSuggestion(
-                                selected
-                            )
+                            viewModel.serversSuggestionsManager.selectSuggestion(selected)
                         )
                     })
             }
         }
     }
 
-
+    viewModel.error?.let {
+        AlertDialog(
+            title = { Text(text = stringResource(Res.string.error)) },
+            text = { Text(text = it) },
+            onDismissRequest = { viewModel.error = null },
+            confirmButton = {
+                TextButton(onClick = { viewModel.error = null }) {
+                    Text(stringResource(Res.string.ok))
+                }
+            })
+    }
 }
-
 
 @Composable
 fun ServerInputLayout(
     viewModel: LoginViewModel
 ) {
+    val scope = rememberCoroutineScope()
     Column(Modifier.padding(12.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
@@ -270,7 +277,7 @@ fun ServerInputLayout(
         val keyboardController = LocalSoftwareKeyboardController.current
         val focusManager = LocalFocusManager.current
         fun login() {
-            viewModel.serversSuggestionsManager.onFocusChanged(false)
+            viewModel.serversSuggestionsManager.onFocusChanged(false, scope)
             keyboardController?.hide()
             focusManager.clearFocus()
             viewModel.auth()
@@ -283,7 +290,7 @@ fun ServerInputLayout(
                 prefix = { Text("https://") },
                 singleLine = true,
                 modifier = Modifier.weight(1f).onFocusChanged { focusState ->
-                    viewModel.serversSuggestionsManager.onFocusChanged(focusState.isFocused)
+                    viewModel.serversSuggestionsManager.onFocusChanged(focusState.isFocused, scope)
                 },
                 shape = RoundedCornerShape(16.dp),
                 colors = TextFieldDefaults.colors(

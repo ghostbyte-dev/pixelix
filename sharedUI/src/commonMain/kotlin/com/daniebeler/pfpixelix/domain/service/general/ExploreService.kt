@@ -1,6 +1,6 @@
 package com.daniebeler.pfpixelix.domain.service.general
 
-import com.daniebeler.pfpixelix.di.AppSingleton
+import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.model.Account
 import com.daniebeler.pfpixelix.domain.model.Camera
 import com.daniebeler.pfpixelix.domain.model.Category
@@ -9,9 +9,10 @@ import com.daniebeler.pfpixelix.domain.model.Film
 import com.daniebeler.pfpixelix.domain.model.Lens
 import com.daniebeler.pfpixelix.domain.model.License
 import com.daniebeler.pfpixelix.domain.model.PaginatedResponse
-import com.daniebeler.pfpixelix.domain.model.Location
 import com.daniebeler.pfpixelix.domain.model.PagePaginatedResponse
+import com.daniebeler.pfpixelix.domain.model.Place
 import com.daniebeler.pfpixelix.domain.model.Post
+import com.daniebeler.pfpixelix.domain.model.PostsForPlace
 import com.daniebeler.pfpixelix.domain.model.RelatedHashtag
 import com.daniebeler.pfpixelix.domain.model.Search
 import com.daniebeler.pfpixelix.domain.model.Tag
@@ -19,18 +20,20 @@ import com.daniebeler.pfpixelix.domain.service.pixelfed.PixelfedExploreService
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.domain.service.vernissage.VernissageExploreService
 import com.daniebeler.pfpixelix.ui.composables.explore.trending.TrendingRange
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import me.tatarka.inject.annotations.Inject
 
 
 interface ExploreService {
     fun getTrendingAccounts(range: TrendingRange, maxId: String? = null): Flow<Resource<PaginatedResponse<Account>>>
     fun getTrendingPosts(range: TrendingRange, maxId: String? = null): Flow<Resource<PaginatedResponse<Post>>>
 
-    fun search(searchText: String, type: String? = null, limit: Int = 5): Flow<Resource<Search>>
+    fun search(searchText: String, type: String? = null, limit: Int = 5, includePosts: Boolean): Flow<Resource<Search>>
 
-    fun searchLocations(searchText: String, countryCode: String?): Flow<Resource<List<Location>>>
+    fun searchLocations(searchText: String, countryCode: String?): Flow<Resource<List<Place>>>
+    fun getPostsForPlace(id: String, slug: String): Flow<Resource<PostsForPlace>>
     fun getAllCountries(): Flow<Resource<List<Country>>>
 
     fun getTrendingHashtags(range: TrendingRange, maxId: String? = null): Flow<Resource<PaginatedResponse<Tag>>>
@@ -66,7 +69,7 @@ interface ExploreService {
 
 
 @Inject
-@AppSingleton
+@SingleIn(AppScope::class)
 class ExploreServiceDelegate(
     private val session: Session,
     private val pixelfed: PixelfedExploreService,
@@ -87,10 +90,13 @@ class ExploreServiceDelegate(
     override fun search(
         searchText: String,
         type: String?,
-        limit: Int
-    ): Flow<Resource<Search>> = current.search(searchText, type, limit)
+        limit: Int,
+        includePosts: Boolean
+    ): Flow<Resource<Search>> = current.search(searchText, type, limit, includePosts)
 
-    override fun searchLocations(searchText: String, countryCode: String?): Flow<Resource<List<Location>>> = current.searchLocations(searchText, countryCode)
+    override fun searchLocations(searchText: String, countryCode: String?): Flow<Resource<List<Place>>> = current.searchLocations(searchText, countryCode)
+
+    override fun getPostsForPlace(id: String, slug: String): Flow<Resource<PostsForPlace>> = current.getPostsForPlace(id, slug)
 
     override fun getAllCountries(): Flow<Resource<List<Country>>> = current.getAllCountries()
 

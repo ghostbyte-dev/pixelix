@@ -5,12 +5,14 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/pixelfed/v1/accounts/{{accountId}}/statuses
+  url: {{baseUrl}}/api/v1/accounts/{{accountId}}/statuses?_pe=1&pinned=false
   body: none
   auth: inherit
 }
 
 params:query {
+  _pe: 1
+  pinned: false
+  ~max_id: 713725685741393502
   ~limit: 
-  ~max_id: 
 }

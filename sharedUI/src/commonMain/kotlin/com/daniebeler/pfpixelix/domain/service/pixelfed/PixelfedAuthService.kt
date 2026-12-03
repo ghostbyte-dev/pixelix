@@ -1,7 +1,7 @@
 package com.daniebeler.pfpixelix.domain.service.pixelfed
 
 import androidx.datastore.core.DataStore
-import com.daniebeler.pfpixelix.di.AppSingleton
+import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.model.Credentials
 import com.daniebeler.pfpixelix.domain.model.SessionStorage
 import com.daniebeler.pfpixelix.domain.repository.pixelfed.PixelfedAuthApi.Companion.createPixelfedAuthApi
@@ -16,15 +16,16 @@ import com.daniebeler.pfpixelix.domain.service.platform.PreparedAuthData
 import com.daniebeler.pfpixelix.domain.service.platform.redirectUrl
 import com.daniebeler.pfpixelix.domain.service.search.SavedSearchesService
 import com.daniebeler.pfpixelix.ui.events.SystemUrlHandler
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import io.ktor.http.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
-import me.tatarka.inject.annotations.Inject
 
 @Inject
-@AppSingleton
+@SingleIn(AppScope::class)
 class PixelfedAuthService(
     private val urlHandler: SystemUrlHandler,
     private val session: Session,
@@ -34,15 +35,20 @@ class PixelfedAuthService(
     private val platform: Platform
 ) : AuthService {
     override val activeUser: Flow<String?> = session.credentials.map { it?.accountId }
+    override val activeUserName: Flow<String?> = session.credentials.map { it?.acct }
 
     override suspend fun auth(host: String) {
         val serverUrl = getServerUrl(host)
         val api = createPixelfedAuthApi(serverUrl, json)
         val preparedAuthData = platform.consumePreparedAuthData()
-        val client = preparedAuthData ?: api.getAuthData(
-            clientName,
-            platform.redirectUrl
-        ).let { PreparedAuthData(it.clientId, it.clientSecret) }
+        val client = try {
+             preparedAuthData ?: api.getAuthData(
+                clientName,
+                platform.redirectUrl
+            ).let { return@let PreparedAuthData(it.clientId, it.clientSecret) }
+        } catch (e: Exception) {
+            error("Failed to register App")
+        }
         val clientId = client.clientId
         val clientSecret = requireNotNull(client.clientSecret) { "OAuth registration returned no client_secret" }
 
@@ -78,6 +84,7 @@ class PixelfedAuthService(
         val newCred = Credentials(
             accountId = requireNotNull(account.id),
             username = requireNotNull(account.username),
+            acct = requireNotNull(account.acct),
             displayName = account.displayname ?: account.username,
             avatar = account.avatar ?: "",
             serverUrl = serverUrl.toString(),

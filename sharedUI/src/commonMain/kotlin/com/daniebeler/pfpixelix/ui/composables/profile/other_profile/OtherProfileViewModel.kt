@@ -6,8 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.receiveAsFlow
+import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.model.Account
 import com.daniebeler.pfpixelix.domain.model.MutedAccount
 import com.daniebeler.pfpixelix.domain.model.Post
@@ -30,10 +29,15 @@ import com.daniebeler.pfpixelix.ui.composables.profile.MutualFollowersState
 import com.daniebeler.pfpixelix.ui.composables.profile.PostsState
 import com.daniebeler.pfpixelix.ui.composables.profile.RelationshipState
 import com.daniebeler.pfpixelix.ui.composables.profile.ViewEnum
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-import me.tatarka.inject.annotations.Inject
 import org.jetbrains.compose.resources.getPluralString
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.follower
@@ -41,13 +45,14 @@ import pixelix.app.generated.resources.following
 import pixelix.app.generated.resources.posts
 
 @Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class, binding<ViewModel>())
 class OtherProfileViewModel(
     private val accountService: AccountService,
     private val postService: PostService,
     private val platform: Platform,
     private val prefs: UserPreferences,
     private val collectionService: CollectionService,
-    private val authService: AuthService,
     private val session: Session
 ) : ViewModel() {
     val capabilities = session.capabilities
@@ -68,9 +73,6 @@ class OtherProfileViewModel(
     var followerLabel by mutableStateOf("")
     var followingLabel by mutableStateOf("")
 
-    private val navigationEffectChannel = Channel<OtherProfileNavigationEffect>(Channel.BUFFERED)
-    val navigationEffects = navigationEffectChannel.receiveAsFlow()
-
     val mutedAccount: MutedAccount?
         get() {
             val account = accountState.account ?: return null
@@ -90,33 +92,22 @@ class OtherProfileViewModel(
     fun loadData(
         userId: String?, username: String?, refreshing: Boolean
     ) {
-        if (username == null) {
-            if (session.backendType.value == BackendType.VERNISSAGE) {
-                accountState =
-                    AccountState(error = "Vernissage requires username for loading profile")
-            }
-
+        if (username == null && session.backendType.value == BackendType.VERNISSAGE) {
+            accountState =
+                AccountState(error = "Vernissage requires username for loading profile")
             return
         }
         if (userId == null) {
-            loadDataByUsername(username, false)
-            return
-        }
-        val credentials = authService.getCurrentSession()
-
-        val myAccountId = credentials?.accountId
-        val myUsername = credentials?.username
-
-        if (userId == myAccountId || userId == myUsername) {
-            navigationEffectChannel.trySend(OtherProfileNavigationEffect.OpenOwnProfile)
+            if (username != null) {
+                loadDataByUsername(username, false)
+            }
             return
         }
 
         this.userId = userId
-        this.username = username
-        getAccount(userId, username, refreshing)
+        this.username = username.orEmpty()
+        getAccount(userId, username.orEmpty(), refreshing)
         loadDataExceptAccount(refreshing)
-
     }
 
     private fun resolvePluralLabels(account: Account) {
@@ -151,11 +142,6 @@ class OtherProfileViewModel(
     }
 
     fun loadDataByUsername(username: String, refreshing: Boolean) {
-        val myUsername = authService.getCurrentSession()!!.username
-        if (username == myUsername) {
-            navigationEffectChannel.trySend(OtherProfileNavigationEffect.OpenOwnProfile)
-            return
-        }
         getAccountByUsername(username, refreshing)
     }
 

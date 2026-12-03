@@ -56,7 +56,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import coil3.compose.AsyncImage
 import com.daniebeler.pfpixelix.domain.model.Instance
 import com.daniebeler.pfpixelix.domain.model.Post
@@ -68,6 +67,7 @@ import com.daniebeler.pfpixelix.ui.composables.states.ErrorComposable
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
 import com.daniebeler.pfpixelix.ui.composables.widgets.MaxLengthTextField
 import com.daniebeler.pfpixelix.ui.composables.widgets.SuggestionsBar
+import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
 import com.daniebeler.pfpixelix.utils.timeAgo
 import org.jetbrains.compose.resources.stringResource
@@ -118,7 +118,7 @@ fun CommentsBottomSheet(
                             favourited = false,
                             visibility = Visibility.PUBLIC,
                             spoilerText = "",
-                            location = null,
+                            place = null,
                             inReplyToId = null,
                             emojis = emptyList(),
                             reblogCount = 0,
@@ -157,7 +157,7 @@ fun CommentsBottomSheet(
                                 },
                             modifier = Modifier.weight(1f),
                             label = Res.string.reply,
-                            imeAction = ImeAction.Send,
+                            imeAction = ImeAction.Default,
                             maxLength = viewModel.instance?.configuration?.statusConfig?.maxCharacters,
                             submit = { text ->
                                 focusManager.clearFocus()

@@ -386,4 +386,11 @@
     <string name="translations_btn_desc">Share your language skills with the community</string>
     <string name="add_account">Add account</string>
     <string name="notification_settings">Notification Settings</string>
+    <string name="pin_post">Pin post</string>
+    <string name="unpin_post">Unpin post</string>
+    <string name="unpinning">unpinning...</string>
+    <string name="pinning">pinning...</string>
+    <string name="error">Error</string>
+    <string name="select_from_gallery">Select from gallery</string>
+    <string name="select_from_files">Select from files</string>
 </resources>

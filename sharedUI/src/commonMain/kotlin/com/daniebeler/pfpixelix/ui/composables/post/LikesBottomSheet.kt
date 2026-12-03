@@ -89,7 +89,7 @@ private fun LikedByAccountElement(account: Account, navController: AppNavigator)
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .fillMaxWidth()
             .clickable {
-                navController.navigate(Destination.Profile(account.id, account.username))
+                navController.navigate(Destination.Profile(account.id, account.acct))
             }, verticalAlignment = Alignment.CenterVertically
     ) {
         AsyncImage(

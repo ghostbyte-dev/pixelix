@@ -6,7 +6,6 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.scene.DialogSceneStrategy
 import com.daniebeler.pfpixelix.EdgeToEdgeDialogProperties
-import com.daniebeler.pfpixelix.di.injectViewModel
 import com.daniebeler.pfpixelix.ui.composables.HomeComposable
 import com.daniebeler.pfpixelix.ui.composables.collection.CollectionComposable
 import com.daniebeler.pfpixelix.ui.composables.direct_messages.chat.ChatComposable
@@ -16,6 +15,7 @@ import com.daniebeler.pfpixelix.ui.composables.explore.ExploreComposable
 import com.daniebeler.pfpixelix.ui.composables.followers.FollowersMainComposable
 import com.daniebeler.pfpixelix.ui.composables.mention.MentionComposable
 import com.daniebeler.pfpixelix.ui.composables.notifications.NotificationsComposable
+import com.daniebeler.pfpixelix.ui.composables.places.PlaceComposable
 import com.daniebeler.pfpixelix.ui.composables.post_editor.PostEditorComposable
 import com.daniebeler.pfpixelix.ui.composables.post_editor.PostEditorViewModel
 import com.daniebeler.pfpixelix.ui.composables.profile.other_profile.OtherProfileComposable
@@ -38,6 +38,7 @@ import com.daniebeler.pfpixelix.ui.composables.timelines.parametric_timeline_scr
 import com.daniebeler.pfpixelix.ui.composables.timelines.parametric_timeline_screens.LensTimelineComposable
 import com.daniebeler.pfpixelix.utils.KmpUri
 import com.daniebeler.pfpixelix.utils.toKmpUri
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -61,8 +62,6 @@ sealed interface Destination : NavKey {
     data class FilmTimeline(val film: String) : Destination
 
 
-
-
     @Serializable
     data class Post(
         val id: String, val refresh: Boolean = false, val openReplies: Boolean = false
@@ -82,10 +81,16 @@ sealed interface Destination : NavKey {
     data object Conversations : Destination
 
     @Serializable
-    data class Chat(val id: String) : Destination
+    data class Chat(
+        val conversationId: String? = null,
+        val accountId: String? = null
+    ) : Destination
 
     @Serializable
     data class Mention(val id: String) : Destination
+
+    @Serializable
+    data class Place(val id: String, val slug: String) : Destination
 
     @Serializable
     data object EditProfile : Destination
@@ -151,7 +156,7 @@ sealed interface Destination : NavKey {
     data object HomeTabSearch : Destination
 
     @Serializable
-    data object HomeTabNewPost : Destination
+    data class HomeTabNewPost(val uris: List<String> = emptyList()) : Destination
 
     @Serializable
     data class HomeTabNotifications(val refresh: Boolean) : Destination {
@@ -173,7 +178,7 @@ sealed interface Destination : NavKey {
 internal fun appEntryProvider(
     navigator: AppNavigator,
     openPreferencesDrawer: () -> Unit,
-    exitApp: () -> Unit,
+    exitApp: () -> Unit
 ) = entryProvider<NavKey> {
     entry<Destination.FirstLogin> {
         Dialog(onDismissRequest = exitApp, properties = EdgeToEdgeDialogProperties()) {
@@ -182,7 +187,7 @@ internal fun appEntryProvider(
     }
 
     entry<Destination.NewPost> { args ->
-        val imageUris: List<KmpUri>? = args.uris.map { it.toKmpUri() }
+        val imageUris: List<KmpUri> = args.uris.map { it.toKmpUri() }
         PostEditorComposable(navigator, imageUris)
     }
 
@@ -200,8 +205,9 @@ internal fun appEntryProvider(
         ExploreComposable(navigator, 0)
     }
 
-    entry<Destination.HomeTabNewPost> {
-        PostEditorComposable(navigator, emptyList())
+    entry<Destination.HomeTabNewPost> { args ->
+        val imageUris: List<KmpUri> = args.uris.map { it.toKmpUri() }
+        PostEditorComposable(navigator, imageUris)
     }
 
     entry<Destination.HomeTabNotifications> { args ->
@@ -266,7 +272,7 @@ internal fun appEntryProvider(
 
     entry<Destination.EditPost> { args ->
         val viewModel: PostEditorViewModel =
-            injectViewModel(key = "edit-post-${args.id}") { newPostViewModel }
+            metroViewModel(key = "edit-post-${args.id}")
 
         LaunchedEffect(args.id) {
             viewModel.initForEdit(args.id)
@@ -335,10 +341,18 @@ internal fun appEntryProvider(
     }
 
     entry<Destination.Chat> { args ->
-        ChatComposable(navController = navigator, accountId = args.id)
+        ChatComposable(
+            navController = navigator,
+            conversationId = args.conversationId,
+            accountId = args.accountId
+        )
     }
 
     entry<Destination.Mention> { args ->
         MentionComposable(navController = navigator, mentionId = args.id)
+    }
+
+    entry<Destination.Place> { args ->
+        PlaceComposable(navController = navigator, placeId = args.id, slug = args.slug)
     }
 }

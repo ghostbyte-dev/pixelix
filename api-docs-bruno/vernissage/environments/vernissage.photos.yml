@@ -4,3 +4,4 @@ variables:
     value: https://vernissage.photos
   - secret: true
     name: JWT-TOKEN
+    description: ""

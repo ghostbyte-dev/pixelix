@@ -1,7 +1,5 @@
-@file:OptIn(ExperimentalKotlinGradlePluginApi::class, ExperimentalWasmDsl::class)
+@file:OptIn(ExperimentalWasmDsl::class)
 
-import com.google.devtools.ksp.gradle.KspAATask
-import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -10,6 +8,7 @@ plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.metro)
     alias(libs.plugins.kotlinx.serialization)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.ktorfit)
@@ -23,7 +22,11 @@ kotlin {
     jvmToolchain(21)
     android {
         namespace = "com.daniebeler.pfpixelix"
-        compileSdk = 37
+        compileSdk {
+            version = release(37) {
+                minorApiLevel = 1
+            }
+        }
         minSdk = 26
 
         androidResources { enable = true }
@@ -100,7 +103,7 @@ kotlin {
             implementation(libs.ktorfit.call)
 
             //DI
-            implementation(libs.kotlin.inject.runtime)
+            implementation(libs.metro.viewmodel.compose)
 
             //datastore
             implementation(libs.androidx.datastore.preferences)
@@ -164,6 +167,11 @@ kotlin {
             implementation(libs.vanniktech.blurhash)
             implementation(libs.unifiedpush.connector)
             implementation(libs.embedded.fcm.distributor)
+
+            //map
+            implementation(libs.maplibre.compose)
+            implementation(libs.maplibre.compose.material3)
+            runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-vulkan-android:0.20.0")
         }
 
         iosMain.dependencies {
@@ -171,6 +179,10 @@ kotlin {
 
             //blurhash
             implementation(libs.vanniktech.blurhash)
+
+            //map
+            implementation(libs.maplibre.compose)
+            implementation(libs.maplibre.compose.material3)
         }
 
         jvmMain.dependencies {
@@ -178,9 +190,14 @@ kotlin {
             implementation(libs.kotlinx.coroutines.swing)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.slf4j.simple)
-
+            implementation(libs.metadata.extractor)
             //blurhash
             implementation(libs.vanniktech.blurhash)
+
+            //map
+            implementation(libs.maplibre.compose)
+            implementation(libs.maplibre.compose.material3)
+            runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-vulkan-linux-x64:0.20.0")
         }
     }
 
@@ -192,19 +209,64 @@ kotlin {
     }
 }
 
+val generateVersionResources = tasks.register("generateVersionResources") {
+    val commitHash = providers.exec {
+        workingDir(rootProject.layout.projectDirectory)
+        commandLine("git", "rev-parse", "HEAD")
+    }.standardOutput.asText.map { it.trim() }
+
+    inputs.property("versionName", providers.gradleProperty("app.versionName"))
+    inputs.property("versionCode", providers.gradleProperty("app.versionCode"))
+    inputs.property("commitHash", commitHash)
+    outputs.file(layout.projectDirectory.file("src/commonMain/composeResources/values/version.xml"))
+
+    doLast {
+        fun xmlEscape(value: String) = value.replace("&", "&amp;")
+            .replace("<", "&lt;").replace(">", "&gt;")
+            .replace("\"", "&quot;").replace("'", "&apos;")
+
+        outputs.files.singleFile.apply {
+            parentFile.mkdirs()
+            writeText(
+                """
+                <resources>
+                    <string name="version_name">${xmlEscape(inputs.properties.getValue("versionName").toString())}</string>
+                    <string name="version_code">${xmlEscape(inputs.properties.getValue("versionCode").toString())}</string>
+                    <string name="version_commit_hash">${xmlEscape(inputs.properties.getValue("commitHash").toString().take(8))}</string>
+                </resources>
+                """.trimIndent() + "\n"
+            )
+        }
+    }
+}
+
+// Xcode consumes this generated plist after its Gradle build phase.
+tasks.register("generateIosInfoPlist") {
+    inputs.file(rootProject.layout.projectDirectory.file("iosApp/iosApp/Info.plist"))
+    inputs.property("versionName", providers.gradleProperty("app.versionName"))
+    inputs.property("versionCode", providers.gradleProperty("app.versionCode"))
+    outputs.file(rootProject.layout.projectDirectory.file("iosApp/build/generated/Info.plist"))
+
+    doLast {
+        val template = inputs.files.singleFile.readText()
+        outputs.files.singleFile.apply {
+            parentFile.mkdirs()
+            writeText(
+                template.replace("@APP_VERSION_NAME@", inputs.properties.getValue("versionName").toString())
+                    .replace("@APP_VERSION_CODE@", inputs.properties.getValue("versionCode").toString())
+            )
+        }
+    }
+}
+
 compose.resources {
     packageOfResClass = "pixelix.app.generated.resources"
 }
 
 dependencies {
-    listOf(
-        "kspAndroid", "kspJvm", "kspIosArm64", "kspIosSimulatorArm64", "kspWasmJs"
-    ).forEach {
-        add(it, libs.kotlin.inject.compiler.ksp)
-    }
     androidRuntimeClasspath(libs.ui.tooling)
 }
 
 tasks.configureEach {
-    if (this is KspAATask && name != "kspCommonMainKotlinMetadata") dependsOn("kspCommonMainKotlinMetadata")
+    if (name == "convertXmlValueResourcesForCommonMain") dependsOn(generateVersionResources)
 }

@@ -8,16 +8,15 @@ import android.provider.Settings
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
-import co.touchlab.kermit.Logger
 import com.daniebeler.pfpixelix.MyApplication
 import com.daniebeler.pfpixelix.domain.service.general.BackendType
 import com.daniebeler.pfpixelix.domain.service.preferences.UserPreferences
 import com.daniebeler.pfpixelix.utils.KmpContext
 import com.daniebeler.pfpixelix.utils.KmpUri
 import com.daniebeler.pfpixelix.widget.notifications.NotificationWidgetReceiver
+import dev.zacsweers.metro.Inject
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.path
-import me.tatarka.inject.annotations.Inject
 import java.io.File
 
 @Inject
@@ -74,15 +73,6 @@ actual class Platform actual constructor(
     }
 
     actual fun dismissBrowser() {}
-
-    actual fun getAppVersion(): String {
-        return try {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        } catch (e: Throwable) {
-            Logger.e("appVersionName", e)
-            null
-        }.orEmpty()
-    }
 
     actual fun pinWidget() {
         val appWidgetManager = AppWidgetManager.getInstance(context)

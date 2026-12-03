@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarColors
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.FloatingToolbarExitDirection
@@ -75,6 +74,8 @@ import com.daniebeler.pfpixelix.ui.theme.PixelixTheme
 import com.daniebeler.pfpixelix.utils.end
 import com.daniebeler.pfpixelix.utils.initializePushNotifications
 import com.daniebeler.pfpixelix.utils.registerPushAfterLogin
+import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -94,13 +95,12 @@ import pixelix.app.generated.resources.notifications_strong
 import pixelix.app.generated.resources.profile
 import pixelix.app.generated.resources.search
 import pixelix.app.generated.resources.search_strong
-import kotlin.time.Duration.Companion.milliseconds
 
 val LocalSnackbarPresenter = compositionLocalOf<(String) -> Unit> {
     error("No LocalSnackbarPresenter provided")
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun App(
     appComponent: AppComponent, exitApp: () -> Unit
@@ -138,19 +138,29 @@ fun App(
 
 
     CompositionLocalProvider(
-        LocalAppComponent provides appComponent
+        LocalAppComponent provides appComponent,
+        LocalMetroViewModelFactory provides appComponent.metroViewModelFactory
     ) {
         PixelixTheme {
             var activeUser by remember { mutableStateOf<String?>("unknown") }
+            var activeUserName by remember { mutableStateOf<String?>(null) }
             LaunchedEffect(Unit) {
                 appComponent.preferences.preload()
                 val authService = appComponent.authService
                 authService.openSessionIfExist()
 
                 appComponent.notificationBadgeRefresher.start()
+                appComponent.directMessagesBadgeRefresher.start()
 
-                authService.activeUser.collect {
-                    activeUser = it
+                launch {
+                    authService.activeUser.collect {
+                        activeUser = it
+                    }
+                }
+                launch {
+                    authService.activeUserName.collect {
+                        activeUserName = it
+                    }
                 }
             }
             if (activeUser == "unknown") return@PixelixTheme
@@ -168,7 +178,7 @@ fun App(
                     if (activeUser == null) Destination.FirstLogin else Destination.HomeTabFeeds
                 val navigationState = rememberAppNavigationState(startDestination)
                 val navController = remember(navigationState, exitApp) {
-                    AppNavigator(navigationState, exitApp)
+                    AppNavigator(navigationState, exitApp, activeUser, activeUserName)
                 }
 
                 val snackbarHostState = remember { SnackbarHostState() }
@@ -267,7 +277,7 @@ fun App(
                                         appEntryProvider(
                                             navController,
                                             { scope.launch { drawerState.open() } },
-                                            exitApp,
+                                            exitApp
                                         )
                                     ),
                                     onBack = navController::popBackStack,
@@ -279,8 +289,13 @@ fun App(
                                 )
 
                                 val currentDestination = navigationState.currentDestination
-                                val showBottomBar =
-                                    currentDestination == Destination.Feeds || currentDestination is Destination.Search || currentDestination == Destination.Notifications || currentDestination == Destination.OwnProfile || currentDestination in HomeTab.entries.map { it.destination }
+
+                                val showBottomBar = currentDestination == Destination.Feeds ||
+                                        currentDestination is Destination.Search ||
+                                        currentDestination == Destination.Notifications ||
+                                        currentDestination == Destination.OwnProfile ||
+                                        currentDestination in HomeTab.entries.map { it.destination }
+
 
                                 if (showBottomBar) {
                                     Box(
@@ -303,9 +318,14 @@ fun App(
                 LaunchedEffect(Unit) {
                     appComponent.systemFileShare.shareFilesRequests.collect { uris ->
                         if (activeUser != null) {
-                            navController.navigate(
-                                Destination.NewPost(uris.map { it.toString() })
-                            )
+                            navController.navigate(Destination.HomeTabNewPost(uris.map { it.toString() })) {
+                                launchSingleTop = true
+                                restoreState = false
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    inclusive = false
+                                    saveState = true
+                                }
+                            }
                         }
                     }
                 }

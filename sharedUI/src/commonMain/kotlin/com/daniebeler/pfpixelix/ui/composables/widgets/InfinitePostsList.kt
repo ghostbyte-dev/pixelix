@@ -11,15 +11,16 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.domain.model.Post
+import com.daniebeler.pfpixelix.domain.model.distinctByUiKey
+import com.daniebeler.pfpixelix.domain.service.platform.PlatformFeatures
+import com.daniebeler.pfpixelix.ui.composables.MaxWidthTopBar
 import com.daniebeler.pfpixelix.ui.composables.profile.SwitchViewComposable
 import com.daniebeler.pfpixelix.ui.composables.profile.ViewEnum
 import com.daniebeler.pfpixelix.ui.composables.profile.postsWrapperComposable
@@ -27,11 +28,11 @@ import com.daniebeler.pfpixelix.ui.composables.states.EmptyState
 import com.daniebeler.pfpixelix.ui.composables.states.EmptyStateComposableWithoutRefresh
 import com.daniebeler.pfpixelix.ui.composables.states.ErrorComposable
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
+import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import org.jetbrains.compose.resources.vectorResource
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.photo
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InfinitePostsList(
     items: List<Post>,
@@ -63,12 +64,17 @@ fun InfinitePostsList(
     staggeredGridState: LazyStaggeredGridState = rememberLazyStaggeredGridState()
 ) {
     val coordinator = remember { VideoPlaybackCoordinator() }
+    val uniquePosts = remember(items) { items.distinctByUiKey() }
+    val mediaOnly = view != ViewEnum.Timeline
+    val displayedPosts = remember(uniquePosts, mediaOnly) {
+        if (mediaOnly) uniquePosts.filter { it.mediaAttachments.isNotEmpty() } else uniquePosts
+    }
 
     CustomPullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
         animatedBox = true,
-        enabled = refreshable
+        enabled = refreshable && PlatformFeatures.supportsPullToRefresh
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             if (error.isEmpty() || items.isNotEmpty() || before != null || isLoading) {
@@ -77,10 +83,10 @@ fun InfinitePostsList(
                         val gridContentWidth = maxWidth
 
                         val columnCount = when (view) {
-                            ViewEnum.Grid -> maxOf(3, (maxWidth / 120.dp).toInt())
-                            ViewEnum.Masonry -> maxOf(2, (maxWidth / 150.dp).toInt())
-                            ViewEnum.LargeMasonry -> maxOf(1, (maxWidth / 350.dp).toInt())
-                            ViewEnum.Timeline -> maxOf(1, (maxWidth / 350.dp).toInt())
+                            ViewEnum.Grid -> maxOf(3, (maxWidth / 200.dp).toInt())
+                            ViewEnum.Masonry -> maxOf(2, (maxWidth / 250.dp).toInt())
+                            ViewEnum.LargeMasonry -> maxOf(1, (maxWidth / 450.dp).toInt())
+                            ViewEnum.Timeline -> maxOf(1, (maxWidth / 450.dp).toInt())
                         }
 
                         val columns = StaggeredGridCells.Fixed(columnCount)
@@ -98,6 +104,7 @@ fun InfinitePostsList(
                             if (before != null) {
                                 item(
                                     key = "before_list_key",
+                                    contentType = "before_posts",
                                     span = StaggeredGridItemSpan.FullLine
                                 ) {
                                     before()
@@ -105,15 +112,22 @@ fun InfinitePostsList(
                             }
 
                             if (showViewSwitcher) {
-                                item(key = "switch_view_key", span = StaggeredGridItemSpan.FullLine) {
-                                    SwitchViewComposable(
-                                        postsCount = postsCount,
-                                        viewType = view,
-                                        onViewChange = { changeView(it) })
+                                item(
+                                    key = "switch_view_key",
+                                    contentType = "view_switcher",
+                                    span = StaggeredGridItemSpan.FullLine
+                                ) {
+                                    MaxWidthTopBar (hasBackground = false) {
+                                        SwitchViewComposable(
+                                            postsCount = postsCount,
+                                            viewType = view,
+                                            onViewChange = { changeView(it) })
+                                    }
+
                                 }
                             }
                             postsWrapperComposable(
-                                posts = items,
+                                posts = displayedPosts,
                                 isLoading = isLoading,
                                 isRefreshing = isRefreshing,
                                 endReached = endReached,
@@ -132,6 +146,7 @@ fun InfinitePostsList(
                             if (items.isEmpty() && !isLoading && error.isEmpty()) {
                                 item(
                                     key = "empty_state_key",
+                                    contentType = "empty_state",
                                     span = StaggeredGridItemSpan.FullLine
                                 ) {
                                     EmptyStateComposableWithoutRefresh(
@@ -143,6 +158,7 @@ fun InfinitePostsList(
                             if (after != null) {
                                 item(
                                     key = "after_list_key",
+                                    contentType = "after_posts",
                                     span = StaggeredGridItemSpan.FullLine
                                 ) {
                                     after()

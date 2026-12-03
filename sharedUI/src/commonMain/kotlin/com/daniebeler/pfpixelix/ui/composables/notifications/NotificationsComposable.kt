@@ -17,15 +17,12 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
-import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
-import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,22 +35,24 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
-import com.daniebeler.pfpixelix.di.injectViewModel
 import com.daniebeler.pfpixelix.domain.model.NotificationType
 import com.daniebeler.pfpixelix.domain.service.platform.PlatformFeatures
+import com.daniebeler.pfpixelix.ui.composables.MaxWidthTopBar
 import com.daniebeler.pfpixelix.ui.composables.states.EmptyState
 import com.daniebeler.pfpixelix.ui.composables.states.EmptyStateComposable
 import com.daniebeler.pfpixelix.ui.composables.states.EndOfListComposable
 import com.daniebeler.pfpixelix.ui.composables.states.ErrorComposable
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
 import com.daniebeler.pfpixelix.ui.composables.widgets.CustomPullToRefreshBox
-import com.daniebeler.pfpixelix.ui.composables.widgets.InfiniteStaggeredGridHandler
+import com.daniebeler.pfpixelix.ui.composables.widgets.InfiniteListHandler
+import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import pixelix.app.generated.resources.Res
@@ -67,19 +66,18 @@ import pixelix.app.generated.resources.reposts
 import pixelix.app.generated.resources.widget
 import pixelix.app.generated.resources.you_don_t_have_any_notifications
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun NotificationsComposable(
     navController: AppNavigator,
     refresh: Boolean = false,
-    viewModel: NotificationsViewModel = injectViewModel(key = "notifications-viewmodel-key") { notificationsViewModel }
+    viewModel: NotificationsViewModel = metroViewModel(key = "notifications-viewmodel-key")
 ) {
     LaunchedEffect(refresh) {
         if (refresh) {
             viewModel.refresh()
         }
     }
-    val staggeredGridState = rememberLazyStaggeredGridState()
+    val listState = rememberLazyListState()
     val scrollState = rememberScrollState()
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
@@ -100,28 +98,30 @@ fun NotificationsComposable(
         contentWindowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Top),
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
-                scrollBehavior = scrollBehavior, title = {
-                    Text(
-                        stringResource(Res.string.notifications),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
-                    )
-                }, actions = {
-                    if (PlatformFeatures.notificationWidgets) {
-                        IconButton(onClick = {
-                            viewModel.pinWidget()
-                        }) {
-                            Icon(
-                                imageVector = vectorResource(Res.drawable.widget),
-                                contentDescription = "add widget"
-                            )
+            MaxWidthTopBar {
+                TopAppBar(
+                    scrollBehavior = scrollBehavior, title = {
+                        Text(
+                            stringResource(Res.string.notifications),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp
+                        )
+                    }, actions = {
+                        if (PlatformFeatures.notificationWidgets) {
+                            IconButton(onClick = {
+                                viewModel.pinWidget()
+                            }) {
+                                Icon(
+                                    imageVector = vectorResource(Res.drawable.widget),
+                                    contentDescription = "add widget"
+                                )
+                            }
                         }
-                    }
-                }, colors = TopAppBarDefaults.mediumTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    }, colors = TopAppBarDefaults.mediumTopAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    )
                 )
-            )
+            }
         }) { paddingValues ->
         Box(
             modifier = Modifier.fillMaxSize().padding(paddingValues)
@@ -133,84 +133,87 @@ fun NotificationsComposable(
                 val repostsText = stringResource(Res.string.reposts)
                 val mentionsText = stringResource(Res.string.mentions)
 
-                Row(
-                    modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainer)
-                        .horizontalScroll(scrollState),
-                    horizontalArrangement = Arrangement.spacedBy(
-                        ButtonGroupDefaults.ConnectedSpaceBetween
-                    )
-                ) {
+                MaxWidthTopBar {
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                            .horizontalScroll(scrollState),
+                        horizontalArrangement = Arrangement.spacedBy(
+                            ButtonGroupDefaults.ConnectedSpaceBetween
+                        )
+                    ) {
 
-                    Spacer(modifier = Modifier.width(12.dp))
-                    ToggleButton(
-                        checked = viewModel.filter == NotificationsFilterEnum.All,
-                        onCheckedChange = {
-                            viewModel.changeFilter(NotificationsFilterEnum.All)
-                        },
-                        colors = ToggleButtonDefaults.toggleButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                        ),
-                        content = {
-                            Text(allText)
-                        })
+                        Spacer(modifier = Modifier.width(12.dp))
+                        ToggleButton(
+                            checked = viewModel.filter == NotificationsFilterEnum.All,
+                            onCheckedChange = {
+                                viewModel.changeFilter(NotificationsFilterEnum.All)
+                            },
+                            colors = ToggleButtonDefaults.colors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                            ),
+                            content = {
+                                Text(allText)
+                            })
 
-                    Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
 
-                    ToggleButton(
-                        checked = viewModel.filter == NotificationsFilterEnum.Followers,
-                        onCheckedChange = {
-                            viewModel.changeFilter(NotificationsFilterEnum.Followers)
-                        },
-                        colors = ToggleButtonDefaults.toggleButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                        ),
-                        content = {
-                            Text(followersText)
-                        })
+                        ToggleButton(
+                            checked = viewModel.filter == NotificationsFilterEnum.Followers,
+                            onCheckedChange = {
+                                viewModel.changeFilter(NotificationsFilterEnum.Followers)
+                            },
+                            colors = ToggleButtonDefaults.colors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                            ),
+                            content = {
+                                Text(followersText)
+                            })
 
-                    Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
 
-                    ToggleButton(
-                        checked = viewModel.filter == NotificationsFilterEnum.Mentions,
-                        onCheckedChange = {
-                            viewModel.changeFilter(NotificationsFilterEnum.Mentions)
-                        },
-                        colors = ToggleButtonDefaults.toggleButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                        ),
-                        content = {
-                            Text(mentionsText)
-                        })
+                        ToggleButton(
+                            checked = viewModel.filter == NotificationsFilterEnum.Mentions,
+                            onCheckedChange = {
+                                viewModel.changeFilter(NotificationsFilterEnum.Mentions)
+                            },
+                            colors = ToggleButtonDefaults.colors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                            ),
+                            content = {
+                                Text(mentionsText)
+                            })
 
-                    Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
 
-                    ToggleButton(
-                        checked = viewModel.filter == NotificationsFilterEnum.Likes,
-                        onCheckedChange = {
-                            viewModel.changeFilter(NotificationsFilterEnum.Likes)
-                        },
-                        colors = ToggleButtonDefaults.toggleButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                        ),
-                        content = {
-                            Text(likesText)
-                        })
+                        ToggleButton(
+                            checked = viewModel.filter == NotificationsFilterEnum.Likes,
+                            onCheckedChange = {
+                                viewModel.changeFilter(NotificationsFilterEnum.Likes)
+                            },
+                            colors = ToggleButtonDefaults.colors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                            ),
+                            content = {
+                                Text(likesText)
+                            })
 
-                    Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
 
-                    ToggleButton(
-                        checked = viewModel.filter == NotificationsFilterEnum.Reposts,
-                        onCheckedChange = {
-                            viewModel.changeFilter(NotificationsFilterEnum.Reposts)
-                        },
-                        colors = ToggleButtonDefaults.toggleButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                        ),
-                        content = {
-                            Text(repostsText)
-                        })
+                        ToggleButton(
+                            checked = viewModel.filter == NotificationsFilterEnum.Reposts,
+                            onCheckedChange = {
+                                viewModel.changeFilter(NotificationsFilterEnum.Reposts)
+                            },
+                            colors = ToggleButtonDefaults.colors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                            ),
+                            content = {
+                                Text(repostsText)
+                            })
 
-                    Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
+                    }
                 }
 
                 Spacer(
@@ -221,38 +224,57 @@ fun NotificationsComposable(
                 CustomPullToRefreshBox(
                     isRefreshing = viewModel.notificationsState.isRefreshing,
                     onRefresh = { viewModel.refresh() },
-                    animatedBox = true
+                    animatedBox = true,
+                    enabled = PlatformFeatures.supportsPullToRefresh
                 ) {
-                    LazyVerticalStaggeredGrid(
-                        columns = StaggeredGridCells.Adaptive(350.dp),
-                        state = staggeredGridState,
-                        contentPadding = PaddingValues(
-                            start = 8.dp, end = 8.dp, bottom = 60.dp, top = 8.dp
-                        ),
+                    Box(
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        if (viewModel.notificationsState.notifications.isNotEmpty()) {
-                            itemsIndexed(
-                                filteredNotifications,
-                                key = { _, it -> it.id }) { index, notification ->
-                                CustomNotification(
-                                    notification = notification,
-                                    navController = navController,
-                                    removeNotification = { viewModel.removeNotification(notification) },
-                                    index = index,
-                                    count = filteredNotifications.size
-                                )
-                            }
-
-                            if (viewModel.notificationsState.isLoading && !viewModel.notificationsState.isRefreshing) {
-                                item(span = StaggeredGridItemSpan.FullLine) {
-                                    LoadingComposable()
+                        LazyColumn(
+                            state = listState,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            contentPadding = PaddingValues(
+                                start = 8.dp, end = 8.dp, bottom = 60.dp, top = 8.dp
+                            ),
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            if (viewModel.notificationsState.notifications.isNotEmpty()) {
+                                itemsIndexed(
+                                    filteredNotifications,
+                                    key = { _, it -> it.id }) { index, notification ->
+                                    Box(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
+                                        CustomNotification(
+                                            notification = notification,
+                                            navController = navController,
+                                            removeNotification = {
+                                                viewModel.removeNotification(
+                                                    notification
+                                                )
+                                            },
+                                            index = index,
+                                            count = filteredNotifications.size
+                                        )
+                                    }
                                 }
-                            }
 
-                            if (viewModel.notificationsState.endReached && viewModel.notificationsState.notifications.size > 10) {
-                                item(span = StaggeredGridItemSpan.FullLine) {
-                                    EndOfListComposable()
+                                if (viewModel.notificationsState.isLoading && !viewModel.notificationsState.isRefreshing) {
+                                    item {
+                                        Box(
+                                            modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()
+                                        ) {
+                                            LoadingComposable()
+                                        }
+                                    }
+                                }
+
+                                if (viewModel.notificationsState.endReached && viewModel.notificationsState.notifications.size > 10) {
+                                    item {
+                                        Box(
+                                            modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()
+                                        ) {
+                                            EndOfListComposable()
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -276,9 +298,8 @@ fun NotificationsComposable(
             }
         }
 
-        InfiniteStaggeredGridHandler(
-            lazyStaggeredGridState = staggeredGridState,
-            itemCount = viewModel.notificationsState.notifications.size
+        InfiniteListHandler(
+            lazyListState = listState,
         ) {
             viewModel.getNotificationsPaginated()
         }

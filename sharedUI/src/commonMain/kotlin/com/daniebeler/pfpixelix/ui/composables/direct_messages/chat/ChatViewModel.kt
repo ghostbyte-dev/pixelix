@@ -6,109 +6,260 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
-import com.daniebeler.pfpixelix.domain.model.Message
+import com.daniebeler.pfpixelix.di.AppScope
+import com.daniebeler.pfpixelix.domain.model.Chat
+import com.daniebeler.pfpixelix.domain.model.Conversation
 import com.daniebeler.pfpixelix.domain.model.NewMessage
+import com.daniebeler.pfpixelix.domain.service.general.AuthService
 import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesService
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import me.tatarka.inject.annotations.Inject
 
-class ChatViewModel @Inject constructor(
-    private val directMessagesService: DirectMessagesService
+@ViewModelKey
+@ContributesIntoMap(AppScope::class, binding<ViewModel>())
+@Inject
+class ChatViewModel(
+    private val directMessagesService: DirectMessagesService,
+    private val authService: AuthService
 ) : ViewModel() {
+
+    private val currentAccountId: String
+        get() = authService.getCurrentSession()?.accountId.orEmpty()
 
     var chatState by mutableStateOf(ChatState())
     var newMessage by mutableStateOf("")
     var newMessageState by mutableStateOf(NewMessageState())
-    fun getChat(accountId: String, refreshing: Boolean = false) {
-        directMessagesService.getChat(accountId).onEach { result ->
-            chatState = when (result) {
-                is Resource.Success -> {
-                    ChatState(
-                        chat = result.data,
+
+    fun initializeChat(conversationId: String?, accountId: String?) {
+        val resolvedConversationId = chatState.conversationId ?: conversationId
+        if (resolvedConversationId != null) {
+            chatState = chatState.copy(conversationId = resolvedConversationId)
+            getConversation(resolvedConversationId)
+            getChatMessages(resolvedConversationId)
+            markAsRead(resolvedConversationId)
+        } else if (accountId != null) {
+            startConversation(accountId)
+        } else {
+            chatState = chatState.copy(error = "Missing conversation or account ID")
+        }
+    }
+
+    fun refresh(conversationId: String?, accountId: String?) {
+        val resolvedConversationId = chatState.conversationId ?: conversationId
+        if (resolvedConversationId != null) {
+            getChatMessages(resolvedConversationId, refreshing = true)
+        } else {
+            initializeChat(conversationId = null, accountId = accountId)
+        }
+    }
+
+    private fun startConversation(accountId: String) {
+        directMessagesService.startConversation(listOf(accountId)).onEach { result ->
+            when (result) {
+                is Resource.Loading -> {
+                    chatState = chatState.copy(
+                        isLoading = true,
+                        error = ""
                     )
                 }
 
-                is Resource.Error -> {
-                    ChatState(error = result.message ?: "An unexpected error occurred")
+                is Resource.Success -> {
+                    val conversation = result.data
+                    applyConversation(conversation)
+                    getChatMessages(conversation.id)
+                    markAsRead(conversation.id)
                 }
 
-                is Resource.Loading -> {
-                    ChatState(
-                        isLoading = true, chat = chatState.chat, isRefreshing = refreshing
+                is Resource.Error -> {
+                    chatState = chatState.copy(
+                        isLoading = false,
+                        isRefreshing = false,
+                        error = result.message
                     )
                 }
             }
         }.launchIn(viewModelScope)
     }
 
-    fun getChatPaginated(accountId: String) {
-        if (chatState.chat != null && !chatState.isLoading && !chatState.endReached) {
-            if (chatState.chat!!.messages.isNotEmpty()) {
-                directMessagesService.getChat(accountId, chatState.chat!!.messages.last().id)
-                    .onEach { result ->
-                        chatState = when (result) {
-                            is Resource.Success -> {
-
-                                val existingMessageIds =
-                                    chatState.chat?.messages?.map { it.id }?.toSet() ?: emptySet()
-                                val newMessages =
-                                    result.data.messages.filter { it.id !in existingMessageIds }
-                                val endReached = newMessages.isEmpty()
-
-                                val messages =
-                                    (chatState.chat?.messages ?: emptyList()) + newMessages
-
-                                val chat = chatState.chat?.copy()
-                                if (chat != null) {
-                                    chat.messages = messages
-                                    ChatState(
-                                        chat = chat,
-                                        endReached = endReached
-                                    )
-                                } else {
-                                    ChatState(
-                                        chat = result.data
-                                    )
-                                }
-                            }
-
-                            is Resource.Error -> {
-                                ChatState(error = result.message ?: "An unexpected error occurred")
-                            }
-
-                            is Resource.Loading -> {
-                                ChatState(
-                                    isLoading = true, chat = chatState.chat
-                                )
-                            }
-                        }
-                    }.launchIn(viewModelScope)
-            }
-        }
+    fun markAsRead(conversationId: String, messageId: String? = null) {
+        directMessagesService.markConversationAsRead(conversationId, messageId).onEach { _ ->
+        }.launchIn(viewModelScope)
     }
 
-    fun sendMessage(accountId: String) {
+    fun getConversation(conversationId: String) {
+        directMessagesService.getConversation(conversationId).onEach { result ->
+            if (result is Resource.Success) {
+                applyConversation(result.data)
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    private fun applyConversation(conversation: Conversation) {
+        val otherAccount = conversation.accounts.firstOrNull { it.id != currentAccountId }
+            ?: conversation.accounts.firstOrNull()
+        val currentChat = chatState.chat
+        val name = otherAccount?.displayname?.takeIf { it.isNotBlank() }
+            ?: otherAccount?.username
+            ?: otherAccount?.acct
+            ?: ""
+        val avatar = otherAccount?.avatar.orEmpty()
+        val username = otherAccount?.acct?.ifEmpty { otherAccount.username } ?: otherAccount?.username.orEmpty()
+        val url = otherAccount?.url.orEmpty()
+
+        val updatedChat = currentChat?.copy(
+            id = conversation.id,
+            name = name.ifEmpty { currentChat.name },
+            username = username.ifEmpty { currentChat.username },
+            avatar = avatar.ifEmpty { currentChat.avatar },
+            url = url.ifEmpty { currentChat.url },
+            muted = conversation.isMuted
+        ) ?: Chat(
+            avatar = avatar,
+            id = conversation.id,
+            isLocal = true,
+            messages = emptyList(),
+            muted = conversation.isMuted,
+            name = name,
+            timeAgo = "",
+            url = url,
+            username = username
+        )
+        chatState = chatState.copy(
+            conversationId = conversation.id,
+            chat = updatedChat,
+            participantAccountId = otherAccount?.id
+        )
+    }
+
+    fun getChatMessages(conversationId: String, refreshing: Boolean = false) {
+        directMessagesService.getChatMessages(conversationId, page = 1).onEach { result ->
+            chatState = when (result) {
+                is Resource.Success -> {
+                    val currentChat = chatState.chat
+                    val chat = if (currentChat != null) {
+                        currentChat.copy(
+                            messages = result.data.messages,
+                            name = currentChat.name.ifEmpty { result.data.name },
+                            username = currentChat.username.ifEmpty { result.data.username },
+                            avatar = currentChat.avatar.ifEmpty { result.data.avatar },
+                            url = currentChat.url.ifEmpty { result.data.url },
+                            hasMore = result.data.hasMore
+                        )
+                    } else {
+                        result.data
+                    }
+                    chatState.copy(
+                        isLoading = false,
+                        isRefreshing = false,
+                        hasLoadedMessages = true,
+                        conversationId = conversationId,
+                        chat = chat,
+                        participantAccountId = chatState.participantAccountId ?: result.data.participantId,
+                        page = 1,
+                        endReached = !result.data.hasMore,
+                        error = ""
+                    )
+                }
+
+                is Resource.Error -> {
+                    chatState.copy(
+                        isLoading = false,
+                        isRefreshing = false,
+                        hasLoadedMessages = true,
+                        error = result.message
+                    )
+                }
+
+                is Resource.Loading -> {
+                    chatState.copy(
+                        isLoading = true,
+                        isRefreshing = refreshing,
+                        error = ""
+                    )
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun getChatMessagesPaginated() {
+        val conversationId = chatState.conversationId ?: return
+        val currentChat = chatState.chat ?: return
+        if (chatState.isLoading || chatState.isLoadingMore || chatState.endReached || currentChat.messages.isEmpty()) return
+
+        val nextPage = chatState.page + 1
+        directMessagesService.getChatMessages(
+            conversationId = conversationId,
+            maxId = currentChat.messages.last().id,
+            page = nextPage
+        )
+            .onEach { result ->
+                chatState = when (result) {
+                    is Resource.Success -> {
+                        val existingMessageIds = currentChat.messages.map { it.id }.toSet()
+                        val newMessages = result.data.messages.filter { it.id !in existingMessageIds }
+                        val endReached = !result.data.hasMore || newMessages.isEmpty()
+                        val messages = currentChat.messages + newMessages
+                        chatState.copy(
+                            isLoadingMore = false,
+                            chat = currentChat.copy(messages = messages, hasMore = result.data.hasMore),
+                            page = nextPage,
+                            endReached = endReached,
+                            error = ""
+                        )
+                    }
+
+                    is Resource.Error -> {
+                        chatState.copy(
+                            isLoadingMore = false,
+                            error = result.message
+                        )
+                    }
+
+                    is Resource.Loading -> {
+                        chatState.copy(
+                            isLoadingMore = true
+                        )
+                    }
+                }
+            }.launchIn(viewModelScope)
+    }
+
+    fun sendMessage() {
+        val conversationId = chatState.conversationId ?: return
         if (newMessage.length > 500) return
         val newMsg = NewMessage(
-            toId = accountId, message = newMessage, type = "text"
+            conversationId = conversationId,
+            message = newMessage,
+            type = "text"
         )
         newMessage = ""
         directMessagesService.sendMessage(newMsg).onEach { result ->
             newMessageState = when (result) {
                 is Resource.Success -> {
-                    val messages = emptyList<Message>() + result.data + chatState.chat!!.messages
-                    val chat = chatState.chat?.copy()
-                    if (chat != null) {
-                        chat.messages = messages
-                        chatState = ChatState(chat = chat)
-                    }
+                    val currentMessages = chatState.chat?.messages ?: emptyList()
+                    val messages = listOf(result.data) + currentMessages
+                    val chat = chatState.chat?.copy(messages = messages) ?: Chat(
+                        avatar = "",
+                        id = conversationId,
+                        isLocal = true,
+                        messages = messages,
+                        muted = false,
+                        name = "",
+                        timeAgo = "",
+                        url = "",
+                        username = ""
+                    )
+                    chatState = chatState.copy(chat = chat)
                     NewMessageState(message = result.data)
                 }
 
                 is Resource.Error -> {
-                    NewMessageState(error = result.message ?: "An unexpected error occurred")
+                    NewMessageState(error = result.message)
                 }
 
                 is Resource.Loading -> {
@@ -118,18 +269,17 @@ class ChatViewModel @Inject constructor(
                 }
             }
         }.launchIn(viewModelScope)
-
     }
 
-    fun deleteMessage(id: String) {
-        directMessagesService.deleteMessage(id).onEach { result ->
+    fun deleteMessage(messageId: String) {
+        val conversationId = chatState.conversationId ?: return
+        directMessagesService.deleteMessage(conversationId, messageId).onEach { result ->
             when (result) {
                 is Resource.Success -> {
-                    val messages = chatState.chat!!.messages.filter { it.reportId != id }
-                    val chat = chatState.chat?.copy()
-                    if (chat != null) {
-                        chat.messages = messages
-                        chatState = ChatState(chat = chat)
+                    if (result.data) {
+                        val currentChat = chatState.chat ?: return@onEach
+                        val messages = currentChat.messages.filter { it.id != messageId }
+                        chatState = chatState.copy(chat = currentChat.copy(messages = messages))
                     }
                 }
 

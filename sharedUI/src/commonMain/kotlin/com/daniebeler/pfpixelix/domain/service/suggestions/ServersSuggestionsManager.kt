@@ -9,17 +9,21 @@ import com.daniebeler.pfpixelix.domain.service.general.BackendType
 import com.daniebeler.pfpixelix.domain.service.general.FediseaService
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.ui.composables.post.SuggestionsState
+import dev.zacsweers.metro.Inject
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
-import me.tatarka.inject.annotations.Inject
+import kotlinx.coroutines.launch
 
-class ServersSuggestionsManager @Inject constructor(
+@Inject
+class ServersSuggestionsManager(
     private val fediseaService: FediseaService,
 ) {
     var suggestionsOpen by mutableStateOf(false)
@@ -61,15 +65,20 @@ class ServersSuggestionsManager @Inject constructor(
             }.launchIn(scope)
     }
 
+    private var hideJob: Job? = null
     fun selectSuggestion(suggestion: String): TextFieldValue {
+        hideJob?.cancel()
         suggestionsOpen = false
         _suggestionsState.update { SuggestionsState() }
         return TextFieldValue(suggestion, TextRange(suggestion.length))
     }
-
-    fun onFocusChanged(isFocused: Boolean) {
+    fun onFocusChanged(isFocused: Boolean, scope: CoroutineScope) {
+        hideJob?.cancel()
         if (!isFocused) {
-            suggestionsOpen = false
+            hideJob = scope.launch {
+                delay(100.milliseconds)
+                suggestionsOpen = false
+            }
         }
     }
 }

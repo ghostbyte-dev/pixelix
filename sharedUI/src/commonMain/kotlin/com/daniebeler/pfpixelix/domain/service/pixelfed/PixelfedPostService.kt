@@ -6,6 +6,7 @@ import com.daniebeler.pfpixelix.domain.model.NewReport
 import com.daniebeler.pfpixelix.domain.model.PaginatedResponse
 import com.daniebeler.pfpixelix.domain.model.Post
 import com.daniebeler.pfpixelix.domain.model.PostContext
+import com.daniebeler.pfpixelix.domain.model.toPixelfed
 import com.daniebeler.pfpixelix.domain.repository.pixelfed.PixelfedApi
 import com.daniebeler.pfpixelix.domain.service.general.AuthService
 import com.daniebeler.pfpixelix.domain.service.general.PostService
@@ -17,11 +18,13 @@ import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.domain.service.utils.loadPaginatedListResources
 import com.daniebeler.pfpixelix.domain.service.utils.loadResource
 import com.daniebeler.pfpixelix.utils.executeAndParsePagination
+import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.serialization.json.Json
-import me.tatarka.inject.annotations.Inject
 
 @Inject
 class PixelfedPostService(
@@ -49,10 +52,30 @@ class PixelfedPostService(
         accountId: String, username: String, maxPostId: String?, limit: Int
     ) = getPostsByAccountId(accountId, maxPostId, limit).filterSensitive(prefs.hideSensitiveContent)
 
+    //    private fun getPostsByAccountId(
+//        accountId: String, maxPostId: String?, limit: Int
+//    ) = loadPaginatedListResources<Post> {
+//        api.getPostsByAccountId(accountId, maxPostId, limit, maxPostId == null).map { it.toDomain() }
+//    }
     private fun getPostsByAccountId(
-        accountId: String, maxPostId: String?, limit: Int
+        identifier: String, maxPostId: String?, limit: Int
     ) = loadPaginatedListResources<Post> {
-        api.getPostsByAccountId(accountId, maxPostId, limit).map { it.toDomain() }
+        if (maxPostId.isNullOrBlank()) {
+            coroutineScope {
+                val onlyPinnedDeferred =
+                    async { api.getPostsByAccountId(identifier, null, limit, true) }
+                val notPinnedDeferred =
+                    async { api.getPostsByAccountId(identifier, null, limit, false) }
+
+                val onlyPinned = onlyPinnedDeferred.await()
+                val notPinned = notPinnedDeferred.await()
+
+                val allPosts = onlyPinned.map { it.toDomain() } + notPinned.map { it.toDomain() }
+                allPosts
+            }
+        } else {
+            api.getPostsByAccountId(identifier, maxPostId, limit).map { it.toDomain() }
+        }
     }
 
     override fun getLikedPosts(maxId: String?) = flow {
@@ -136,9 +159,19 @@ class PixelfedPostService(
     }
 
     override fun reportPost(reportBody: NewReport) = loadResource {
-        api.reportPost(json.encodeToString(reportBody)).toDomain()
+        api.reportPost(reportBody.toPixelfed()).toDomain()
+    }
+
+    override fun pinPost(postId: String): Flow<Resource<Post>> = loadResource {
+        api.pinPost(postId).toDomain()
+    }
+
+    override fun unpinPost(postId: String): Flow<Resource<Post>> = loadResource {
+        api.unpinPost(postId).toDomain()
     }
 
     override fun getLikedBy(postId: String) =
-        loadPaginatedListResources<Account> { api.getAccountsWhoLikedPost(postId).map { it.toDomain() } }
+        loadPaginatedListResources<Account> {
+            api.getAccountsWhoLikedPost(postId).map { it.toDomain() }
+        }
 }

@@ -5,11 +5,12 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.unit.dp
-import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.di.LocalAppComponent
-import com.daniebeler.pfpixelix.di.injectViewModel
+import com.daniebeler.pfpixelix.ui.composables.MaxWidthTopBar
 import com.daniebeler.pfpixelix.ui.composables.timelines.TimelineHelpCard
 import com.daniebeler.pfpixelix.ui.composables.widgets.InfinitePostsList
+import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.stringResource
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.global
@@ -20,7 +21,7 @@ fun GlobalTimelineComposable(
     pagerState: PagerState,
     tabIndex: Int,
     navController: AppNavigator,
-    viewModel: GlobalTimelineViewModel = injectViewModel(key = "global-timeline-key") { globalTimelineViewModel }
+    viewModel: GlobalTimelineViewModel = metroViewModel(key = "global-timeline-key")
 ) {
 
     val staggeredGridState = rememberLazyStaggeredGridState()
@@ -56,12 +57,14 @@ fun GlobalTimelineComposable(
             null
         } else {
             {
-                TimelineHelpCard(
-                    title = stringResource(Res.string.global),
-                    description = stringResource(Res.string.global_timeline_explained),
-                    onDiscard = {
-                        viewModel.discardHelp()
-                    })
+                MaxWidthTopBar(hasBackground = false) {
+                    TimelineHelpCard(
+                        title = stringResource(Res.string.global),
+                        description = stringResource(Res.string.global_timeline_explained),
+                        onDiscard = {
+                            viewModel.discardHelp()
+                        })
+                }
             }
         })
 }

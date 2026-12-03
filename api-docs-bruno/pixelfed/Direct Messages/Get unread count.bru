@@ -1,0 +1,19 @@
+meta {
+  name: Get unread count
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1.1/direct/unread_count
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+}

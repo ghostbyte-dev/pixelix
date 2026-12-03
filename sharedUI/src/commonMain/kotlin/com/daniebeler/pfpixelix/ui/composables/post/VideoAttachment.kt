@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -36,7 +37,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.daniebeler.pfpixelix.domain.model.MediaAttachment
 import com.daniebeler.pfpixelix.ui.composables.widgets.LocalVideoPlaybackCoordinator
 import com.daniebeler.pfpixelix.utils.KeepScreenOn
 import io.github.kdroidfilter.composemediaplayer.AudioMode
@@ -54,11 +54,19 @@ import pixelix.app.generated.resources.volume_mute
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun VideoAttachment(
-    attachment: MediaAttachment, viewModel: PostViewModel, onReady: () -> Unit, isMasonry: Boolean
+fun VideoPlayerContent(
+    id: String,
+    url: String,
+    aspectRatio: Float?,
+    volumeOn: Boolean,
+    onToggleVolume: () -> Unit,
+    autoplay: Boolean,
+    onReady: () -> Unit = {},
+    allowFullscreenOnClick: Boolean = true,
+    modifier: Modifier = Modifier,
 ) {
     val coordinator = LocalVideoPlaybackCoordinator.current
-    val isActive = coordinator.activeId == attachment.id
+    val isActive = coordinator.activeId == id
 
     val player = rememberVideoPlayerState(
         audioMode = AudioMode(interruptionMode = InterruptionMode.MixWithOthers)
@@ -66,12 +74,12 @@ fun VideoAttachment(
         loop = true
         userDragging = false
     }
-    LaunchedEffect(attachment) {
-        player.openUri(attachment.url)
+    LaunchedEffect(url) {
+        player.openUri(url)
     }
 
-    DisposableEffect(attachment.id) {
-        onDispose { coordinator.clear(attachment.id) }
+    DisposableEffect(id) {
+        onDispose { coordinator.clear(id) }
     }
 
     var videoFrameIsVisible by remember { mutableStateOf(false) }
@@ -79,22 +87,21 @@ fun VideoAttachment(
     if (player.isPlaying) {
         KeepScreenOn()
     }
-    val modifier = if (!isMasonry) {
-        Modifier.clickable {
-                coordinator.requestActive(attachment.id)
-                player.toggleFullscreen()
+    val localModifier = if (allowFullscreenOnClick) {
+        modifier.clickable {
+            coordinator.requestActive(id)
+            player.toggleFullscreen()
         }
     } else {
-        Modifier
+        modifier
     }
     Column {
-        Box(modifier = modifier) {
+        Box(modifier = localModifier) {
             VideoPlayerSurface(playerState = player, modifier = Modifier.fillMaxWidth().run {
-                val aspect = attachment.aspectRatio?.toFloat()
-                if (aspect != null) aspectRatio(aspect) else this
-            }.isVisible(threshold = 50) { visible ->
+                if (aspectRatio != null) aspectRatio(aspectRatio) else this
+            }.onVisibilityChanged(minFractionVisible = 0.5f) { visible ->
                 videoFrameIsVisible = visible
-                coordinator.setVisible(attachment.id, visible)
+                coordinator.setVisible(id, visible)
             }) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     if (player.isFullscreen) {
@@ -129,7 +136,7 @@ fun VideoAttachment(
                                             if (player.isPlaying) {
                                                 player.pause()
                                             } else {
-                                                coordinator.requestActive(attachment.id)
+                                                coordinator.requestActive(id)
                                                 player.play()
                                             }
                                         }, colors = IconButtonDefaults.filledTonalIconButtonColors()
@@ -157,11 +164,11 @@ fun VideoAttachment(
                                         IconButton(
                                             modifier = Modifier.padding(8.dp),
                                             onClick = {
-                                                viewModel.toggleVolume(!viewModel.volume)
+                                                onToggleVolume()
                                             },
                                             colors = IconButtonDefaults.filledTonalIconButtonColors()
                                         ) {
-                                            if (viewModel.volume) {
+                                            if (volumeOn) {
                                                 Icon(
                                                     vectorResource(Res.drawable.volume_loud),
                                                     contentDescription = "Volume on",
@@ -190,10 +197,10 @@ fun VideoAttachment(
                 if (hasAudio) {
                     IconButton(
                         modifier = Modifier.padding(9.dp), onClick = {
-                            viewModel.toggleVolume(!viewModel.volume)
+                            onToggleVolume()
                         }, colors = IconButtonDefaults.filledTonalIconButtonColors()
                     ) {
-                        if (viewModel.volume) {
+                        if (volumeOn) {
                             Icon(
                                 vectorResource(Res.drawable.volume_loud),
                                 contentDescription = "Volume on",
@@ -213,7 +220,7 @@ fun VideoAttachment(
                         if (player.isPlaying) {
                             player.pause()
                         } else {
-                            coordinator.requestActive(attachment.id)
+                            coordinator.requestActive(id)
                             player.play()
                         }
                     }, colors = IconButtonDefaults.filledTonalIconButtonColors()
@@ -245,11 +252,11 @@ fun VideoAttachment(
         if (player.isPlaying) onReady()
     }
 
-    LaunchedEffect(isActive, viewModel.volume) {
-        player.volume = if (isActive && viewModel.volume) 1f else 0f
+    LaunchedEffect(isActive, volumeOn) {
+        player.volume = if (isActive && volumeOn) 1f else 0f
     }
 
-    val autoPlay = isActive && viewModel.isAutoplayVideos
+    val autoPlay = isActive && autoplay
     LaunchedEffect(autoPlay) {
         if (autoPlay) player.play() else player.pause()
     }
@@ -262,7 +269,7 @@ fun VideoAttachment(
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_RESUME -> {
-                    if (isActive && videoFrameIsVisible && viewModel.isAutoplayVideos) {
+                    if (isActive && videoFrameIsVisible && autoplay) {
                         player.play()
                     }
                 }

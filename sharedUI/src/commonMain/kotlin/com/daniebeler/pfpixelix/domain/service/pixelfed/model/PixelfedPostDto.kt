@@ -37,7 +37,8 @@ data class PixelfedPostDto @OptIn(ExperimentalSerializationApi::class) construct
     @SerialName("visibility") val visibility: PixelfedVisibilityDto,
     @SerialName("bookmarked") val bookmarked: Boolean = false,
     @SerialName("emojis") val emojis: List<PixelfedEmojiDto> = emptyList(),
-    @SerialName("comments_disabled") val commentsDisabled: Boolean = false
+    @SerialName("comments_disabled") val commentsDisabled: Boolean = false,
+    @SerialName("pinned") val pinned: Boolean?
 )
 
 fun PixelfedPostDto.toDomain(): Post {
@@ -72,10 +73,11 @@ fun PixelfedPostDto.toDomain(): Post {
         reblogCount = activePost.reblogCount,
         inReplyToId = activePost.inReplyToId,
 
-        location = activePost.place?.toDomain(),
+        place = activePost.place?.toDomain(),
         likedBy = activePost.likedBy?.toDomain(),
         visibility = activePost.visibility.toDomain(),
         commentsDisabled = activePost.commentsDisabled,
-        category = null
+        category = null,
+        pinned = activePost.pinned ?: false
     )
 }

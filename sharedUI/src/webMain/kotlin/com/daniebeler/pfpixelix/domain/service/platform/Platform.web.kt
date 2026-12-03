@@ -5,9 +5,9 @@ import com.daniebeler.pfpixelix.domain.service.preferences.UserPreferences
 import com.daniebeler.pfpixelix.utils.KmpContext
 import com.daniebeler.pfpixelix.utils.KmpUri
 import com.daniebeler.pfpixelix.utils.toKmpUri
+import dev.zacsweers.metro.Inject
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.delay
-import me.tatarka.inject.annotations.Inject
 
 @Inject
 actual class Platform actual constructor(
@@ -47,8 +47,6 @@ actual class Platform actual constructor(
     }
 
     actual fun shareText(text: String) {}
-
-    actual fun getAppVersion(): String = "1.0.0"
 
     actual fun pinWidget() {}
 

@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.model.Account
 import com.daniebeler.pfpixelix.domain.model.Post
 import com.daniebeler.pfpixelix.domain.repository.pixelfed.PixelfedApi
@@ -23,17 +24,23 @@ import com.daniebeler.pfpixelix.ui.composables.profile.AccountState
 import com.daniebeler.pfpixelix.ui.composables.profile.CollectionsState
 import com.daniebeler.pfpixelix.ui.composables.profile.PostsState
 import com.daniebeler.pfpixelix.ui.composables.profile.ViewEnum
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import me.tatarka.inject.annotations.Inject
 import org.jetbrains.compose.resources.getPluralString
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.follower
 import pixelix.app.generated.resources.following
 import pixelix.app.generated.resources.posts
 
-class OwnProfileViewModel @Inject constructor(
+@ViewModelKey
+@ContributesIntoMap(AppScope::class, binding<ViewModel>())
+@Inject
+class OwnProfileViewModel(
     private val accountService: AccountService,
     private val postService: PostService,
     private val prefs: UserPreferences,
@@ -135,8 +142,14 @@ class OwnProfileViewModel @Inject constructor(
         postService.getOwnPosts().onEach { result ->
             postsState = when (result) {
                 is Resource.Success -> {
+                    val newPosts = result.data.data
                     val endReached = (result.data.data.size) < PixelfedApi.PROFILE_POSTS_LIMIT
-                    PostsState(posts = result.data.data, endReached = endReached, nextId = result.data.next)
+                    val distinctList = newPosts.distinctBy { it.id }
+                    PostsState(
+                        posts = distinctList,
+                        endReached = endReached,
+                        nextId = result.data.next
+                    )
                 }
 
                 is Resource.Error -> {
@@ -144,7 +157,12 @@ class OwnProfileViewModel @Inject constructor(
                 }
 
                 is Resource.Loading -> {
-                    PostsState(isLoading = true, posts = postsState.posts, refreshing = refreshing, nextId = postsState.nextId)
+                    PostsState(
+                        isLoading = true,
+                        posts = postsState.posts,
+                        refreshing = refreshing,
+                        nextId = postsState.nextId
+                    )
                 }
             }
         }.launchIn(viewModelScope)
@@ -155,9 +173,12 @@ class OwnProfileViewModel @Inject constructor(
             postService.getOwnPosts(postsState.nextId).onEach { result ->
                 postsState = when (result) {
                     is Resource.Success -> {
+                        val newPosts = result.data.data
                         val endReached = result.data.data.size < PixelfedApi.PROFILE_POSTS_LIMIT
+                        val rawList = postsState.posts + newPosts
+                        val distinctList = rawList.distinctBy { it.id }
                         PostsState(
-                            posts = postsState.posts + (result.data.data),
+                            posts = distinctList,
                             endReached = endReached,
                             nextId = result.data.next
                         )
@@ -168,7 +189,11 @@ class OwnProfileViewModel @Inject constructor(
                     }
 
                     is Resource.Loading -> {
-                        PostsState(isLoading = true, posts = postsState.posts, nextId = postsState.nextId)
+                        PostsState(
+                            isLoading = true,
+                            posts = postsState.posts,
+                            nextId = postsState.nextId
+                        )
                     }
                 }
             }.launchIn(viewModelScope)

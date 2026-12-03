@@ -8,6 +8,7 @@ import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedAccountDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedChatDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedCollectionDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedConversationDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDeleteMessageResponseDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDirectConversationsResponseDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDirectMessageItemDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDirectMessagesResponseDto
@@ -358,8 +359,11 @@ interface PixelfedApi {
         @Body request: PixelfedSendMessageRequestDto
     ): PixelfedDirectMessageItemDto
 
-    @DELETE("api/v1.1/direct/thread/message")
-    suspend fun deleteMessage(@Query("id") messageId: String): List<Int>
+    @DELETE("api/v1.1/direct/conversations/{id}/messages/{messageId}")
+    suspend fun deleteMessage(
+        @Path("id") conversationId: String,
+        @Path("messageId") messageId: String
+    ): PixelfedDeleteMessageResponseDto
     // Other
 
     @GET("api/v1/bookmarks?_pe=1")

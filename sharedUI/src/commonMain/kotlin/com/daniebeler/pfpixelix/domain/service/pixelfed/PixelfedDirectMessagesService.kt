@@ -99,8 +99,8 @@ class PixelfedDirectMessagesService(
         ).toDomain()
     }
 
-    override fun deleteMessage(messageId: String) = loadResource {
-        api.deleteMessage(messageId)
+    override fun deleteMessage(conversationId: String, messageId: String) = loadResource {
+        api.deleteMessage(conversationId = conversationId, messageId = messageId).deleted
     }
 
     override fun markConversationAsRead(conversationId: String, messageId: String?) = loadResource {

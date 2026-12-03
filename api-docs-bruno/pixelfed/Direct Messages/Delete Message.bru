@@ -5,11 +5,7 @@ meta {
 }
 
 delete {
-  url: {{baseUrl}}/api/v1.1/direct/thread/message?id=686244404218816805
+  url: {{baseUrl}}/api/v1.1/direct/conversations/{{conversationId}}/messages/{{messageId}}
   body: none
-  auth: none
-}
-
-query {
-  id: 686244404218816805
+  auth: inherit
 }

@@ -27,7 +27,7 @@ interface DirectMessagesService {
 
     fun sendMessage(newMessage: NewMessage): Flow<Resource<Message>>
 
-    fun deleteMessage(messageId: String): Flow<Resource<List<Int>>>
+    fun deleteMessage(conversationId: String, messageId: String): Flow<Resource<Boolean>>
 
     fun markConversationAsRead(conversationId: String, messageId: String? = null): Flow<Resource<Unit>>
 }
@@ -66,7 +66,8 @@ class DirectMessagesServiceDelegate(
 
     override fun sendMessage(newMessage: NewMessage): Flow<Resource<Message>> = current.sendMessage(newMessage)
 
-    override fun deleteMessage(messageId: String): Flow<Resource<List<Int>>> = current.deleteMessage(messageId)
+    override fun deleteMessage(conversationId: String, messageId: String): Flow<Resource<Boolean>> =
+        current.deleteMessage(conversationId, messageId)
 
     override fun markConversationAsRead(
         conversationId: String,

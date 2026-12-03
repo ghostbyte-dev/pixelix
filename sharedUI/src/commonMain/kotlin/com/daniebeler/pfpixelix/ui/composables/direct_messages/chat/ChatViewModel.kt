@@ -264,12 +264,15 @@ class ChatViewModel(
     }
 
     fun deleteMessage(messageId: String) {
-        directMessagesService.deleteMessage(messageId).onEach { result ->
+        val conversationId = chatState.conversationId ?: return
+        directMessagesService.deleteMessage(conversationId, messageId).onEach { result ->
             when (result) {
                 is Resource.Success -> {
-                    val currentChat = chatState.chat ?: return@onEach
-                    val messages = currentChat.messages.filter { it.id != messageId }
-                    chatState = chatState.copy(chat = currentChat.copy(messages = messages))
+                    if (result.data) {
+                        val currentChat = chatState.chat ?: return@onEach
+                        val messages = currentChat.messages.filter { it.id != messageId }
+                        chatState = chatState.copy(chat = currentChat.copy(messages = messages))
+                    }
                 }
 
                 is Resource.Error -> {

@@ -54,7 +54,7 @@ class VernissageDirectMessagesService(
         throw NotImplementedError("Send message not supported on Vernissage API yet")
     }
 
-    override fun deleteMessage(messageId: String) = loadResource<List<Int>> {
+    override fun deleteMessage(conversationId: String, messageId: String) = loadResource<Boolean> {
         throw NotImplementedError("Delete message not supported on Vernissage API yet")
     }
 

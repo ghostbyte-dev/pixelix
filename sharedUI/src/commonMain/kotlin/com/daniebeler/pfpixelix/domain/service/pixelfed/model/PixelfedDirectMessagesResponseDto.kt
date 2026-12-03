@@ -43,7 +43,8 @@ fun PixelfedDirectMessageItemDto.toDomain(): Message {
         text = this.text ?: "",
         timeAgo = this.createdAt ?: "",
         type = this.type ?: "text",
-        media = this.media.firstOrNull()?.url
+        media = this.media.firstOrNull()?.url,
+        senderId = this.senderId
     )
 }
 

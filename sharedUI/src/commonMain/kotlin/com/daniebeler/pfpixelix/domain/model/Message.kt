@@ -12,5 +12,6 @@ data class Message(
     val media: String?,
     val senderId: String? = null,
     val senderName: String? = null,
-    val senderAvatar: String? = null
+    val senderAvatar: String? = null,
+    val timestamp: String = ""
 )

@@ -28,6 +28,8 @@ fun VernissageDirectMessageDto.toDomain(
     val senderName = this.author.displayname?.takeIf { it.isNotBlank() }
         ?: this.author.username
 
+    val timestamp = this.publishedAt ?: this.status?.createdAt.orEmpty()
+
     return Message(
         hidden = this.status?.sensitive ?: false,
         id = this.id,
@@ -40,6 +42,7 @@ fun VernissageDirectMessageDto.toDomain(
         media = mediaUrl,
         senderId = this.author.id,
         senderName = senderName,
-        senderAvatar = this.author.avatar
+        senderAvatar = this.author.avatar,
+        timestamp = timestamp
     )
 }

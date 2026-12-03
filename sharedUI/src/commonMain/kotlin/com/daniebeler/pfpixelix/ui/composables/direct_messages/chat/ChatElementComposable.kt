@@ -2,6 +2,7 @@ package com.daniebeler.pfpixelix.ui.composables.direct_messages.chat
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -111,18 +112,6 @@ fun ChatElementComposable(
                     message.timeAgo
                 }
                 Text(text = messageTime, color = textColor, fontSize = 10.sp)
-                if (message.isAuthor) {
-                    Box(modifier = Modifier.clickable {
-                        showDeleteMessageDialog.value = true
-                    }) {
-                        Icon(
-                            imageVector = vectorResource(Res.drawable.trash),
-                            contentDescription = "delete message",
-                            Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.onPrimary
-                        )
-                    }
-                }
             }
         }
     }
@@ -165,6 +154,14 @@ fun ChatElementComposable(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
                         .background(color = backgroundColor)
+                        .combinedClickable(
+                            onClick = {},
+                            onLongClick = {
+                                if (message.isAuthor) {
+                                    showDeleteMessageDialog.value = true
+                                }
+                            }
+                        )
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     MessageContent()

@@ -1,7 +1,7 @@
 [versions]
 kotlin = "2.4.20"
 ksp = "2.3.6"
-agp = "9.4.1"
+agp = "9.5.3"
 
 #https://github.com/JetBrains/compose-multiplatform/releases
 composeMultiplatform = "1.13.0"

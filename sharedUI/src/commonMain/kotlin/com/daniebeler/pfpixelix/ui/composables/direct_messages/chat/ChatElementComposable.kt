@@ -59,7 +59,6 @@ import pixelix.app.generated.resources.default_avatar
 import pixelix.app.generated.resources.delete
 import pixelix.app.generated.resources.this_action_cannot_be_undone
 import pixelix.app.generated.resources.delete_message
-import pixelix.app.generated.resources.eye_off
 import pixelix.app.generated.resources.trash
 
 @Composable
@@ -106,12 +105,6 @@ fun ChatElementComposable(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(text = message.timeAgo, color = textColor, fontSize = 10.sp)
-                if (message.seen) {
-                    Icon(
-                        imageVector = vectorResource(Res.drawable.eye_off),
-                        contentDescription = null
-                    )
-                }
                 if (message.isAuthor) {
                     Box(modifier = Modifier.clickable {
                         showDeleteMessageDialog.value = true

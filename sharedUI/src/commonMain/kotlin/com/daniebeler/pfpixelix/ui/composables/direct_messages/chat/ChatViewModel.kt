@@ -108,7 +108,7 @@ class ChatViewModel(
             ?: otherAccount?.acct
             ?: ""
         val avatar = otherAccount?.avatar.orEmpty()
-        val username = otherAccount?.username.orEmpty()
+        val username = otherAccount?.acct?.ifEmpty { otherAccount.username } ?: otherAccount?.username.orEmpty()
         val url = otherAccount?.url.orEmpty()
 
         val updatedChat = currentChat?.copy(

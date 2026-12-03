@@ -21,11 +21,13 @@ class AppNavigator internal constructor(
     ) {
         val navigationOptions = NavigationOptions().apply(options)
         val resolved = when (destination) {
-            is Destination.Profile if ((destination.userId != null &&
-                    destination.userId == activeUser) ||
-                    (destination.username != null &&
-                            destination.username == activeUserName))
-                -> {
+            is Destination.Profile if (
+                if (destination.userId != null) {
+                    destination.userId == activeUser
+                } else {
+                    destination.username != null && destination.username == activeUserName
+                }
+            ) -> {
                 Destination.HomeTabOwnProfile
             }
 

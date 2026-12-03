@@ -8,6 +8,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.model.Account
+import com.daniebeler.pfpixelix.domain.service.general.AuthService
+import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesReadTracker
 import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesService
 import com.daniebeler.pfpixelix.domain.service.general.ExploreService
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
@@ -23,8 +25,13 @@ import kotlinx.coroutines.flow.onEach
 @Inject
 class ConversationsViewModel(
     private val dmService: DirectMessagesService,
-    private val exploreService: ExploreService
+    private val exploreService: ExploreService,
+    private val authService: AuthService,
+    private val readTracker: DirectMessagesReadTracker
 ) : ViewModel() {
+
+    val currentAccountId: String
+        get() = authService.getCurrentSession()?.accountId.orEmpty()
 
     var conversationsState by mutableStateOf(ConversationsState())
     var newConversationUsername by mutableStateOf(TextFieldValue())
@@ -32,28 +39,85 @@ class ConversationsViewModel(
     var newConversationSelectedAccount by mutableStateOf<Account?>(null)
 
     init {
-        getConversationsFirstLoad(false)
+        getConversations(refreshing = false)
+        observeReadConversations()
     }
 
-    private fun getConversationsFirstLoad(refreshing: Boolean) {
-        dmService.getConversations().onEach { result ->
+    private fun observeReadConversations() {
+        readTracker.readConversations.onEach { conversationId ->
+            val updated = conversationsState.conversations.map {
+                if (it.id == conversationId) {
+                    it.copy(unread = false, unreadCount = 0)
+                } else {
+                    it
+                }
+            }
+            conversationsState = conversationsState.copy(conversations = updated)
+        }.launchIn(viewModelScope)
+    }
+
+    fun getConversations(refreshing: Boolean = false) {
+        val page = 1
+        dmService.getConversations(page = page).onEach { result ->
             conversationsState = when (result) {
                 is Resource.Success -> {
-                    val endReached = (result.data.size) == 0
+                    val newConversations = result.data.data
+                    val endReached = result.data.isEndReached
                     ConversationsState(
-                        conversations = result.data, endReached = endReached
+                        isLoading = false,
+                        isRefreshing = false,
+                        page = page,
+                        conversations = newConversations,
+                        endReached = endReached
                     )
                 }
 
                 is Resource.Error -> {
-                    ConversationsState(error = result.message)
+                    ConversationsState(
+                        isLoading = false,
+                        isRefreshing = false,
+                        error = result.message,
+                        conversations = conversationsState.conversations
+                    )
                 }
 
                 is Resource.Loading -> {
-                    ConversationsState(
+                    conversationsState.copy(
                         isLoading = true,
-                        isRefreshing = refreshing,
-                        conversations = conversationsState.conversations
+                        isRefreshing = refreshing
+                    )
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun getConversationsPaginated() {
+        if (conversationsState.isLoading || conversationsState.endReached || conversationsState.conversations.isEmpty()) return
+        val nextPage = conversationsState.page + 1
+        dmService.getConversations(page = nextPage).onEach { result ->
+            conversationsState = when (result) {
+                is Resource.Success -> {
+                    val newConversations = result.data.data
+                    val updatedConversations = conversationsState.conversations + newConversations
+                    val endReached = result.data.isEndReached
+                    conversationsState.copy(
+                        isLoading = false,
+                        page = nextPage,
+                        conversations = updatedConversations,
+                        endReached = endReached
+                    )
+                }
+
+                is Resource.Error -> {
+                    conversationsState.copy(
+                        isLoading = false,
+                        error = result.message
+                    )
+                }
+
+                is Resource.Loading -> {
+                    conversationsState.copy(
+                        isLoading = true
                     )
                 }
             }
@@ -81,6 +145,6 @@ class ConversationsViewModel(
     }
 
     fun refresh() {
-        getConversationsFirstLoad(true)
+        getConversations(refreshing = true)
     }
 }

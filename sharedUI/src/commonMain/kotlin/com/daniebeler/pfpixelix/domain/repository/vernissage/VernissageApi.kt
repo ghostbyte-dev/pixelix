@@ -1,5 +1,7 @@
 package com.daniebeler.pfpixelix.domain.repository.vernissage
 
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageConversationDto
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageDirectMessageDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageMediaAttachmentMetadataRequest
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedNodeInfoDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageAccountDto
@@ -26,6 +28,7 @@ import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageUnread
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageUploadedAttachment
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageVisibilityDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageReblogRequest
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageSendMessageRequestDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageUpdateUserRequest
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageUserBlockRequest
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageUserMuteRequest
@@ -416,4 +419,31 @@ interface VernissageApi {
 
     @GET
     suspend fun getNodeInfo(@Url domain: String): PixelfedNodeInfoDto
+
+    // Direct Messages
+    @GET("api/v1/direct-messages")
+    suspend fun getConversations(
+        @Query("page") page: Int = 1,
+        @Query("size") size: Int = 20
+    ): VernissagePagePaginatedResponse<VernissageConversationDto>
+
+    @GET("api/v1/direct-messages/{conversationId}/statuses")
+    suspend fun getChat(
+        @Path("conversationId") conversationId: String,
+        @Query("page") page: Int = 1,
+        @Query("size") size: Int = 40
+    ): VernissagePagePaginatedResponse<VernissageDirectMessageDto>
+
+    @Headers("Content-Type: application/json")
+    @POST("api/v1/direct-messages")
+    suspend fun startDirectMessage(
+        @Body body: VernissageSendMessageRequestDto
+    ): VernissageDirectMessageDto
+
+    @Headers("Content-Type: application/json")
+    @POST("api/v1/direct-messages/{conversationId}/statuses")
+    suspend fun sendMessage(
+        @Path("conversationId") conversationId: String,
+        @Body body: VernissageSendMessageRequestDto
+    ): VernissageDirectMessageDto
 }

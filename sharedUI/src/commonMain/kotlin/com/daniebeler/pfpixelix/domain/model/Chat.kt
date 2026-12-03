@@ -9,5 +9,7 @@ data class Chat(
     val name: String,
     val timeAgo: String,
     val url: String,
-    val username: String
+    val username: String,
+    val hasMore: Boolean = false,
+    val participantId: String? = null
 )

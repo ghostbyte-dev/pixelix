@@ -119,12 +119,14 @@ fun ConversationsComposable(
                         }) {
                             Box(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
                                 ConversationElementComposable(
-                                    conversation = it, navController = navController
+                                    conversation = it,
+                                    currentAccountId = viewModel.currentAccountId,
+                                    navController = navController
                                 )
                             }
                         }
 
-                        if (!viewModel.conversationsState.isRefreshing) {
+                        if (viewModel.conversationsState.isLoading && !viewModel.conversationsState.isRefreshing) {
                             item {
                                 Box(
                                     modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()
@@ -164,7 +166,7 @@ fun ConversationsComposable(
         }
 
         InfiniteListHandler(lazyListState = listState) {
-            //viewModel.getNotificationsPaginated()
+            viewModel.getConversationsPaginated()
         }
 
         if (showBottomSheet) {
@@ -250,8 +252,8 @@ private fun CreateNewConversation(
         close()
     }, confirmButton = {
         TextButton(enabled = viewModel.newConversationSelectedAccount != null, onClick = {
-            if (viewModel.newConversationSelectedAccount != null) {
-                navController.navigate(Destination.Chat(viewModel.newConversationSelectedAccount!!.id))
+            viewModel.newConversationSelectedAccount?.let { selectedAccount ->
+                navController.navigate(Destination.Chat(accountId = selectedAccount.id))
                 close()
             }
         }) {

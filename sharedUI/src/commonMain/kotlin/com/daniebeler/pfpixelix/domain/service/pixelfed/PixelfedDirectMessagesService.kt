@@ -1,12 +1,19 @@
 package com.daniebeler.pfpixelix.domain.service.pixelfed
 
+import com.daniebeler.pfpixelix.domain.model.Conversation
 import com.daniebeler.pfpixelix.domain.model.NewMessage
+import com.daniebeler.pfpixelix.domain.model.PagePaginatedResponse
 import com.daniebeler.pfpixelix.domain.repository.pixelfed.PixelfedApi
 import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesService
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedReadConversationRequest
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedSendMessageRequestDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedStartConversationRequestDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.toDomain
-import com.daniebeler.pfpixelix.domain.service.utils.loadListResources
+import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.domain.service.utils.loadResource
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.Json
 
 @Inject
@@ -14,19 +21,93 @@ class PixelfedDirectMessagesService(
     private val api: PixelfedApi,
     private val json: Json
 ): DirectMessagesService {
-    override fun getConversations() = loadListResources {
-        api.getConversations().map { it.toDomain() }
+
+    private var nextCursor: String? = null
+
+    override fun getConversations(
+        page: Int,
+        size: Int
+    ): Flow<Resource<PagePaginatedResponse<Conversation>>> = flow {
+        emit(Resource.Loading())
+        try {
+            if (page == 1) {
+                nextCursor = null
+            } else if (nextCursor == null) {
+                emit(
+                    Resource.Success(
+                        PagePaginatedResponse(
+                            data = emptyList(),
+                            currentPage = page,
+                            size = size,
+                            total = 0
+                        )
+                    )
+                )
+                return@flow
+            }
+
+            val response = api.getConversations(filter = "primary", limit = size, cursor = nextCursor)
+            nextCursor = response.meta?.nextCursor
+
+            val conversations = response.data.map { it.toDomain() }
+            val hasMore = !nextCursor.isNullOrEmpty()
+            val total = if (hasMore) (page * size) + 1 else (page - 1) * size + conversations.size
+
+            emit(
+                Resource.Success(
+                    PagePaginatedResponse(
+                        data = conversations,
+                        currentPage = page,
+                        size = size,
+                        total = total
+                    )
+                )
+            )
+        } catch (e: Throwable) {
+            emit(Resource.Error(e.message ?: "Unknown Error"))
+        }
     }
 
-    override fun getChat(accountId: String, maxId: String?) = loadResource {
-        api.getChat(accountId, maxId).toDomain()
+    override fun getUnreadCount(): Flow<Resource<Int>> = loadResource {
+        val dto = api.getUnreadCount()
+        dto.primary + dto.requests
     }
 
-    override fun sendMessage(createMessageDto: NewMessage) = loadResource {
-        api.sendMessage(createMessageDto).toDomain()
+    override fun getConversation(conversationId: String) = loadResource {
+        api.getConversation(conversationId).toDomain()
     }
 
-    override fun deleteMessage(id: String) = loadResource {
-        api.deleteMessage(id)
+    override fun startConversation(recipientIds: List<String>) = loadResource {
+        api.startConversation(PixelfedStartConversationRequestDto(recipientIds)).toDomain()
+    }
+
+    override fun getChatMessages(conversationId: String, maxId: String?, page: Int) = loadResource {
+        api.getChatMessages(conversationId = conversationId, maxId = maxId).toDomain(conversationId)
+    }
+
+    override fun sendMessage(newMessage: NewMessage) = loadResource {
+        val request = PixelfedSendMessageRequestDto(
+            message = newMessage.message,
+            mediaIds = newMessage.mediaIds,
+            inReplyToId = newMessage.inReplyToId,
+            sensitive = newMessage.sensitive,
+            type = newMessage.type
+        )
+        api.sendMessage(
+            conversationId = newMessage.conversationId,
+            request = request
+        ).toDomain()
+    }
+
+    override fun deleteMessage(conversationId: String, messageId: String) = loadResource {
+        api.deleteMessage(conversationId = conversationId, messageId = messageId).deleted
+    }
+
+    override fun markConversationAsRead(conversationId: String, messageId: String?) = loadResource {
+        api.markConversationAsRead(
+            conversationId = conversationId,
+            request = if (messageId != null) PixelfedReadConversationRequest(messageId) else null
+        )
+        Unit
     }
 }

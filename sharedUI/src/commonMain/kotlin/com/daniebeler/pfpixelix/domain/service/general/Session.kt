@@ -9,11 +9,6 @@ import com.daniebeler.pfpixelix.domain.service.capabilities.PixelfedCapabilities
 import com.daniebeler.pfpixelix.domain.service.capabilities.VernissageCapabilities
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import io.ktor.client.call.HttpClientCall
-import io.ktor.client.plugins.Sender
-import io.ktor.client.request.HttpRequestBuilder
-import io.ktor.http.Url
-import io.ktor.http.set
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

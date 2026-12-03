@@ -14,7 +14,7 @@ data class PixelfedNewMessageDto(
 
 fun PixelfedNewMessageDto.toDomain(): NewMessage {
     return NewMessage(
-        toId = this.toId,
+        conversationId = this.toId,
         message = this.message,
         type = this.type
     )
@@ -22,8 +22,8 @@ fun PixelfedNewMessageDto.toDomain(): NewMessage {
 
 fun NewMessage.toDto(): PixelfedNewMessageDto {
     return PixelfedNewMessageDto(
-        toId = this.toId,
-        message = this.message,
+        toId = this.conversationId,
+        message = this.message.orEmpty(),
         type = this.type
     )
 }

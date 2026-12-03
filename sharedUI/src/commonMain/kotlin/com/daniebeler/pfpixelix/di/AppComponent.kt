@@ -48,6 +48,8 @@ import com.daniebeler.pfpixelix.domain.service.preferences.UserPreferences
 import com.daniebeler.pfpixelix.domain.service.vernissage.VernissageAuthInterceptor
 import com.daniebeler.pfpixelix.ui.events.AccountIntentHandler
 import com.daniebeler.pfpixelix.ui.events.BackToTopTrigger
+import com.daniebeler.pfpixelix.ui.events.DirectMessagesBadgeRefresher
+import com.daniebeler.pfpixelix.ui.events.DirectMessagesBadgeState
 import com.daniebeler.pfpixelix.ui.events.GlobalNavigator
 import com.daniebeler.pfpixelix.ui.events.GlobalNavigatorImpl
 import com.daniebeler.pfpixelix.ui.events.NotificationBadgeRefresher
@@ -109,12 +111,14 @@ abstract class AppComponent : ViewModelGraph {
     abstract val accountService: AccountService
     abstract val widgetService: WidgetService
     abstract val notificationBadgeRefresher: NotificationBadgeRefresher
+    abstract val directMessagesBadgeRefresher: DirectMessagesBadgeRefresher
 
     abstract val preferences: UserPreferences
     abstract val searchFieldFocus: SearchFieldFocus
     abstract val backToTopTrigger: BackToTopTrigger
     abstract val globalNavigator: GlobalNavigator
     abstract val notificationBadgeState: NotificationBadgeState
+    abstract val directMessagesBadgeState: DirectMessagesBadgeState
 
     @Binds
     abstract val GlobalNavigatorImpl.bindGlobalNavigator: GlobalNavigator

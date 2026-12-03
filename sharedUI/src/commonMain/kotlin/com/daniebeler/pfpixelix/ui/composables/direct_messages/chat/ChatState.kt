@@ -4,7 +4,12 @@ import com.daniebeler.pfpixelix.domain.model.Chat
 
 data class ChatState(
     val isLoading: Boolean = false,
+    val isLoadingMore: Boolean = false,
+    val hasLoadedMessages: Boolean = false,
+    val conversationId: String? = null,
     val chat: Chat? = null,
+    val participantAccountId: String? = null,
+    val page: Int = 1,
     val endReached: Boolean = false,
     val isRefreshing: Boolean = false,
     val error: String = ""

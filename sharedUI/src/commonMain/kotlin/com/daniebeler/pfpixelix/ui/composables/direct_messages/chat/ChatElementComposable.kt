@@ -58,7 +58,7 @@ import pixelix.app.generated.resources.eye_off
 import pixelix.app.generated.resources.trash
 
 @Composable
-fun ConversationElementComposable(
+fun ChatElementComposable(
     message: Message, deleteMessage: () -> Unit, navController: AppNavigator
 ) {
     var arrangement = Arrangement.Start
@@ -66,7 +66,7 @@ fun ConversationElementComposable(
     var contentAlignment = Alignment.TopStart
     var backgroundColor = MaterialTheme.colorScheme.surfaceContainer
     var textColor = MaterialTheme.colorScheme.onSurface
-    val showDeleteReplyDialog = remember {
+    val showDeleteMessageDialog = remember {
         mutableStateOf(false)
     }
 
@@ -130,7 +130,7 @@ fun ConversationElementComposable(
                         }
                         if (message.isAuthor) {
                             Box(modifier = Modifier.clickable {
-                                showDeleteReplyDialog.value = true
+                                showDeleteMessageDialog.value = true
                             }) {
                                 Icon(
                                     imageVector = vectorResource(Res.drawable.trash),
@@ -144,7 +144,7 @@ fun ConversationElementComposable(
                 }
             }
         }
-        if (showDeleteReplyDialog.value) AlertDialog(icon = {
+        if (showDeleteMessageDialog.value) AlertDialog(icon = {
             Icon(
                 imageVector = vectorResource(Res.drawable.trash),
                 contentDescription = null,
@@ -155,16 +155,17 @@ fun ConversationElementComposable(
         }, text = {
             Text(text = stringResource(Res.string.this_action_cannot_be_undone))
         }, onDismissRequest = {
-            showDeleteReplyDialog.value = false
+            showDeleteMessageDialog.value = false
         }, confirmButton = {
             TextButton(onClick = {
+                showDeleteMessageDialog.value = false
                 deleteMessage()
             }) {
                 Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error)
             }
         }, dismissButton = {
             TextButton(onClick = {
-                showDeleteReplyDialog.value = false
+                showDeleteMessageDialog.value = false
             }) {
                 Text(stringResource(Res.string.cancel))
             }

@@ -148,6 +148,7 @@ fun App(
                 authService.openSessionIfExist()
 
                 appComponent.notificationBadgeRefresher.start()
+                appComponent.directMessagesBadgeRefresher.start()
 
                 launch {
                     authService.activeUser.collect {

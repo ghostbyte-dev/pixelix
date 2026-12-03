@@ -19,13 +19,15 @@ interface DirectMessagesService {
 
     fun getConversation(conversationId: String): Flow<Resource<Conversation>>
 
+    fun startConversation(recipientIds: List<String>): Flow<Resource<Conversation>>
+
     fun getUnreadCount(): Flow<Resource<Int>>
 
-    fun getChatMessages(accountId: String, maxId: String? = null): Flow<Resource<Chat>>
+    fun getChatMessages(conversationId: String, maxId: String? = null): Flow<Resource<Chat>>
 
-    fun sendMessage(createMessageDto: NewMessage): Flow<Resource<Message>>
+    fun sendMessage(newMessage: NewMessage): Flow<Resource<Message>>
 
-    fun deleteMessage(id: String): Flow<Resource<List<Int>>>
+    fun deleteMessage(messageId: String): Flow<Resource<List<Int>>>
 
     fun markConversationAsRead(conversationId: String, messageId: String? = null): Flow<Resource<Unit>>
 }
@@ -52,16 +54,19 @@ class DirectMessagesServiceDelegate(
 
     override fun getConversation(conversationId: String): Flow<Resource<Conversation>> = current.getConversation(conversationId)
 
+    override fun startConversation(recipientIds: List<String>): Flow<Resource<Conversation>> =
+        current.startConversation(recipientIds)
+
     override fun getUnreadCount(): Flow<Resource<Int>> = current.getUnreadCount()
 
     override fun getChatMessages(
-        accountId: String,
+        conversationId: String,
         maxId: String?
-    ): Flow<Resource<Chat>> = current.getChatMessages(accountId, maxId)
+    ): Flow<Resource<Chat>> = current.getChatMessages(conversationId, maxId)
 
-    override fun sendMessage(createMessageDto: NewMessage): Flow<Resource<Message>> = current.sendMessage(createMessageDto)
+    override fun sendMessage(newMessage: NewMessage): Flow<Resource<Message>> = current.sendMessage(newMessage)
 
-    override fun deleteMessage(id: String): Flow<Resource<List<Int>>> = current.deleteMessage(id)
+    override fun deleteMessage(messageId: String): Flow<Resource<List<Int>>> = current.deleteMessage(messageId)
 
     override fun markConversationAsRead(
         conversationId: String,

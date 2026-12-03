@@ -252,8 +252,8 @@ private fun CreateNewConversation(
         close()
     }, confirmButton = {
         TextButton(enabled = viewModel.newConversationSelectedAccount != null, onClick = {
-            if (viewModel.newConversationSelectedAccount != null) {
-                navController.navigate(Destination.Chat(viewModel.newConversationSelectedAccount!!.id))
+            viewModel.newConversationSelectedAccount?.let { selectedAccount ->
+                navController.navigate(Destination.Chat(accountId = selectedAccount.id))
                 close()
             }
         }) {

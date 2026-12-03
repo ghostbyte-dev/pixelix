@@ -12,6 +12,7 @@ import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDirectConv
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDirectMessageItemDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDirectMessagesResponseDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedSendMessageRequestDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedStartConversationRequestDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedReadConversationRequest
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedReadConversationResponseDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedUnreadCountDto
@@ -323,6 +324,12 @@ interface PixelfedApi {
         @Path("id") conversationId: String
     ): PixelfedConversationDto
 
+    @Headers("Content-Type: application/json")
+    @POST("api/v1.1/direct/conversations")
+    suspend fun startConversation(
+        @Body request: PixelfedStartConversationRequestDto
+    ): PixelfedConversationDto
+
     @GET("api/v1.1/direct/conversations/{id}/messages")
     suspend fun getChatMessages(
         @Path("id") conversationId: String,
@@ -352,7 +359,7 @@ interface PixelfedApi {
     ): PixelfedDirectMessageItemDto
 
     @DELETE("api/v1.1/direct/thread/message")
-    suspend fun deleteMessage(@Query("id") id: String): List<Int>
+    suspend fun deleteMessage(@Query("id") messageId: String): List<Int>
     // Other
 
     @GET("api/v1/bookmarks?_pe=1")

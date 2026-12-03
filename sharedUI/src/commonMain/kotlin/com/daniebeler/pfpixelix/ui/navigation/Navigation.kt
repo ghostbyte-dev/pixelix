@@ -80,7 +80,10 @@ sealed interface Destination : NavKey {
     data object Conversations : Destination
 
     @Serializable
-    data class Chat(val id: String) : Destination
+    data class Chat(
+        val conversationId: String? = null,
+        val accountId: String? = null
+    ) : Destination
 
     @Serializable
     data class Mention(val id: String) : Destination
@@ -320,7 +323,11 @@ internal fun appEntryProvider(
     }
 
     entry<Destination.Chat> { args ->
-        ChatComposable(navController = navigator, accountId = args.id)
+        ChatComposable(
+            navController = navigator,
+            conversationId = args.conversationId,
+            accountId = args.accountId
+        )
     }
 
     entry<Destination.Mention> { args ->

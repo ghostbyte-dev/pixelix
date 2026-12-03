@@ -301,7 +301,7 @@ fun OtherProfileComposable(
                                     Button(
                                         onClick = {
                                             viewModel.accountState.account?.let { account ->
-                                                navController.navigate(Destination.Chat(account.id))
+                                                navController.navigate(Destination.Chat(accountId = account.id))
                                             }
                                         },
                                         modifier = Modifier.weight(1f),

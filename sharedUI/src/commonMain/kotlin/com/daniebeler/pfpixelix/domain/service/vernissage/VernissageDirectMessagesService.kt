@@ -42,15 +42,19 @@ class VernissageDirectMessagesService(
         throw NotImplementedError("Conversation not supported on Vernissage API yet")
     }
 
-    override fun getChatMessages(accountId: String, maxId: String?) = loadResource<Chat> {
+    override fun startConversation(recipientIds: List<String>) = loadResource<Conversation> {
+        throw NotImplementedError("Start conversation not supported on Vernissage API yet")
+    }
+
+    override fun getChatMessages(conversationId: String, maxId: String?) = loadResource<Chat> {
         throw NotImplementedError("Chat not supported on Vernissage API yet")
     }
 
-    override fun sendMessage(createMessageDto: NewMessage) = loadResource<Message> {
+    override fun sendMessage(newMessage: NewMessage) = loadResource<Message> {
         throw NotImplementedError("Send message not supported on Vernissage API yet")
     }
 
-    override fun deleteMessage(id: String) = loadResource<List<Int>> {
+    override fun deleteMessage(messageId: String) = loadResource<List<Int>> {
         throw NotImplementedError("Delete message not supported on Vernissage API yet")
     }
 

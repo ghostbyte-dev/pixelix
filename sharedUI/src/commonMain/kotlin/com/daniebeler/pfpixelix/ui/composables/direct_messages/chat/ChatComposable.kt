@@ -76,14 +76,13 @@ import pixelix.app.generated.resources.send
 @Composable
 fun ChatComposable(
     navController: AppNavigator,
-    accountId: String,
-    viewModel: ChatViewModel = metroViewModel(key = "chat$accountId")
+    conversationId: String? = null,
+    accountId: String? = null,
+    viewModel: ChatViewModel = metroViewModel(key = "chat-${conversationId.orEmpty()}-${accountId.orEmpty()}")
 ) {
     val lazyListState = rememberLazyListState()
-    LaunchedEffect(Unit) {
-        viewModel.getConversation(accountId)
-        viewModel.getChatMessages(accountId)
-        viewModel.markAsRead(accountId)
+    LaunchedEffect(conversationId, accountId) {
+        viewModel.initializeChat(conversationId = conversationId, accountId = accountId)
     }
 
     LaunchedEffect(viewModel.newMessageState) {
@@ -102,7 +101,7 @@ fun ChatComposable(
         ) {
             CustomPullToRefreshBox(
                 isRefreshing = viewModel.chatState.isRefreshing,
-                onRefresh = { viewModel.getChatMessages(accountId, true) },
+                onRefresh = { viewModel.refresh(conversationId = conversationId, accountId = accountId) },
                 enabled = PlatformFeatures.supportsPullToRefresh,
                 modifier = Modifier.imePadding()
             ) {
@@ -121,11 +120,11 @@ fun ChatComposable(
 
                                 items(viewModel.chatState.chat!!.messages, key = {
                                     it.id
-                                }) {
+                                }) { message ->
                                     Box(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
-                                        ConversationElementComposable(
-                                            message = it,
-                                            { viewModel.deleteMessage(it.reportId) },
+                                        ChatElementComposable(
+                                            message = message,
+                                            deleteMessage = { viewModel.deleteMessage(message.id) },
                                             navController = navController
                                         )
                                     }
@@ -204,9 +203,9 @@ fun ChatComposable(
                             } else {
                                 Button(
                                     onClick = {
-                                        viewModel.sendMessage(accountId)
+                                        viewModel.sendMessage()
                                     },
-                                    enabled = viewModel.newMessage.length <= 500,
+                                    enabled = viewModel.chatState.conversationId != null && viewModel.newMessage.length <= 500,
                                     modifier = Modifier.height(56.dp).width(56.dp)
                                         .padding(0.dp, 0.dp),
                                     shape = RoundedCornerShape(12.dp),
@@ -250,8 +249,7 @@ fun ChatComposable(
                     if (viewModel.chatState.chat != null) {
                         Row(
                             modifier = Modifier.clickable {
-                                val targetUserId = viewModel.chatState.participantAccountId
-                                    ?: if (viewModel.chatState.chat?.id != accountId) viewModel.chatState.chat?.id else null
+                                val targetUserId = viewModel.chatState.participantAccountId ?: accountId
                                 val targetUsername = viewModel.chatState.chat?.username?.ifEmpty { null }
                                 if (targetUserId != null || targetUsername != null) {
                                     navController.navigate(
@@ -310,7 +308,7 @@ fun ChatComposable(
         }
 
         InfiniteListHandler(lazyListState = lazyListState) {
-            viewModel.getChatMessagesPaginated(accountId)
+            viewModel.getChatMessagesPaginated()
         }
     }
 }

@@ -7,6 +7,7 @@ import com.daniebeler.pfpixelix.domain.repository.pixelfed.PixelfedApi
 import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesService
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedReadConversationRequest
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedSendMessageRequestDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedStartConversationRequestDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.toDomain
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.domain.service.utils.loadResource
@@ -76,26 +77,30 @@ class PixelfedDirectMessagesService(
         api.getConversation(conversationId).toDomain()
     }
 
-    override fun getChatMessages(accountId: String, maxId: String?) = loadResource {
-        api.getChatMessages(conversationId = accountId, maxId = maxId).toDomain(accountId)
+    override fun startConversation(recipientIds: List<String>) = loadResource {
+        api.startConversation(PixelfedStartConversationRequestDto(recipientIds)).toDomain()
     }
 
-    override fun sendMessage(createMessageDto: NewMessage) = loadResource {
+    override fun getChatMessages(conversationId: String, maxId: String?) = loadResource {
+        api.getChatMessages(conversationId = conversationId, maxId = maxId).toDomain(conversationId)
+    }
+
+    override fun sendMessage(newMessage: NewMessage) = loadResource {
         val request = PixelfedSendMessageRequestDto(
-            message = createMessageDto.message,
-            mediaIds = createMessageDto.mediaIds,
-            inReplyToId = createMessageDto.inReplyToId,
-            sensitive = createMessageDto.sensitive,
-            type = createMessageDto.type
+            message = newMessage.message,
+            mediaIds = newMessage.mediaIds,
+            inReplyToId = newMessage.inReplyToId,
+            sensitive = newMessage.sensitive,
+            type = newMessage.type
         )
         api.sendMessage(
-            conversationId = createMessageDto.toId,
+            conversationId = newMessage.conversationId,
             request = request
         ).toDomain()
     }
 
-    override fun deleteMessage(id: String) = loadResource {
-        api.deleteMessage(id)
+    override fun deleteMessage(messageId: String) = loadResource {
+        api.deleteMessage(messageId)
     }
 
     override fun markConversationAsRead(conversationId: String, messageId: String?) = loadResource {

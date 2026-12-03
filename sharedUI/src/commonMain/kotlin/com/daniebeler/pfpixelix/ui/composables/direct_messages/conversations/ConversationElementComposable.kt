@@ -51,7 +51,7 @@ fun ConversationElementComposable(
         Modifier
             .fillMaxWidth()
             .clickable {
-                navController.navigate(Destination.Chat(conversation.id))
+                navController.navigate(Destination.Chat(conversationId = conversation.id))
             }
             .padding(horizontal = 12.dp, vertical = 14.dp),
         verticalAlignment = Alignment.Top

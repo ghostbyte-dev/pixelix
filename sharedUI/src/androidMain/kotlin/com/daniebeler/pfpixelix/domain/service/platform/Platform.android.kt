@@ -8,6 +8,7 @@ import android.provider.Settings
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
+import co.touchlab.kermit.Logger
 import com.daniebeler.pfpixelix.MyApplication
 import com.daniebeler.pfpixelix.domain.service.general.BackendType
 import com.daniebeler.pfpixelix.domain.service.preferences.UserPreferences

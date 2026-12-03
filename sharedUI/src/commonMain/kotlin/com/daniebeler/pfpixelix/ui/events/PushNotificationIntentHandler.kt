@@ -1,12 +1,13 @@
 package com.daniebeler.pfpixelix.ui.events
 
-import com.daniebeler.pfpixelix.di.AppSingleton
+import com.daniebeler.pfpixelix.di.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
-import me.tatarka.inject.annotations.Inject
 
 @Inject
-@AppSingleton
+@SingleIn(AppScope::class)
 class PushNotificationIntentHandler {
     private val _pendingNotifications = Channel<Unit>(Channel.CONFLATED)
     val pendingNotifications = _pendingNotifications.receiveAsFlow()

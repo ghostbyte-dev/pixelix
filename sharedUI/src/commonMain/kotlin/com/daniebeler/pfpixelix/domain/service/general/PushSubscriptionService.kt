@@ -1,20 +1,20 @@
 package com.daniebeler.pfpixelix.domain.service.general
 
-import com.daniebeler.pfpixelix.di.AppSingleton
-import com.daniebeler.pfpixelix.domain.model.PushNotification
+import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.service.pixelfed.PixelfedPushSubscriptionService
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.domain.service.vernissage.VernissagePushSubscriptionService
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.SubscribePushNotificationRequest
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
-import me.tatarka.inject.annotations.Inject
 
 interface PushSubscriptionService {
     fun subscribe(subscriptionDto: SubscribePushNotificationRequest): Flow<Resource<Unit>>
 }
 
 @Inject
-@AppSingleton
+@SingleIn(AppScope::class)
 class PushSubscriptionServiceDelegate(
     private val session: Session,
     private val pixelfed: PixelfedPushSubscriptionService,

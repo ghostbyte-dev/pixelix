@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,10 +31,10 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.daniebeler.pfpixelix.di.injectViewModel
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.PushDistributorPref
 import com.daniebeler.pfpixelix.ui.composables.widgets.CardButton
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import pixelix.app.generated.resources.Res
@@ -43,11 +42,10 @@ import pixelix.app.generated.resources.arrow_left
 import pixelix.app.generated.resources.lock
 import pixelix.app.generated.resources.notification_settings
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationSettingsComposable(
     navController: AppNavigator,
-    viewModel: NotificationSettingsViewModel = injectViewModel(key = "notificationSettings") { notificationSettingsViewModel }
+    viewModel: NotificationSettingsViewModel = metroViewModel(key = "notificationSettings")
 ) {
     LifecycleResumeEffect(Unit) {
         viewModel.refreshPermissionState()
@@ -84,8 +82,7 @@ fun NotificationSettingsComposable(
             Column(
                 modifier = Modifier.padding(top = 24.dp).padding(horizontal = 8.dp).verticalScroll(
                     rememberScrollState()
-                ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                ), verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 viewModel.hasPushNotificationPermission.let { hasPermission ->
                     val bgColor = if (hasPermission) {
@@ -119,9 +116,7 @@ fun NotificationSettingsComposable(
                                 "Permission is set, you are good to go for notifications"
                             } else {
                                 "Permission is not set yet, you have to set the permissions in order for your push notifications to work"
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = textColor
+                            }, style = MaterialTheme.typography.bodyMedium, color = textColor
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         if (!hasPermission) {
@@ -158,8 +153,7 @@ fun NotificationSettingsComposable(
                         textDecoration = TextDecoration.Underline,
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.clickable { viewModel.goToUnifiedPushWebsite() }
-                    )
+                        modifier = Modifier.clickable { viewModel.goToUnifiedPushWebsite() })
                     Spacer(modifier = Modifier.height(16.dp))
                 }
 

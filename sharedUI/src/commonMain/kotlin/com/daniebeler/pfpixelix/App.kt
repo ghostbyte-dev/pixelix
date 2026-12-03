@@ -212,7 +212,7 @@ fun App(
                 LaunchedEffect(activeUser) {
                     navController.clearBackStack(Destination.HomeTabFeeds)
                     navController.clearBackStack(Destination.HomeTabSearch)
-                    navController.clearBackStack(Destination.HomeTabNewPost)
+                    navController.clearBackStack(Destination.HomeTabNewPost())
                     navController.clearBackStack(Destination.HomeTabNotifications(refresh = false))
                     navController.clearBackStack(Destination.HomeTabNotifications(refresh = true))
                     navController.clearBackStack(Destination.HomeTabOwnProfile)

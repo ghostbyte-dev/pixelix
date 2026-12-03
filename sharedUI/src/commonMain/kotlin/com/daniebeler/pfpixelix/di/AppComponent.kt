@@ -123,6 +123,7 @@ abstract class AppComponent : ViewModelGraph {
     abstract val globalNavigator: GlobalNavigator
     abstract val notificationBadgeState: NotificationBadgeState
     abstract val directMessagesBadgeState: DirectMessagesBadgeState
+    abstract val pushSubscriptionService: PushSubscriptionService
 
     @Binds
     abstract val GlobalNavigatorImpl.bindGlobalNavigator: GlobalNavigator
@@ -162,6 +163,9 @@ abstract class AppComponent : ViewModelGraph {
 
     @Binds
     abstract val DirectMessagesServiceDelegate.provideDirectMessagesService: DirectMessagesService
+
+    @Binds
+    abstract val PushSubscriptionServiceDelegate.provideDirectMessagesService: PushSubscriptionService
 
     @Provides
     @SingleIn(AppScope::class)

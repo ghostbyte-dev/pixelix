@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -30,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -46,11 +49,13 @@ import com.daniebeler.pfpixelix.ui.composables.post.VideoPlayerContent
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
 import com.daniebeler.pfpixelix.utils.zoomable.rememberZoomState
 import net.engawapg.lib.zoomable.zoomable
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.cancel
 import pixelix.app.generated.resources.close
+import pixelix.app.generated.resources.default_avatar
 import pixelix.app.generated.resources.delete
 import pixelix.app.generated.resources.this_action_cannot_be_undone
 import pixelix.app.generated.resources.delete_message
@@ -59,124 +64,148 @@ import pixelix.app.generated.resources.trash
 
 @Composable
 fun ChatElementComposable(
-    message: Message, deleteMessage: () -> Unit, navController: AppNavigator
+    message: Message,
+    isGroupChat: Boolean = false,
+    showSenderInfo: Boolean = false,
+    senderName: String = "",
+    senderAvatar: String = "",
+    deleteMessage: () -> Unit,
+    navController: AppNavigator
 ) {
-    var arrangement = Arrangement.Start
-    var alignment = Alignment.Start
-    var contentAlignment = Alignment.TopStart
-    var backgroundColor = MaterialTheme.colorScheme.surfaceContainer
-    var textColor = MaterialTheme.colorScheme.onSurface
-    val showDeleteMessageDialog = remember {
-        mutableStateOf(false)
-    }
-
+    val showDeleteMessageDialog = remember { mutableStateOf(false) }
     var showMediaDialog by remember { mutableStateOf<Message?>(null) }
-
     var volumeOn by rememberSaveable { mutableStateOf(true) }
 
-    if (message.isAuthor) {
-        arrangement = Arrangement.End
-        alignment = Alignment.End
-        contentAlignment = Alignment.TopEnd
-        backgroundColor = MaterialTheme.colorScheme.primary
-        textColor = MaterialTheme.colorScheme.onPrimary
+    val backgroundColor = if (message.isAuthor) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer
+    val textColor = if (message.isAuthor) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    val alignment = if (message.isAuthor) Alignment.End else Alignment.Start
+    val arrangement = if (message.isAuthor) Arrangement.End else Arrangement.Start
+    val contentAlignment = if (message.isAuthor) Alignment.TopEnd else Alignment.TopStart
+
+    @Composable
+    fun MessageContent() {
+        Column {
+            message.media?.let { media ->
+                MessageMedia(
+                    media = media,
+                    type = message.type,
+                    onClick = { showMediaDialog = message },
+                    volumeOn = volumeOn,
+                    onToggleVolume = { volumeOn = !volumeOn },
+                    textColor = textColor
+                )
+                if (message.text.isNotBlank()) Spacer(Modifier.height(4.dp))
+            }
+
+            if (message.text.isNotBlank()) {
+                Text(text = message.text, color = textColor)
+            }
+
+            Row(
+                modifier = Modifier.align(alignment),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = message.timeAgo, color = textColor, fontSize = 10.sp)
+                if (message.seen) {
+                    Icon(
+                        imageVector = vectorResource(Res.drawable.eye_off),
+                        contentDescription = null
+                    )
+                }
+                if (message.isAuthor) {
+                    Box(modifier = Modifier.clickable {
+                        showDeleteMessageDialog.value = true
+                    }) {
+                        Icon(
+                            imageVector = vectorResource(Res.drawable.trash),
+                            contentDescription = "delete message",
+                            Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.onPrimary
+                        )
+                    }
+                }
+            }
+        }
     }
 
     Row(
         modifier = Modifier
             .padding(vertical = 4.dp)
             .fillMaxWidth(),
-        horizontalArrangement = arrangement
+        horizontalArrangement = arrangement,
+        verticalAlignment = Alignment.Top
     ) {
+        if (!message.isAuthor && isGroupChat) {
+            if (showSenderInfo) {
+                AsyncImage(
+                    model = senderAvatar,
+                    error = painterResource(Res.drawable.default_avatar),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            } else {
+                Spacer(modifier = Modifier.width(36.dp))
+            }
+        }
 
         Box(modifier = Modifier.fillMaxWidth(0.75f), contentAlignment = contentAlignment) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(color = backgroundColor)
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-            ) {
-                Column(
+            Column {
+                if (!message.isAuthor && isGroupChat && showSenderInfo && senderName.isNotBlank()) {
+                    Text(
+                        text = senderName,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(bottom = 2.dp, start = 4.dp)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(color = backgroundColor)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
-
-                    message.media?.let { media ->
-                        MessageMedia(
-                            media = media,
-                            type = message.type,
-                            onClick = { showMediaDialog = message },
-                            volumeOn = volumeOn,
-                            onToggleVolume = {
-                                volumeOn = !volumeOn
-                            },
-                            textColor = textColor
-                        )
-                        if (message.text.isNotBlank()) Spacer(Modifier.height(4.dp))
-                    }
-
-                    if (message.text.isNotBlank()) {
-                        Text(text = message.text, color = textColor)
-                    }
-
-                    Row(
-                        modifier = Modifier.align(alignment),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(text = message.timeAgo, color = textColor, fontSize = 10.sp)
-                        if (message.seen) {
-                            Icon(
-                                imageVector = vectorResource(Res.drawable.eye_off),
-                                contentDescription = null
-                            )
-                        }
-                        if (message.isAuthor) {
-                            Box(modifier = Modifier.clickable {
-                                showDeleteMessageDialog.value = true
-                            }) {
-                                Icon(
-                                    imageVector = vectorResource(Res.drawable.trash),
-                                    contentDescription = "delete message",
-                                    Modifier.size(20.dp),
-                                    tint = MaterialTheme.colorScheme.onPrimary
-                                )
-                            }
-                        }
-                    }
+                    MessageContent()
                 }
             }
         }
-        if (showDeleteMessageDialog.value) AlertDialog(icon = {
-            Icon(
-                imageVector = vectorResource(Res.drawable.trash),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error
-            )
-        }, title = {
-            Text(text = stringResource(Res.string.delete_message))
-        }, text = {
-            Text(text = stringResource(Res.string.this_action_cannot_be_undone))
-        }, onDismissRequest = {
-            showDeleteMessageDialog.value = false
-        }, confirmButton = {
-            TextButton(onClick = {
+
+        if (showDeleteMessageDialog.value) {
+            AlertDialog(icon = {
+                Icon(
+                    imageVector = vectorResource(Res.drawable.trash),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }, title = {
+                Text(text = stringResource(Res.string.delete_message))
+            }, text = {
+                Text(text = stringResource(Res.string.this_action_cannot_be_undone))
+            }, onDismissRequest = {
                 showDeleteMessageDialog.value = false
-                deleteMessage()
-            }) {
-                Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error)
-            }
-        }, dismissButton = {
-            TextButton(onClick = {
-                showDeleteMessageDialog.value = false
-            }) {
-                Text(stringResource(Res.string.cancel))
-            }
-        })
+            }, confirmButton = {
+                TextButton(onClick = {
+                    showDeleteMessageDialog.value = false
+                    deleteMessage()
+                }) {
+                    Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error)
+                }
+            }, dismissButton = {
+                TextButton(onClick = {
+                    showDeleteMessageDialog.value = false
+                }) {
+                    Text(stringResource(Res.string.cancel))
+                }
+            })
+        }
 
         showMediaDialog?.let {
-            MediaDialogChat(it, volumeOn = volumeOn, onToggleVolume = {volumeOn = !volumeOn}, closeDialog = { showMediaDialog = null })
+            MediaDialogChat(it, volumeOn = volumeOn, onToggleVolume = { volumeOn = !volumeOn }, closeDialog = { showMediaDialog = null })
         }
     }
-
-
 }
 
 @Composable

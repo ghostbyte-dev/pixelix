@@ -25,6 +25,9 @@ fun VernissageDirectMessageDto.toDomain(
     val mediaUrl = this.status?.mediaAttachments?.firstOrNull()?.originalFile?.url
     val type = if (mediaUrl != null) "photo" else "text"
 
+    val senderName = this.author.displayname?.takeIf { it.isNotBlank() }
+        ?: this.author.username
+
     return Message(
         hidden = this.status?.sensitive ?: false,
         id = this.id,
@@ -34,6 +37,9 @@ fun VernissageDirectMessageDto.toDomain(
         text = text,
         timeAgo = formattedTime,
         type = type,
-        media = mediaUrl
+        media = mediaUrl,
+        senderId = this.author.id,
+        senderName = senderName,
+        senderAvatar = this.author.avatar
     )
 }

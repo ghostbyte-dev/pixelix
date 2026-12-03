@@ -28,7 +28,7 @@ class ChatViewModel(
     private val authService: AuthService
 ) : ViewModel() {
 
-    private val currentAccountId: String
+    val currentAccountId: String
         get() = authService.getCurrentSession()?.accountId.orEmpty()
 
     var chatState by mutableStateOf(ChatState())
@@ -117,7 +117,8 @@ class ChatViewModel(
             username = username.ifEmpty { currentChat.username },
             avatar = avatar.ifEmpty { currentChat.avatar },
             url = url.ifEmpty { currentChat.url },
-            muted = conversation.isMuted
+            muted = conversation.isMuted,
+            accounts = if (conversation.accounts.isNotEmpty()) conversation.accounts else currentChat.accounts
         ) ?: Chat(
             avatar = avatar,
             id = conversation.id,
@@ -127,7 +128,8 @@ class ChatViewModel(
             name = name,
             timeAgo = "",
             url = url,
-            username = username
+            username = username,
+            accounts = conversation.accounts
         )
         chatState = chatState.copy(
             conversationId = conversation.id,
@@ -148,7 +150,8 @@ class ChatViewModel(
                             username = currentChat.username.ifEmpty { result.data.username },
                             avatar = currentChat.avatar.ifEmpty { result.data.avatar },
                             url = currentChat.url.ifEmpty { result.data.url },
-                            hasMore = result.data.hasMore
+                            hasMore = result.data.hasMore,
+                            accounts = if (result.data.accounts.isNotEmpty()) result.data.accounts else currentChat.accounts
                         )
                     } else {
                         result.data

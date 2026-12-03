@@ -1,5 +1,13 @@
 package com.daniebeler.pfpixelix
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -235,6 +243,9 @@ fun App(
                             modifier = Modifier.nestedScroll(scrollBehaviorBottom)
                         ) { paddingValues ->
                             Box(Modifier.fillMaxSize().padding(paddingValues)) {
+                                val popEnter = slideInHorizontally(tween(300)) { -it / 3 } + fadeIn(tween(300))
+                                val popExit = slideOutHorizontally(tween(300)) { it / 3 } + fadeOut(tween(300))
+
                                 NavDisplay(
                                     entries = navigationState.decoratedEntries(
                                         appEntryProvider(
@@ -248,6 +259,16 @@ fun App(
                                         remember { DialogSceneStrategy() },
                                         remember { SinglePaneSceneStrategy() },
                                     ),
+                                    transitionSpec = {
+                                        slideInHorizontally(tween(300)) { it / 3 } + fadeIn(tween(300)) togetherWith
+                                            slideOutHorizontally(tween(300)) { -it / 3 } + fadeOut(tween(300))
+                                    },
+                                    popTransitionSpec = {
+                                        popEnter togetherWith popExit
+                                    },
+                                    predictivePopTransitionSpec = {
+                                        popEnter togetherWith popExit
+                                    },
                                     modifier = Modifier.fillMaxSize(),
                                 )
 

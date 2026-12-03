@@ -22,6 +22,20 @@ actual fun formatLocalizedOnlyDate(dataDate: String): String {
         val instant = Instant.parse(dataDate)
         val date = java.util.Date(instant.toEpochMilliseconds())
         java.text.DateFormat.getDateInstance(
+            java.text.DateFormat.LONG
+        ).format(date)
+    } catch (e: Throwable) {
+        e.printStackTrace()
+        ""
+    }
+}
+
+actual fun formatLocalizedTime(dataDate: String): String {
+    if (dataDate.isEmpty()) return ""
+    return try {
+        val instant = Instant.parse(dataDate)
+        val date = java.util.Date(instant.toEpochMilliseconds())
+        java.text.DateFormat.getTimeInstance(
             java.text.DateFormat.SHORT
         ).format(date)
     } catch (e: Throwable) {

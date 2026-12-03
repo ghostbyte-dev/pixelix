@@ -24,9 +24,23 @@ actual fun formatLocalizedOnlyDate(dataDate: String): String {
     }
 }
 
+actual fun formatLocalizedTime(dataDate: String): String {
+    if (dataDate.isEmpty()) return ""
+    return try {
+        val millis = Instant.parse(dataDate).toEpochMilliseconds()
+        formatTime(millis.toDouble())
+    } catch (e: Throwable) {
+        e.printStackTrace()
+        ""
+    }
+}
+
 // Delegate localization to the browser's Intl-backed Date formatting.
 private fun formatDateTime(epochMillis: Double): String =
     js("new Date(epochMillis).toLocaleString()")
 
 private fun formatDate(epochMillis: Double): String =
-    js("new Date(epochMillis).toLocaleDateString()")
+    js("new Date(epochMillis).toLocaleDateString(undefined, { dateStyle: 'long' })")
+
+private fun formatTime(epochMillis: Double): String =
+    js("new Date(epochMillis).toLocaleTimeString(undefined, { timeStyle: 'short' })")

@@ -63,8 +63,13 @@ import com.daniebeler.pfpixelix.ui.composables.widgets.CustomPullToRefreshBox
 import com.daniebeler.pfpixelix.ui.composables.widgets.InfiniteListHandler
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
+import com.daniebeler.pfpixelix.utils.formatLocalizedOnlyDate
 import com.daniebeler.pfpixelix.utils.imeAwareInsets
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -142,6 +147,13 @@ fun ChatComposable(
                                                 senderId != prevSenderId
                                             }
 
+                                            val showDateHeader = if (index == messages.size - 1) {
+                                                true
+                                            } else {
+                                                val prevMessage = messages[index + 1]
+                                                !isSameDay(message.timestamp, prevMessage.timestamp)
+                                            }
+
                                             val senderAccount = chat.accounts.firstOrNull { it.id == senderId }
                                             val senderName = message.senderName?.takeIf { it.isNotBlank() }
                                                 ?: senderAccount?.displayname?.takeIf { it.isNotBlank() }
@@ -152,7 +164,32 @@ fun ChatComposable(
                                                 ?: senderAccount?.avatar
                                                 ?: ""
 
-                                            Box(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
+                                            Column(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
+                                                if (showDateHeader && message.timestamp.isNotEmpty()) {
+                                                    val dateHeader = getChatDateHeader(message.timestamp)
+                                                    if (dateHeader.isNotEmpty()) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .padding(vertical = 12.dp),
+                                                            contentAlignment = Alignment.Center
+                                                        ) {
+                                                            Box(
+                                                                modifier = Modifier
+                                                                    .clip(CircleShape)
+                                                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                                                                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                                                            ) {
+                                                                Text(
+                                                                    text = dateHeader,
+                                                                    style = MaterialTheme.typography.labelSmall,
+                                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+                                                }
+
                                                 ChatElementComposable(
                                                     message = message,
                                                     isGroupChat = isGroupChat,
@@ -410,5 +447,35 @@ fun ChatComposable(
         InfiniteListHandler(lazyListState = lazyListState) {
             viewModel.getChatMessagesPaginated()
         }
+    }
+}
+
+private fun getChatDateHeader(timestamp: String): String {
+    if (timestamp.isEmpty()) return ""
+    return try {
+        val instant = kotlin.time.Instant.parse(timestamp)
+        val timeZone = TimeZone.currentSystemDefault()
+        val messageDate = instant.toLocalDateTime(timeZone).date
+        val nowDate = kotlin.time.Clock.System.now().toLocalDateTime(timeZone).date
+        val yesterdayDate = kotlinx.datetime.LocalDate.fromEpochDays(nowDate.toEpochDays() - 1)
+
+        when (messageDate) {
+            nowDate -> "Today"
+            yesterdayDate -> "Yesterday"
+            else -> formatLocalizedOnlyDate(timestamp)
+        }
+    } catch (_: Throwable) {
+        formatLocalizedOnlyDate(timestamp).ifEmpty { timestamp.substringBefore("T") }
+    }
+}
+
+private fun isSameDay(timestamp1: String, timestamp2: String): Boolean {
+    if (timestamp1.isEmpty() || timestamp2.isEmpty()) return false
+    return try {
+        val date1 = kotlin.time.Instant.parse(timestamp1).toLocalDateTime(TimeZone.currentSystemDefault()).date
+        val date2 = kotlin.time.Instant.parse(timestamp2).toLocalDateTime(TimeZone.currentSystemDefault()).date
+        date1 == date2
+    } catch (_: Throwable) {
+        false
     }
 }

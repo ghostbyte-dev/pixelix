@@ -2,6 +2,7 @@ package com.daniebeler.pfpixelix.utils
 
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
+import platform.Foundation.NSDateFormatterLongStyle
 import platform.Foundation.NSDateFormatterMediumStyle
 import platform.Foundation.NSDateFormatterNoStyle
 import platform.Foundation.NSDateFormatterShortStyle
@@ -37,8 +38,27 @@ actual fun formatLocalizedOnlyDate(dataDate: String): String {
             instant.toEpochMilliseconds() / 1000.0
         )
         val formatter = NSDateFormatter().apply {
-            dateStyle = NSDateFormatterShortStyle
+            dateStyle = NSDateFormatterLongStyle
             timeStyle = NSDateFormatterNoStyle
+            locale = NSLocale.currentLocale
+        }
+        formatter.stringFromDate(nsDate)
+    } catch (e: Throwable) {
+        e.printStackTrace()
+        ""
+    }
+}
+
+actual fun formatLocalizedTime(dataDate: String): String {
+    if (dataDate.isEmpty()) return ""
+    return try {
+        val instant = Instant.parse(dataDate)
+        val nsDate = NSDate.dateWithTimeIntervalSince1970(
+            instant.toEpochMilliseconds() / 1000.0
+        )
+        val formatter = NSDateFormatter().apply {
+            dateStyle = NSDateFormatterNoStyle
+            timeStyle = NSDateFormatterShortStyle
             locale = NSLocale.currentLocale
         }
         formatter.stringFromDate(nsDate)

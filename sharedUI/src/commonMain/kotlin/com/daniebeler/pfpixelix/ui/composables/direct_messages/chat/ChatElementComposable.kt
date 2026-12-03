@@ -47,6 +47,7 @@ import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.domain.model.Message
 import com.daniebeler.pfpixelix.ui.composables.post.VideoPlayerContent
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
+import com.daniebeler.pfpixelix.utils.formatLocalizedTime
 import com.daniebeler.pfpixelix.utils.zoomable.rememberZoomState
 import net.engawapg.lib.zoomable.zoomable
 import org.jetbrains.compose.resources.painterResource
@@ -104,7 +105,12 @@ fun ChatElementComposable(
                 modifier = Modifier.align(alignment),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = message.timeAgo, color = textColor, fontSize = 10.sp)
+                val messageTime = if (message.timestamp.isNotEmpty()) {
+                    formatLocalizedTime(message.timestamp).ifEmpty { message.timeAgo }
+                } else {
+                    message.timeAgo
+                }
+                Text(text = messageTime, color = textColor, fontSize = 10.sp)
                 if (message.isAuthor) {
                     Box(modifier = Modifier.clickable {
                         showDeleteMessageDialog.value = true

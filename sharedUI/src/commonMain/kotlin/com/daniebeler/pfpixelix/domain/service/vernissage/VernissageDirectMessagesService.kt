@@ -28,13 +28,18 @@ class VernissageDirectMessagesService(
 ): DirectMessagesService {
 
     private val conversationParticipants = mutableMapOf<String, List<String>>()
+    private val recipientAccounts = mutableMapOf<String, Account>()
+    private val realConversationIdMap = mutableMapOf<String, String>()
+    private val existingConversationIds = mutableSetOf<String>()
 
     private suspend fun getRecipientIds(conversationId: String): List<String> {
+        val targetConversationId = realConversationIdMap[conversationId] ?: conversationId
+        conversationParticipants[targetConversationId]?.let { if (it.isNotEmpty()) return it }
         conversationParticipants[conversationId]?.let { if (it.isNotEmpty()) return it }
 
         // 1. Try fetching chat messages page 1
         try {
-            val response = api.getChat(conversationId = conversationId, page = 1, size = 1)
+            val response = api.getChat(conversationId = targetConversationId, page = 1, size = 1)
             val currentAccountId = session.credentials.value?.accountId
             val allParticipants = response.data.flatMap { listOf(it.author) + it.recipients }
             val recipientIds = allParticipants
@@ -42,6 +47,7 @@ class VernissageDirectMessagesService(
                 .distinct()
                 .filter { it != currentAccountId }
             if (recipientIds.isNotEmpty()) {
+                conversationParticipants[targetConversationId] = recipientIds
                 conversationParticipants[conversationId] = recipientIds
                 return recipientIds
             }
@@ -60,6 +66,7 @@ class VernissageDirectMessagesService(
                     conversationParticipants[conv.id] = recipientIds
                 }
             }
+            conversationParticipants[targetConversationId]?.let { if (it.isNotEmpty()) return it }
             conversationParticipants[conversationId]?.let { if (it.isNotEmpty()) return it }
         } catch (_: Throwable) {}
 
@@ -74,6 +81,7 @@ class VernissageDirectMessagesService(
         val response = api.getConversations(page, size)
         val currentAccountId = session.credentials.value?.accountId
         response.data.forEach { conv ->
+            existingConversationIds.add(conv.id)
             val recipientIds = conv.participants
                 .map { it.id }
                 .distinct()
@@ -112,6 +120,8 @@ class VernissageDirectMessagesService(
             )
         }
 
+        recipientAccounts[recipientId] = account
+
         Conversation(
             id = recipientId,
             unread = false,
@@ -125,8 +135,40 @@ class VernissageDirectMessagesService(
     }
 
     override fun getChatMessages(conversationId: String, maxId: String?, page: Int) = loadResource {
-        val response = api.getChat(conversationId = conversationId, page = page, size = 40)
         val currentAccountId = session.credentials.value?.accountId
+        val targetConversationId = realConversationIdMap[conversationId] ?: conversationId
+
+        val response = try {
+            val res = api.getChat(conversationId = targetConversationId, page = page, size = 40)
+            existingConversationIds.add(targetConversationId)
+            existingConversationIds.add(conversationId)
+            res
+        } catch (e: Throwable) {
+            if (page == 1) {
+                val account = recipientAccounts[conversationId]
+                    ?: recipientAccounts[targetConversationId]
+                    ?: try { api.getUser(conversationId).toDomain() } catch (_: Throwable) { null }
+                return@loadResource Chat(
+                    avatar = account?.avatar.orEmpty(),
+                    id = conversationId,
+                    isLocal = true,
+                    messages = emptyList(),
+                    muted = false,
+                    name = account?.displayname?.takeIf { it.isNotBlank() }
+                        ?: account?.username
+                        ?: account?.acct
+                        ?: "",
+                    timeAgo = "",
+                    url = account?.url.orEmpty(),
+                    username = account?.username.orEmpty(),
+                    hasMore = false,
+                    participantId = account?.id ?: conversationId
+                )
+            } else {
+                throw e
+            }
+        }
+
         val allParticipants = response.data.flatMap { listOf(it.author) + it.recipients }
         val recipientIds = allParticipants
             .map { it.id }
@@ -134,6 +176,7 @@ class VernissageDirectMessagesService(
             .filter { it != currentAccountId }
         if (recipientIds.isNotEmpty()) {
             conversationParticipants[conversationId] = recipientIds
+            conversationParticipants[targetConversationId] = recipientIds
         }
 
         val otherAccount = (allParticipants.firstOrNull { it.id != currentAccountId }
@@ -168,7 +211,8 @@ class VernissageDirectMessagesService(
     }
 
     override fun sendMessage(newMessage: NewMessage) = loadResource<Message> {
-        val recipientIds = getRecipientIds(newMessage.conversationId)
+        val targetConversationId = realConversationIdMap[newMessage.conversationId] ?: newMessage.conversationId
+        val recipientIds = getRecipientIds(targetConversationId)
         val request = VernissageSendMessageRequestDto(
             recipientIds = recipientIds,
             note = newMessage.message.orEmpty(),
@@ -176,10 +220,25 @@ class VernissageDirectMessagesService(
             replyToStatusId = newMessage.inReplyToId,
             sensitive = newMessage.sensitive ?: false
         )
-        val responseDto = api.sendMessage(
-            conversationId = newMessage.conversationId,
-            body = request
-        )
+
+        val isExisting = existingConversationIds.contains(targetConversationId) ||
+                existingConversationIds.contains(newMessage.conversationId) ||
+                realConversationIdMap.containsKey(newMessage.conversationId)
+
+        val responseDto = if (isExisting) {
+            api.sendMessage(conversationId = targetConversationId, body = request)
+        } else {
+            api.startDirectMessage(body = request)
+        }
+
+        if (responseDto.conversationId.isNotBlank()) {
+            realConversationIdMap[newMessage.conversationId] = responseDto.conversationId
+            existingConversationIds.add(responseDto.conversationId)
+            existingConversationIds.add(newMessage.conversationId)
+            conversationParticipants[responseDto.conversationId] = recipientIds
+            conversationParticipants[newMessage.conversationId] = recipientIds
+        }
+
         val currentAccountId = session.credentials.value?.accountId
         val timestamp = responseDto.publishedAt ?: responseDto.status?.createdAt.orEmpty()
         responseDto.toDomain(

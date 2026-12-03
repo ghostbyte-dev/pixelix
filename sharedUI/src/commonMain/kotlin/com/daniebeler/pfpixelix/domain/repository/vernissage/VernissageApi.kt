@@ -435,6 +435,12 @@ interface VernissageApi {
     ): VernissagePagePaginatedResponse<VernissageDirectMessageDto>
 
     @Headers("Content-Type: application/json")
+    @POST("api/v1/direct-messages")
+    suspend fun startDirectMessage(
+        @Body body: VernissageSendMessageRequestDto
+    ): VernissageDirectMessageDto
+
+    @Headers("Content-Type: application/json")
     @POST("api/v1/direct-messages/{conversationId}/statuses")
     suspend fun sendMessage(
         @Path("conversationId") conversationId: String,

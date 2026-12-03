@@ -1,6 +1,7 @@
 package com.daniebeler.pfpixelix.domain.repository.vernissage
 
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageConversationDto
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageDirectMessageDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageMediaAttachmentMetadataRequest
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedNodeInfoDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageAccountDto
@@ -425,10 +426,10 @@ interface VernissageApi {
         @Query("size") size: Int = 20
     ): VernissagePagePaginatedResponse<VernissageConversationDto>
 
-    @GET("api/v1/direct-messages{conversationId}/statuses")
+    @GET("api/v1/direct-messages/{conversationId}/statuses")
     suspend fun getChat(
         @Path("conversationId") conversationId: String,
         @Query("page") page: Int = 1,
-        @Query("size") size: Int = 20
-    ): VernissagePagePaginatedResponse<VernissageConversationDto>
+        @Query("size") size: Int = 40
+    ): VernissagePagePaginatedResponse<VernissageDirectMessageDto>
 }

@@ -9,6 +9,7 @@ data class ChatState(
     val conversationId: String? = null,
     val chat: Chat? = null,
     val participantAccountId: String? = null,
+    val page: Int = 1,
     val endReached: Boolean = false,
     val isRefreshing: Boolean = false,
     val error: String = ""

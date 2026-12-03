@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
 data class VernissagePostDto @OptIn(ExperimentalSerializationApi::class) constructor(
     @SerialName("id") val id: String = "",
     @SerialName("user") val account: VernissageAccountDto,
-    @Serializable(with = HtmlAsTextSerializer::class) @SerialName("noteHtml") val content: String?,
+    @Serializable(with = HtmlAsTextSerializer::class) @SerialName("noteHtml") val content: String? = null,
     @SerialName("note") val contentText: String = "",
     @SerialName("createdAt") val createdAt: String = "",
     @SerialName("favourited") val favourited: Boolean = false,
@@ -21,26 +21,26 @@ data class VernissagePostDto @OptIn(ExperimentalSerializationApi::class) constru
     @SerialName("attachments") val mediaAttachments: List<VernissageMediaAttachmentDto> = emptyList(),
     //@SerialName("mentions") val mentions: List<PixelfedAccountDto> = emptyList(),
     //@SerialName("place") val place: PixelfedPlaceDto?,
-    @SerialName("reblog") val reblog: VernissagePostDto?,
+    @SerialName("reblog") val reblog: VernissagePostDto? = null,
     @SerialName("reblogged") val reblogged: Boolean = false,
     @SerialName("reblogsCount") val reblogsCount: Int = 0,
 
     // @JsonNames allows fallback matching during parsing.
     // This completely removes the need for PostDtoTransformingSerializer!
     @SerialName("repliesCount") val replyCount: Int = 0,
-    @SerialName("replyToStatusId") val replyToStatusId: String?,
+    @SerialName("replyToStatusId") val replyToStatusId: String? = null,
 
     @SerialName("sensitive") val sensitive: Boolean = false,
     @SerialName("contentWarning") val spoilerText: String = "",
     @SerialName("tags") val tags: List<VernissageTagDto> = emptyList(),
     @SerialName("activityPubUrl") val url: String = "",
-    @SerialName("visibility") val visibility: VernissageVisibilityDto,
+    @SerialName("visibility") val visibility: VernissageVisibilityDto = VernissageVisibilityDto.PUBLIC,
     @SerialName("bookmarked") val bookmarked: Boolean = false,
  //   @SerialName("emojis") val emojis: List<PixelfedEmojiDto> = emptyList()
     @SerialName("commentsDisabled") val commentsDisabled: Boolean = false,
-    @SerialName("category") val category: VernissageCategoryDto?,
-    @SerialName("application") val application: String?,
-    @SerialName("pinnedAt") val pinnedAt: String?
+    @SerialName("category") val category: VernissageCategoryDto? = null,
+    @SerialName("application") val application: String? = null,
+    @SerialName("pinnedAt") val pinnedAt: String? = null
 ): DtoMappable<Post> {
     override fun toDomain(): Post {
         val activePost = this.reblog ?: this

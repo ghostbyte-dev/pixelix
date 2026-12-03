@@ -10,5 +10,6 @@ data class Chat(
     val timeAgo: String,
     val url: String,
     val username: String,
-    val hasMore: Boolean = false
+    val hasMore: Boolean = false,
+    val participantId: String? = null
 )

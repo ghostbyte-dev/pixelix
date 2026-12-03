@@ -1,0 +1,39 @@
+package com.daniebeler.pfpixelix.domain.service.vernissage.model
+
+import com.daniebeler.pfpixelix.domain.model.Message
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class VernissageDirectMessageDto(
+    @SerialName("id") val id: String,
+    @SerialName("conversationId") val conversationId: String,
+    @SerialName("publishedAt") val publishedAt: String? = null,
+    @SerialName("author") val author: VernissageAccountDto,
+    @SerialName("recipients") val recipients: List<VernissageAccountDto> = emptyList(),
+    @SerialName("status") val status: VernissagePostDto? = null
+)
+
+fun VernissageDirectMessageDto.toDomain(
+    currentAccountId: String?,
+    formattedTime: String
+): Message {
+    val text = this.status?.let { status ->
+        status.content?.takeIf { it.isNotBlank() } ?: status.contentText
+    }.orEmpty()
+
+    val mediaUrl = this.status?.mediaAttachments?.firstOrNull()?.originalFile?.url
+    val type = if (mediaUrl != null) "photo" else "text"
+
+    return Message(
+        hidden = this.status?.sensitive ?: false,
+        id = this.id,
+        isAuthor = currentAccountId != null && this.author.id == currentAccountId,
+        reportId = this.status?.id ?: this.id,
+        seen = false,
+        text = text,
+        timeAgo = formattedTime,
+        type = type,
+        media = mediaUrl
+    )
+}

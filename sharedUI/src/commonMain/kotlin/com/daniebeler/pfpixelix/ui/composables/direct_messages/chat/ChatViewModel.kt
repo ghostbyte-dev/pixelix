@@ -137,7 +137,7 @@ class ChatViewModel(
     }
 
     fun getChatMessages(conversationId: String, refreshing: Boolean = false) {
-        directMessagesService.getChatMessages(conversationId).onEach { result ->
+        directMessagesService.getChatMessages(conversationId, page = 1).onEach { result ->
             chatState = when (result) {
                 is Resource.Success -> {
                     val currentChat = chatState.chat
@@ -159,6 +159,8 @@ class ChatViewModel(
                         hasLoadedMessages = true,
                         conversationId = conversationId,
                         chat = chat,
+                        participantAccountId = chatState.participantAccountId ?: result.data.participantId,
+                        page = 1,
                         endReached = !result.data.hasMore,
                         error = ""
                     )
@@ -189,7 +191,12 @@ class ChatViewModel(
         val currentChat = chatState.chat ?: return
         if (chatState.isLoading || chatState.isLoadingMore || chatState.endReached || currentChat.messages.isEmpty()) return
 
-        directMessagesService.getChatMessages(conversationId, currentChat.messages.last().id)
+        val nextPage = chatState.page + 1
+        directMessagesService.getChatMessages(
+            conversationId = conversationId,
+            maxId = currentChat.messages.last().id,
+            page = nextPage
+        )
             .onEach { result ->
                 chatState = when (result) {
                     is Resource.Success -> {
@@ -200,6 +207,7 @@ class ChatViewModel(
                         chatState.copy(
                             isLoadingMore = false,
                             chat = currentChat.copy(messages = messages, hasMore = result.data.hasMore),
+                            page = nextPage,
                             endReached = endReached,
                             error = ""
                         )

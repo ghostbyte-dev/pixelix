@@ -394,4 +394,6 @@
     <string name="unpin_post">Odepnout příspěvek</string>
     <string name="pin_post">Připnout příspěvek</string>
     <string name="error">Chyba</string>
+    <string name="select_from_gallery">Vybrat z galerie</string>
+    <string name="select_from_files">Vybrat ze souborů</string>
 </resources>

@@ -57,6 +57,7 @@ fun PixelfedDirectMessagesResponseDto.toDomain(conversationId: String): Chat {
         name = "",
         timeAgo = "",
         url = "",
-        username = ""
+        username = "",
+        hasMore = this.meta?.hasMore ?: false
     )
 }

@@ -147,7 +147,8 @@ class ChatViewModel(
                             name = currentChat.name.ifEmpty { result.data.name },
                             username = currentChat.username.ifEmpty { result.data.username },
                             avatar = currentChat.avatar.ifEmpty { result.data.avatar },
-                            url = currentChat.url.ifEmpty { result.data.url }
+                            url = currentChat.url.ifEmpty { result.data.url },
+                            hasMore = result.data.hasMore
                         )
                     } else {
                         result.data
@@ -155,8 +156,10 @@ class ChatViewModel(
                     chatState.copy(
                         isLoading = false,
                         isRefreshing = false,
+                        hasLoadedMessages = true,
                         conversationId = conversationId,
                         chat = chat,
+                        endReached = !result.data.hasMore,
                         error = ""
                     )
                 }
@@ -165,6 +168,7 @@ class ChatViewModel(
                     chatState.copy(
                         isLoading = false,
                         isRefreshing = false,
+                        hasLoadedMessages = true,
                         error = result.message
                     )
                 }
@@ -183,7 +187,7 @@ class ChatViewModel(
     fun getChatMessagesPaginated() {
         val conversationId = chatState.conversationId ?: return
         val currentChat = chatState.chat ?: return
-        if (chatState.isLoading || chatState.endReached || currentChat.messages.isEmpty()) return
+        if (chatState.isLoading || chatState.isLoadingMore || chatState.endReached || currentChat.messages.isEmpty()) return
 
         directMessagesService.getChatMessages(conversationId, currentChat.messages.last().id)
             .onEach { result ->
@@ -191,11 +195,11 @@ class ChatViewModel(
                     is Resource.Success -> {
                         val existingMessageIds = currentChat.messages.map { it.id }.toSet()
                         val newMessages = result.data.messages.filter { it.id !in existingMessageIds }
-                        val endReached = newMessages.isEmpty()
+                        val endReached = !result.data.hasMore || newMessages.isEmpty()
                         val messages = currentChat.messages + newMessages
                         chatState.copy(
-                            isLoading = false,
-                            chat = currentChat.copy(messages = messages),
+                            isLoadingMore = false,
+                            chat = currentChat.copy(messages = messages, hasMore = result.data.hasMore),
                             endReached = endReached,
                             error = ""
                         )
@@ -203,14 +207,14 @@ class ChatViewModel(
 
                     is Resource.Error -> {
                         chatState.copy(
-                            isLoading = false,
+                            isLoadingMore = false,
                             error = result.message
                         )
                     }
 
                     is Resource.Loading -> {
                         chatState.copy(
-                            isLoading = true
+                            isLoadingMore = true
                         )
                     }
                 }

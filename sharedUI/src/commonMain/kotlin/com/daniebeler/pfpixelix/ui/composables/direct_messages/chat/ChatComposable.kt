@@ -2,6 +2,7 @@ package com.daniebeler.pfpixelix.ui.composables.direct_messages.chat
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -52,7 +53,6 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.daniebeler.pfpixelix.domain.service.platform.PlatformFeatures
 import com.daniebeler.pfpixelix.ui.composables.MaxWidthTopBar
-import com.daniebeler.pfpixelix.ui.composables.states.EndOfListComposable
 import com.daniebeler.pfpixelix.ui.composables.states.ErrorComposable
 import com.daniebeler.pfpixelix.ui.composables.states.ErrorComposableDialog
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
@@ -109,60 +109,61 @@ fun ChatComposable(
                     modifier = Modifier.fillMaxSize()
                         .padding(bottom = navigationBarPadding, start = 8.dp, end = 8.dp)
                 ) {
-                    LazyColumn(
-                        state = lazyListState,
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        reverseLayout = true,
-                        contentPadding = PaddingValues(top = 24.dp),
-                        content = {
-                            if (viewModel.chatState.chat != null && viewModel.chatState.chat?.messages!!.isNotEmpty()) {
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        LazyColumn(
+                            state = lazyListState,
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            reverseLayout = true,
+                            verticalArrangement = Arrangement.Top,
+                            contentPadding = PaddingValues(top = 24.dp),
+                            content = {
+                                if (viewModel.chatState.hasLoadedMessages && viewModel.chatState.chat != null) {
+                                    val messages = viewModel.chatState.chat!!.messages
+                                    if (messages.isNotEmpty()) {
+                                        items(messages, key = {
+                                            it.id
+                                        }) { message ->
+                                            Box(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
+                                                ChatElementComposable(
+                                                    message = message,
+                                                    deleteMessage = { viewModel.deleteMessage(message.id) },
+                                                    navController = navController
+                                                )
+                                            }
+                                        }
 
-                                items(viewModel.chatState.chat!!.messages, key = {
-                                    it.id
-                                }) { message ->
-                                    Box(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
-                                        ChatElementComposable(
-                                            message = message,
-                                            deleteMessage = { viewModel.deleteMessage(message.id) },
-                                            navController = navController
-                                        )
+                                        if (viewModel.chatState.isLoadingMore) {
+                                            item {
+                                                LoadingComposable()
+                                            }
+                                        }
+                                    } else if (viewModel.chatState.error.isEmpty()) {
+                                        item {
+                                            Spacer(modifier = Modifier.height(56.dp))
+                                            Box(
+                                                modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()
+                                                    .clip(
+                                                        RoundedCornerShape(8.dp)
+                                                    ).background(MaterialTheme.colorScheme.primaryContainer)
+                                                    .padding(8.dp)
+                                            ) {
+                                                Text(
+                                                    text = stringResource(Res.string.beginning_of_chat_note),
+                                                    textAlign = TextAlign.Center,
+                                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                    modifier = Modifier.fillMaxWidth()
+                                                )
+                                            }
+                                        }
                                     }
                                 }
+                            })
 
-                                if (viewModel.chatState.isLoading) {
-                                    item {
-                                        LoadingComposable()
-                                    }
-                                }
-
-                                if (viewModel.chatState.endReached) {
-                                    item {
-                                        EndOfListComposable()
-                                    }
-                                }
-                            }
-
-                            if (viewModel.chatState.chat != null && viewModel.chatState.chat?.messages?.isEmpty() == true) {
-                                item {
-                                    Spacer(modifier = Modifier.height(56.dp))
-                                    Box(
-                                        modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()
-                                            .clip(
-                                                RoundedCornerShape(8.dp)
-                                            ).background(MaterialTheme.colorScheme.primaryContainer)
-                                            .padding(8.dp)
-                                    ) {
-                                        Text(
-                                            text = stringResource(Res.string.beginning_of_chat_note),
-                                            textAlign = TextAlign.Center,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
-                                    }
-                                }
-                            }
-                        })
+                        if (viewModel.chatState.isLoading && !viewModel.chatState.hasLoadedMessages && !viewModel.chatState.isRefreshing) {
+                            LoadingComposable(modifier = Modifier.fillMaxSize())
+                        }
+                    }
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,

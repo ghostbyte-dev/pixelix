@@ -1,6 +1,7 @@
 package com.daniebeler.pfpixelix.ui.composables.direct_messages.conversations
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -44,8 +46,15 @@ fun ConversationElementComposable(
     val isUnread = conversation.unread || conversation.unreadCount > 0
     val unreadGreen = Color(0xFF4CAF50)
 
-    val otherAccount = conversation.accounts.firstOrNull { it.id != currentAccountId }
-        ?: conversation.accounts.firstOrNull()
+    val otherAccounts = conversation.accounts
+        .filter { it.id != currentAccountId }
+        .ifEmpty { conversation.accounts }
+
+    val namesText = otherAccounts.joinToString(", ") { account ->
+        account.displayname?.takeIf { it.isNotBlank() }
+            ?: account.username.takeIf { it.isNotBlank() }
+            ?: account.acct
+    }
 
     Row(
         Modifier
@@ -56,20 +65,54 @@ fun ConversationElementComposable(
             .padding(horizontal = 12.dp, vertical = 14.dp),
         verticalAlignment = Alignment.Top
     ) {
-        AsyncImage(
-            model = otherAccount?.avatar,
-            error = painterResource(Res.drawable.default_avatar),
-            contentDescription = "",
-            modifier = Modifier
-                .height(46.dp)
-                .width(46.dp)
-                .clip(CircleShape)
-        )
+        if (otherAccounts.size > 1) {
+            Box(
+                modifier = Modifier
+                    .height(46.dp)
+                    .width(46.dp)
+            ) {
+                AsyncImage(
+                    model = otherAccounts[0].avatar,
+                    error = painterResource(Res.drawable.default_avatar),
+                    contentDescription = "",
+                    modifier = Modifier
+                        .size(30.dp)
+                        .align(Alignment.TopStart)
+                        .clip(CircleShape)
+                )
+                AsyncImage(
+                    model = otherAccounts[1].avatar,
+                    error = painterResource(Res.drawable.default_avatar),
+                    contentDescription = "",
+                    modifier = Modifier
+                        .size(30.dp)
+                        .align(Alignment.BottomEnd)
+                        .background(MaterialTheme.colorScheme.surface, CircleShape)
+                        .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape)
+                        .clip(CircleShape)
+                )
+            }
+        } else {
+            val singleAccount = otherAccounts.firstOrNull()
+            AsyncImage(
+                model = singleAccount?.avatar,
+                error = painterResource(Res.drawable.default_avatar),
+                contentDescription = "",
+                modifier = Modifier
+                    .height(46.dp)
+                    .width(46.dp)
+                    .clip(CircleShape)
+            )
+        }
+
         Spacer(modifier = Modifier.width(10.dp))
+
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = otherAccount?.acct.orEmpty(),
-                fontWeight = FontWeight.SemiBold
+                text = namesText,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
 
             Spacer(modifier = Modifier.height(2.dp))

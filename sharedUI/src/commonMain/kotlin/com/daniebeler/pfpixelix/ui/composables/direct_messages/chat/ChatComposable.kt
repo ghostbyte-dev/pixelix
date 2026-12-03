@@ -1,6 +1,7 @@
 package com.daniebeler.pfpixelix.ui.composables.direct_messages.chat
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -248,44 +250,111 @@ fun ChatComposable(
                     RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
                 ), title = {
                     if (viewModel.chatState.chat != null) {
+                        val chat = viewModel.chatState.chat!!
+                        val otherAccounts = chat.accounts
+                            .filter { it.id != viewModel.currentAccountId }
+                            .ifEmpty { chat.accounts }
+
+                        val namesText = if (otherAccounts.isNotEmpty()) {
+                            otherAccounts.joinToString(", ") { account ->
+                                account.displayname?.takeIf { it.isNotBlank() }
+                                    ?: account.username.takeIf { it.isNotBlank() }
+                                    ?: account.acct
+                            }
+                        } else {
+                            chat.name
+                        }
+
                         Row(
                             modifier = Modifier.clickable {
-                                val targetUserId = viewModel.chatState.participantAccountId ?: accountId
-                                val targetUsername = viewModel.chatState.chat?.username?.ifEmpty { null }
-                                if (targetUserId != null || targetUsername != null) {
+                                if (otherAccounts.size == 1) {
+                                    val targetUser = otherAccounts.first()
                                     navController.navigate(
                                         Destination.Profile(
-                                            targetUserId,
-                                            targetUsername
+                                            targetUser.id,
+                                            targetUser.username.ifEmpty { null }
                                         )
                                     )
+                                } else if (otherAccounts.isEmpty()) {
+                                    val targetUserId = viewModel.chatState.participantAccountId ?: accountId
+                                    val targetUsername = chat.username.ifEmpty { null }
+                                    if (targetUserId != null || targetUsername != null) {
+                                        navController.navigate(
+                                            Destination.Profile(
+                                                targetUserId,
+                                                targetUsername
+                                            )
+                                        )
+                                    }
                                 }
-                            }, verticalAlignment = Alignment.CenterVertically
+                            },
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            AsyncImage(
-                                model = viewModel.chatState.chat!!.avatar,
-                                error = painterResource(Res.drawable.default_avatar),
-                                contentDescription = "",
-                                modifier = Modifier.height(46.dp).width(46.dp).clip(CircleShape)
-                            )
+                            if (otherAccounts.size > 1) {
+                                Box(
+                                    modifier = Modifier
+                                        .height(46.dp)
+                                        .width(46.dp)
+                                ) {
+                                    AsyncImage(
+                                        model = otherAccounts[0].avatar,
+                                        error = painterResource(Res.drawable.default_avatar),
+                                        contentDescription = "",
+                                        modifier = Modifier
+                                            .size(30.dp)
+                                            .align(Alignment.TopStart)
+                                            .clip(CircleShape)
+                                    )
+                                    AsyncImage(
+                                        model = otherAccounts[1].avatar,
+                                        error = painterResource(Res.drawable.default_avatar),
+                                        contentDescription = "",
+                                        modifier = Modifier
+                                            .size(30.dp)
+                                            .align(Alignment.BottomEnd)
+                                            .background(MaterialTheme.colorScheme.surfaceContainer, CircleShape)
+                                            .border(1.5.dp, MaterialTheme.colorScheme.surfaceContainer, CircleShape)
+                                            .clip(CircleShape)
+                                    )
+                                }
+                            } else {
+                                val singleAvatar = otherAccounts.firstOrNull()?.avatar ?: chat.avatar
+                                AsyncImage(
+                                    model = singleAvatar,
+                                    error = painterResource(Res.drawable.default_avatar),
+                                    contentDescription = "",
+                                    modifier = Modifier.height(46.dp).width(46.dp).clip(CircleShape)
+                                )
+                            }
+
                             Spacer(modifier = Modifier.width(10.dp))
 
                             Column {
+                                Text(
+                                    text = namesText.ifEmpty { chat.name },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
 
-                                Text(text = viewModel.chatState.chat!!.name)
-                                if (viewModel.chatState.chat!!.url.isNotEmpty()) {
+                                if (otherAccounts.size > 1) {
                                     Text(
-                                        text = viewModel.chatState.chat!!.url.substringAfter("https://")
-                                            .substringBefore("/"),
+                                        text = "${otherAccounts.size} participants",
                                         fontSize = 12.sp,
-                                        lineHeight = 6.sp,
+                                        lineHeight = 14.sp,
                                         color = MaterialTheme.colorScheme.primary
                                     )
-                                } else if (viewModel.chatState.chat!!.username.isNotEmpty()) {
+                                } else if (chat.url.isNotEmpty()) {
                                     Text(
-                                        text = "@${viewModel.chatState.chat!!.username}",
+                                        text = chat.url.substringAfter("https://").substringBefore("/"),
                                         fontSize = 12.sp,
-                                        lineHeight = 6.sp,
+                                        lineHeight = 14.sp,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                } else if (chat.username.isNotEmpty()) {
+                                    Text(
+                                        text = "@${chat.username}",
+                                        fontSize = 12.sp,
+                                        lineHeight = 14.sp,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 }

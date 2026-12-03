@@ -162,7 +162,8 @@ class VernissageDirectMessagesService(
                     url = account?.url.orEmpty(),
                     username = account?.username.orEmpty(),
                     hasMore = false,
-                    participantId = account?.id ?: conversationId
+                    participantId = account?.id ?: conversationId,
+                    accounts = if (account != null) listOf(account) else emptyList()
                 )
             } else {
                 throw e
@@ -170,6 +171,7 @@ class VernissageDirectMessagesService(
         }
 
         val allParticipants = response.data.flatMap { listOf(it.author) + it.recipients }
+        val participantAccounts = allParticipants.map { it.toDomain() }.distinctBy { it.id }
         val recipientIds = allParticipants
             .map { it.id }
             .distinct()
@@ -206,7 +208,8 @@ class VernissageDirectMessagesService(
             url = otherAccount?.url.orEmpty(),
             username = otherAccount?.username.orEmpty(),
             hasMore = hasMore,
-            participantId = otherAccount?.id
+            participantId = otherAccount?.id,
+            accounts = participantAccounts
         )
     }
 

@@ -44,8 +44,6 @@ import io.github.vinceglb.filekit.dialogs.compose.util.toImageBitmap
 import io.github.vinceglb.filekit.nameWithoutExtension
 import io.github.vinceglb.filekit.readBytes
 import io.github.vinceglb.filekit.size
-import kotlin.time.Clock
-import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -54,6 +52,8 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 enum class EditorMode { CREATE, EDIT }
 
@@ -647,7 +647,7 @@ class PostEditorViewModel(
 
     private fun sortMediaUploadState(mediaUploadState: MediaUploadState): MediaUploadState {
         val sortedAttachments = mediaItems.mapNotNull { image ->
-            mediaUploadState.mediaAttachments.find { it.id == image.id && it.id != null }
+            mediaUploadState.mediaAttachments.find { it.id == image.id }
         }
 
         return mediaUploadState.copy(mediaAttachments = sortedAttachments)

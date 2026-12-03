@@ -390,4 +390,6 @@
     <string name="unpinning">unpinning...</string>
     <string name="pinning">pinning...</string>
     <string name="error">Error</string>
+    <string name="select_from_gallery">Select from gallery</string>
+    <string name="select_from_files">Select from files</string>
 </resources>

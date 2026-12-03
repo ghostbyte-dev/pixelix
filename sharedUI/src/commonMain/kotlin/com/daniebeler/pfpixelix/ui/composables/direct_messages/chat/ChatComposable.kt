@@ -81,6 +81,7 @@ fun ChatComposable(
 ) {
     val lazyListState = rememberLazyListState()
     LaunchedEffect(Unit) {
+        viewModel.getConversation(accountId)
         viewModel.getChatMessages(accountId)
         viewModel.markAsRead(accountId)
     }
@@ -249,11 +250,17 @@ fun ChatComposable(
                     if (viewModel.chatState.chat != null) {
                         Row(
                             modifier = Modifier.clickable {
-                                navController.navigate(
-                                    Destination.Profile(
-                                        accountId, viewModel.chatState.chat?.username
+                                val targetUserId = viewModel.chatState.participantAccountId
+                                    ?: if (viewModel.chatState.chat?.id != accountId) viewModel.chatState.chat?.id else null
+                                val targetUsername = viewModel.chatState.chat?.username?.ifEmpty { null }
+                                if (targetUserId != null || targetUsername != null) {
+                                    navController.navigate(
+                                        Destination.Profile(
+                                            targetUserId,
+                                            targetUsername
+                                        )
                                     )
-                                )
+                                }
                             }, verticalAlignment = Alignment.CenterVertically
                         ) {
                             AsyncImage(
@@ -267,13 +274,22 @@ fun ChatComposable(
                             Column {
 
                                 Text(text = viewModel.chatState.chat!!.name)
-                                Text(
-                                    text = viewModel.chatState.chat!!.url.substringAfter("https://")
-                                        .substringBefore("/"),
-                                    fontSize = 12.sp,
-                                    lineHeight = 6.sp,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+                                if (viewModel.chatState.chat!!.url.isNotEmpty()) {
+                                    Text(
+                                        text = viewModel.chatState.chat!!.url.substringAfter("https://")
+                                            .substringBefore("/"),
+                                        fontSize = 12.sp,
+                                        lineHeight = 6.sp,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                } else if (viewModel.chatState.chat!!.username.isNotEmpty()) {
+                                    Text(
+                                        text = "@${viewModel.chatState.chat!!.username}",
+                                        fontSize = 12.sp,
+                                        lineHeight = 6.sp,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
                             }
                         }
                     }

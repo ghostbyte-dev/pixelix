@@ -3,14 +3,15 @@ package com.daniebeler.pfpixelix.domain.repository.pixelfed
 import com.daniebeler.pfpixelix.domain.model.FediseaInstance
 import com.daniebeler.pfpixelix.domain.model.FediseaServersResponse
 import com.daniebeler.pfpixelix.domain.model.FediseaSoftware
-import com.daniebeler.pfpixelix.domain.model.NewMessage
 import com.daniebeler.pfpixelix.domain.model.NewReply
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedAccountDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedChatDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedCollectionDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedConversationDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDirectConversationsResponseDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDirectMessageItemDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDirectMessagesResponseDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedSendMessageRequestDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedReadConversationRequest
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedReadConversationResponseDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedUnreadCountDto
@@ -344,8 +345,11 @@ interface PixelfedApi {
     ): PixelfedChatDto
 
     @Headers("Content-Type: application/json")
-    @POST("api/v1.1/direct/thread/send")
-    suspend fun sendMessage(@Body createMessage: NewMessage): PixelfedMessageDto
+    @POST("api/v1.1/direct/conversations/{id}/messages")
+    suspend fun sendMessage(
+        @Path("id") conversationId: String,
+        @Body request: PixelfedSendMessageRequestDto
+    ): PixelfedDirectMessageItemDto
 
     @DELETE("api/v1.1/direct/thread/message")
     suspend fun deleteMessage(@Query("id") id: String): List<Int>

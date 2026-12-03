@@ -92,24 +92,22 @@ class OtherProfileViewModel(
     fun loadData(
         userId: String?, username: String?, refreshing: Boolean
     ) {
-        if (username == null) {
-            if (session.backendType.value == BackendType.VERNISSAGE) {
-                accountState =
-                    AccountState(error = "Vernissage requires username for loading profile")
-            }
-
+        if (username == null && session.backendType.value == BackendType.VERNISSAGE) {
+            accountState =
+                AccountState(error = "Vernissage requires username for loading profile")
             return
         }
         if (userId == null) {
-            loadDataByUsername(username, false)
+            if (username != null) {
+                loadDataByUsername(username, false)
+            }
             return
         }
 
         this.userId = userId
-        this.username = username
-        getAccount(userId, username, refreshing)
+        this.username = username.orEmpty()
+        getAccount(userId, username.orEmpty(), refreshing)
         loadDataExceptAccount(refreshing)
-
     }
 
     private fun resolvePluralLabels(account: Account) {

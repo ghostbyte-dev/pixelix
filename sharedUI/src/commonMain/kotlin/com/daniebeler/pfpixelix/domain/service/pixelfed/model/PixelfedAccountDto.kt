@@ -21,6 +21,7 @@ data class PixelfedAccountDto(
     @SerialName("website") val website: String = "",
     @Serializable(with = HtmlAsTextSerializer::class) @SerialName("note") val note: String = "",
     @SerialName("url") val url: String = "",
+    @SerialName("local") val local: Boolean? = null,
     @SerialName("locked") val locked: Boolean = false,
     @SerialName("created_at") val createdAt: String = "",
     @SerialName("is_admin") val isAdmin: Boolean = false,

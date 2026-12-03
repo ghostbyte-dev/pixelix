@@ -7,7 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import com.daniebeler.pfpixelix.di.AppScope
-import com.daniebeler.pfpixelix.domain.model.Message
+import com.daniebeler.pfpixelix.domain.model.Chat
 import com.daniebeler.pfpixelix.domain.model.NewMessage
 import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesService
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
@@ -34,17 +34,68 @@ class ChatViewModel(
         }.launchIn(viewModelScope)
     }
 
+    fun getConversation(conversationId: String) {
+        directMessagesService.getConversation(conversationId).onEach { result ->
+            if (result is Resource.Success) {
+                val conversation = result.data
+                val otherAccount = conversation.accounts.firstOrNull()
+                val currentChat = chatState.chat
+                val name = otherAccount?.displayname?.takeIf { it.isNotBlank() }
+                    ?: otherAccount?.username
+                    ?: otherAccount?.acct
+                    ?: ""
+                val avatar = otherAccount?.avatar.orEmpty()
+                val username = otherAccount?.username.orEmpty()
+                val url = otherAccount?.url.orEmpty()
+
+                val updatedChat = currentChat?.copy(
+                    name = name.ifEmpty { currentChat.name },
+                    username = username.ifEmpty { currentChat.username },
+                    avatar = avatar.ifEmpty { currentChat.avatar },
+                    url = url.ifEmpty { currentChat.url },
+                    muted = conversation.isMuted
+                ) ?: Chat(
+                    avatar = avatar,
+                    id = conversation.id,
+                    isLocal = true,
+                    messages = emptyList(),
+                    muted = conversation.isMuted,
+                    name = name,
+                    timeAgo = "",
+                    url = url,
+                    username = username
+                )
+                chatState = chatState.copy(
+                    chat = updatedChat,
+                    participantAccountId = otherAccount?.id
+                )
+            }
+        }.launchIn(viewModelScope)
+    }
+
     fun getChatMessages(accountId: String, refreshing: Boolean = false) {
         directMessagesService.getChatMessages(accountId).onEach { result ->
             chatState = when (result) {
                 is Resource.Success -> {
+                    val currentChat = chatState.chat
+                    val chat = if (currentChat != null) {
+                        currentChat.copy(
+                            messages = result.data.messages,
+                            name = currentChat.name.ifEmpty { result.data.name },
+                            username = currentChat.username.ifEmpty { result.data.username },
+                            avatar = currentChat.avatar.ifEmpty { result.data.avatar },
+                            url = currentChat.url.ifEmpty { result.data.url }
+                        )
+                    } else {
+                        result.data
+                    }
                     ChatState(
-                        chat = result.data,
+                        chat = chat,
                     )
                 }
 
                 is Resource.Error -> {
-                    ChatState(error = result.message ?: "An unexpected error occurred")
+                    ChatState(error = result.message ?: "An unexpected error occurred", chat = chatState.chat)
                 }
 
                 is Resource.Loading -> {
@@ -111,12 +162,20 @@ class ChatViewModel(
         directMessagesService.sendMessage(newMsg).onEach { result ->
             newMessageState = when (result) {
                 is Resource.Success -> {
-                    val messages = emptyList<Message>() + result.data + chatState.chat!!.messages
-                    val chat = chatState.chat?.copy()
-                    if (chat != null) {
-                        chat.messages = messages
-                        chatState = ChatState(chat = chat)
-                    }
+                    val currentMessages = chatState.chat?.messages ?: emptyList()
+                    val messages = listOf(result.data) + currentMessages
+                    val chat = chatState.chat?.copy(messages = messages) ?: Chat(
+                        avatar = "",
+                        id = accountId,
+                        isLocal = true,
+                        messages = messages,
+                        muted = false,
+                        name = "",
+                        timeAgo = "",
+                        url = "",
+                        username = ""
+                    )
+                    chatState = chatState.copy(chat = chat)
                     NewMessageState(message = result.data)
                 }
 

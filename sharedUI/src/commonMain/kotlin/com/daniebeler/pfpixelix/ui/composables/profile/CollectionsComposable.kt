@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.daniebeler.pfpixelix.LocalSnackbarPresenter
 import com.daniebeler.pfpixelix.ui.composables.widgets.InfiniteListHandler
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
@@ -41,7 +42,9 @@ import org.jetbrains.compose.resources.vectorResource
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.add
 import pixelix.app.generated.resources.cancel
+import pixelix.app.generated.resources.collection_create_failed
 import pixelix.app.generated.resources.collection_create_not_supported_explanation
+import pixelix.app.generated.resources.collection_created
 import pixelix.app.generated.resources.collections
 import pixelix.app.generated.resources.create
 import pixelix.app.generated.resources.description
@@ -57,8 +60,9 @@ fun CollectionsComposable(
     addNewButton: Boolean = false,
     instanceDomain: String,
     openUrl: (url: String) -> Unit,
-    onCreateCollection: ((title: String, description: String, visibility: String) -> Unit)? = null
+    onCreateCollection: ((title: String, description: String, visibility: String, onResult: (Boolean, String?) -> Unit) -> Unit)? = null
 ) {
+    val snackbarPresenter = LocalSnackbarPresenter.current
     val lazyListState = rememberLazyListState()
     val showAddCollectionDialog = remember {
         mutableStateOf(false)
@@ -168,10 +172,18 @@ fun CollectionsComposable(
                         showAddCollectionDialog.value = false
                     },
                     confirmButton = {
+                        val successMessage = stringResource(Res.string.collection_created)
+                        val defaultErrorMessage = stringResource(Res.string.collection_create_failed)
                         TextButton(
                             onClick = {
                                 if (collectionTitle.isNotBlank()) {
-                                    onCreateCollection(collectionTitle, collectionDescription, "public")
+                                    onCreateCollection(collectionTitle, collectionDescription, "public") { success, error ->
+                                        if (success) {
+                                            snackbarPresenter(successMessage)
+                                        } else {
+                                            snackbarPresenter(error ?: defaultErrorMessage)
+                                        }
+                                    }
                                     showAddCollectionDialog.value = false
                                 }
                             },

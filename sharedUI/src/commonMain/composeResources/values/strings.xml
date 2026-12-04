@@ -191,6 +191,9 @@
     <string name="title">Title</string>
     <string name="description">Description</string>
     <string name="create">Create</string>
+    <string name="collection_created">Collection created successfully</string>
+    <string name="collection_create_failed">Failed to create collection</string>
+    <string name="collection_create_not_supported_server">Creating collections is not supported on this server.</string>
     <string name="new_">New</string>
     <string name="collections">Collections</string>
     <string name="follows_you">Follows you</string>

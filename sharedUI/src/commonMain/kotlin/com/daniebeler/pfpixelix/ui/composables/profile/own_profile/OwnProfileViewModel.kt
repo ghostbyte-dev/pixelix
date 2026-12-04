@@ -201,7 +201,7 @@ class OwnProfileViewModel(
     }
 
     fun getCollections(userId: String, paginated: Boolean) {
-        if (collectionsState.endReached) {
+        if (paginated && collectionsState.endReached) {
             return
         }
         if (!paginated) {
@@ -213,7 +213,7 @@ class OwnProfileViewModel(
             when (result) {
                 is Resource.Success -> {
                     collectionsState = if (!paginated) {
-                        CollectionsState(collections = result.data)
+                        CollectionsState(collections = result.data, endReached = result.data.isEmpty())
                     } else {
                         val endReached = result.data.isEmpty()
                         CollectionsState(
@@ -243,7 +243,8 @@ class OwnProfileViewModel(
         visibility: String? = null,
         sort: String? = null,
         sensitive: Boolean? = null,
-        statusIds: List<String>? = null
+        statusIds: List<String>? = null,
+        onResult: ((Boolean, String?) -> Unit)? = null
     ) {
         collectionService.createCollection(title, description, visibility, sort, sensitive, statusIds)
             .onEach { result ->
@@ -252,8 +253,11 @@ class OwnProfileViewModel(
                         accountState.account?.let {
                             getCollections(it.id, false)
                         }
+                        onResult?.invoke(true, null)
                     }
-                    is Resource.Error -> {}
+                    is Resource.Error -> {
+                        onResult?.invoke(false, result.message)
+                    }
                     is Resource.Loading -> {}
                 }
             }

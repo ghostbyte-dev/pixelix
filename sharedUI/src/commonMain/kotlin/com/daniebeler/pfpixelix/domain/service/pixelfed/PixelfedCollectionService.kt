@@ -7,6 +7,8 @@ import com.daniebeler.pfpixelix.domain.service.pixelfed.model.toDomain
 import com.daniebeler.pfpixelix.domain.service.utils.loadListResources
 import com.daniebeler.pfpixelix.domain.service.utils.loadResource
 import dev.zacsweers.metro.Inject
+import io.ktor.client.plugins.ClientRequestException
+import io.ktor.http.HttpStatusCode
 
 @Inject
 class PixelfedCollectionService(
@@ -50,15 +52,23 @@ class PixelfedCollectionService(
         sensitive: Boolean?,
         statusIds: List<String>?
     ) = loadResource {
-        api.createCollection(
-            PixelfedCreateCollectionRequest(
-                title = title,
-                description = description,
-                visibility = visibility,
-                sort = sort,
-                sensitive = sensitive,
-                statusIds = statusIds
-            )
-        ).toDomain()
+        try {
+            api.createCollection(
+                PixelfedCreateCollectionRequest(
+                    title = title,
+                    description = description,
+                    visibility = visibility,
+                    sort = sort,
+                    sensitive = sensitive,
+                    statusIds = statusIds
+                )
+            ).toDomain()
+        } catch (e: ClientRequestException) {
+            if (e.response.status == HttpStatusCode.NotFound) {
+                throw Exception("Creating collections is not supported on this server")
+            } else {
+                throw e
+            }
+        }
     }
 }

@@ -13,6 +13,7 @@ import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.domain.service.utils.loadPagePaginatedListResources
 import com.daniebeler.pfpixelix.domain.service.utils.loadResource
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissagePagePaginatedResponse
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageReadDirectMessagesRequestDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageSendMessageRequestDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.toDomain
 import com.daniebeler.pfpixelix.utils.timeAgo
@@ -31,6 +32,7 @@ class VernissageDirectMessagesService(
     private val recipientAccounts = mutableMapOf<String, Account>()
     private val realConversationIdMap = mutableMapOf<String, String>()
     private val existingConversationIds = mutableSetOf<String>()
+    private val conversationStatusIdsMap = mutableMapOf<String, MutableSet<String>>()
 
     private suspend fun getRecipientIds(conversationId: String): List<String> {
         val targetConversationId = realConversationIdMap[conversationId] ?: conversationId
@@ -82,12 +84,23 @@ class VernissageDirectMessagesService(
         val currentAccountId = session.credentials.value?.accountId
         response.data.forEach { conv ->
             existingConversationIds.add(conv.id)
+            conv.lastStatusId?.let { statusId ->
+                if (statusId.isNotBlank()) {
+                    conversationStatusIdsMap.getOrPut(conv.id) { mutableSetOf() }.add(statusId)
+                }
+            }
             val recipientIds = conv.participants
                 .map { it.id }
                 .distinct()
                 .filter { it != currentAccountId }
             if (recipientIds.isNotEmpty()) {
                 conversationParticipants[conv.id] = recipientIds
+                recipientIds.forEach { recipientId ->
+                    realConversationIdMap[recipientId] = conv.id
+                    conversationStatusIdsMap[conv.id]?.let { statusIds ->
+                        conversationStatusIdsMap.getOrPut(recipientId) { mutableSetOf() }.addAll(statusIds)
+                    }
+                }
             }
         }
         VernissagePagePaginatedResponse(
@@ -99,7 +112,8 @@ class VernissageDirectMessagesService(
     }
 
     override fun getUnreadCount(): Flow<Resource<Int>> = loadResource {
-        0
+        val response = api.getConversations(page = 1, size = 50)
+        response.data.count { it.hasUnreadMessages }
     }
 
     override fun getConversation(conversationId: String) = loadResource<Conversation> {
@@ -168,6 +182,25 @@ class VernissageDirectMessagesService(
             } else {
                 throw e
             }
+        }
+
+        val fetchedStatusIds = response.data.mapNotNull { dto ->
+            dto.status?.id?.takeIf { it.isNotBlank() } ?: dto.id.takeIf { it.isNotBlank() }
+        }
+
+        val realConvId = response.data.firstOrNull()?.conversationId?.takeIf { it.isNotBlank() }
+        if (realConvId != null) {
+            realConversationIdMap[conversationId] = realConvId
+            realConversationIdMap[targetConversationId] = realConvId
+            existingConversationIds.add(realConvId)
+            if (fetchedStatusIds.isNotEmpty()) {
+                conversationStatusIdsMap.getOrPut(realConvId) { mutableSetOf() }.addAll(fetchedStatusIds)
+            }
+        }
+
+        if (fetchedStatusIds.isNotEmpty()) {
+            conversationStatusIdsMap.getOrPut(conversationId) { mutableSetOf() }.addAll(fetchedStatusIds)
+            conversationStatusIdsMap.getOrPut(targetConversationId) { mutableSetOf() }.addAll(fetchedStatusIds)
         }
 
         val allParticipants = response.data.flatMap { listOf(it.author) + it.recipients }
@@ -242,6 +275,15 @@ class VernissageDirectMessagesService(
             conversationParticipants[newMessage.conversationId] = recipientIds
         }
 
+        val statusId = responseDto.status?.id?.takeIf { it.isNotBlank() } ?: responseDto.id.takeIf { it.isNotBlank() }
+        if (statusId != null) {
+            conversationStatusIdsMap.getOrPut(newMessage.conversationId) { mutableSetOf() }.add(statusId)
+            conversationStatusIdsMap.getOrPut(targetConversationId) { mutableSetOf() }.add(statusId)
+            if (responseDto.conversationId.isNotBlank()) {
+                conversationStatusIdsMap.getOrPut(responseDto.conversationId) { mutableSetOf() }.add(statusId)
+            }
+        }
+
         val currentAccountId = session.credentials.value?.accountId
         val timestamp = responseDto.publishedAt ?: responseDto.status?.createdAt.orEmpty()
         responseDto.toDomain(
@@ -255,6 +297,38 @@ class VernissageDirectMessagesService(
     }
 
     override fun markConversationAsRead(conversationId: String, messageId: String?) = loadResource<Unit> {
-        // Not supported on Vernissage yet
+        val targetConversationId = realConversationIdMap[conversationId] ?: conversationId
+
+        val statusIdsToMark = if (messageId != null) {
+            listOf(messageId)
+        } else {
+            val cached = conversationStatusIdsMap[targetConversationId]?.toList()
+                ?: conversationStatusIdsMap[conversationId]?.toList()
+            if (!cached.isNullOrEmpty()) {
+                cached
+            } else {
+                try {
+                    val res = api.getChat(conversationId = targetConversationId, page = 1, size = 40)
+                    val ids = res.data.mapNotNull { dto ->
+                        dto.status?.id?.takeIf { it.isNotBlank() } ?: dto.id.takeIf { it.isNotBlank() }
+                    }
+                    if (ids.isNotEmpty()) {
+                        conversationStatusIdsMap.getOrPut(targetConversationId) { mutableSetOf() }.addAll(ids)
+                        conversationStatusIdsMap.getOrPut(conversationId) { mutableSetOf() }.addAll(ids)
+                    }
+                    ids
+                } catch (_: Throwable) {
+                    emptyList()
+                }
+            }
+        }
+
+        if (statusIdsToMark.isNotEmpty()) {
+            api.markDirectMessagesAsRead(
+                conversationId = targetConversationId,
+                body = VernissageReadDirectMessagesRequestDto(statusIds = statusIdsToMark)
+            )
+        }
     }
 }
+

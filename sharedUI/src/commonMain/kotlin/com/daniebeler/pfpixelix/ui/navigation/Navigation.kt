@@ -185,13 +185,19 @@ internal fun appEntryProvider(
     openPreferencesDrawer: () -> Unit,
     exitApp: () -> Unit
 ) = entryProvider<NavKey> {
+    val noTransitionMetadata = metadata {
+        put(NavDisplay.TransitionKey) { EnterTransition.None togetherWith ExitTransition.None }
+        put(NavDisplay.PopTransitionKey) { EnterTransition.None togetherWith ExitTransition.None }
+        put(NavDisplay.PredictivePopTransitionKey) { EnterTransition.None togetherWith ExitTransition.None }
+    }
+
     entry<Destination.FirstLogin> {
         Dialog(onDismissRequest = exitApp, properties = EdgeToEdgeDialogProperties()) {
             LoginComposable(navController = navigator)
         }
     }
 
-    entry<Destination.NewPost> { args ->
+    entry<Destination.NewPost>(metadata = noTransitionMetadata) { args ->
         val imageUris: List<KmpUri> = args.uris.map { it.toKmpUri() }
         PostEditorComposable(navigator, imageUris)
     }
@@ -200,12 +206,6 @@ internal fun appEntryProvider(
         metadata = DialogSceneStrategy.dialog(EdgeToEdgeDialogProperties())
     ) {
         LoginComposable(true, navigator)
-    }
-
-    val noTransitionMetadata = metadata {
-        put(NavDisplay.TransitionKey) { EnterTransition.None togetherWith ExitTransition.None }
-        put(NavDisplay.PopTransitionKey) { EnterTransition.None togetherWith ExitTransition.None }
-        put(NavDisplay.PredictivePopTransitionKey) { EnterTransition.None togetherWith ExitTransition.None }
     }
 
     entry<Destination.HomeTabFeeds>(metadata = noTransitionMetadata) {
@@ -221,7 +221,7 @@ internal fun appEntryProvider(
         PostEditorComposable(navigator, imageUris)
     }
 
-    entry<Destination.HomeTabNotifications> { args ->
+    entry<Destination.HomeTabNotifications>(metadata = noTransitionMetadata) { args ->
         NotificationsComposable(navigator, refresh = args.refresh)
     }
 
@@ -322,7 +322,7 @@ internal fun appEntryProvider(
         AboutPixelixComposable(navigator)
     }
 
-    entry<Destination.OwnProfile> {
+    entry<Destination.OwnProfile>(metadata = noTransitionMetadata) {
         OwnProfileComposable(navigator, openPreferencesDrawer)
     }
 
@@ -343,7 +343,7 @@ internal fun appEntryProvider(
         CollectionComposable(navigator, collectionId = args.id)
     }
 
-    entry<Destination.Search> { args ->
+    entry<Destination.Search>(metadata = noTransitionMetadata) { args ->
         ExploreComposable(navigator, args.page)
     }
 

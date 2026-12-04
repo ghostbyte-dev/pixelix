@@ -204,7 +204,11 @@ fun OwnProfileComposable(
                                     navController = navController,
                                     addNewButton = PlatformFeatures.addCollection,
                                     instanceDomain = viewModel.ownDomain,
-                                ) { url -> viewModel.openUrl(url) }
+                                    openUrl = { url -> viewModel.openUrl(url) },
+                                    onCreateCollection = { title, description, visibility, onResult ->
+                                        viewModel.createCollection(title, description, visibility, onResult = onResult)
+                                    }
+                                )
                             }
                         }
                     }

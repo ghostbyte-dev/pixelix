@@ -386,4 +386,19 @@ class CollectionViewModel(
         val excludedIds = editState.editPosts.map { it.id }.toSet()
         return posts.filter { post -> post.id !in excludedIds }
     }
+
+    fun deleteCollection(onResult: (Boolean, String?) -> Unit) {
+        val collectionId = collectionState.id ?: return
+        collectionService.deleteCollection(collectionId).onEach { result ->
+            when (result) {
+                is Resource.Success -> {
+                    onResult(true, null)
+                }
+                is Resource.Error -> {
+                    onResult(false, result.message)
+                }
+                is Resource.Loading -> {}
+            }
+        }.launchIn(viewModelScope)
+    }
 }

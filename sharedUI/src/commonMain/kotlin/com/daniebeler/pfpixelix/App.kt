@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -235,9 +236,25 @@ fun App(
                         }) {
                         val scrollBehaviorBottom =
                             FloatingToolbarDefaults.exitAlwaysScrollBehavior(exitDirection = FloatingToolbarExitDirection.Bottom)
+
+                        val currentDestination = navigationState.currentDestination
+                        val showBottomBar = currentDestination == Destination.Feeds ||
+                                currentDestination is Destination.Search ||
+                                currentDestination == Destination.Notifications ||
+                                currentDestination == Destination.OwnProfile ||
+                                currentDestination in HomeTab.entries.map { it.destination }
+
                         Scaffold(
                             contentWindowInsets = WindowInsets(0),
-                            snackbarHost = { SnackbarHost(snackbarHostState) },
+                            snackbarHost = {
+                                val extraBottomPadding = if (showBottomBar) 80.dp else 16.dp
+                                SnackbarHost(
+                                    hostState = snackbarHostState,
+                                    modifier = Modifier
+                                        .navigationBarsPadding()
+                                        .padding(bottom = extraBottomPadding)
+                                )
+                            },
                             modifier = Modifier.nestedScroll(scrollBehaviorBottom)
                         ) { paddingValues ->
                             Box(Modifier.fillMaxSize().padding(paddingValues)) {
@@ -269,15 +286,6 @@ fun App(
                                     },
                                     modifier = Modifier.fillMaxSize(),
                                 )
-
-                                val currentDestination = navigationState.currentDestination
-
-                                val showBottomBar = currentDestination == Destination.Feeds ||
-                                        currentDestination is Destination.Search ||
-                                        currentDestination == Destination.Notifications ||
-                                        currentDestination == Destination.OwnProfile ||
-                                        currentDestination in HomeTab.entries.map { it.destination }
-
 
                                 if (showBottomBar) {
                                     Box(

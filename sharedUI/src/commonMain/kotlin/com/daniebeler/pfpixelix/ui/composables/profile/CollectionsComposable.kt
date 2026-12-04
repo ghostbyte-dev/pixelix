@@ -44,6 +44,7 @@ import pixelix.app.generated.resources.add
 import pixelix.app.generated.resources.cancel
 import pixelix.app.generated.resources.collection_create_failed
 import pixelix.app.generated.resources.collection_create_not_supported_explanation
+import pixelix.app.generated.resources.collection_create_not_supported_server
 import pixelix.app.generated.resources.collection_created
 import pixelix.app.generated.resources.collections
 import pixelix.app.generated.resources.create
@@ -174,6 +175,7 @@ fun CollectionsComposable(
                     confirmButton = {
                         val successMessage = stringResource(Res.string.collection_created)
                         val defaultErrorMessage = stringResource(Res.string.collection_create_failed)
+                        val notSupportedMessage = stringResource(Res.string.collection_create_not_supported_server)
                         TextButton(
                             onClick = {
                                 if (collectionTitle.isNotBlank()) {
@@ -181,7 +183,12 @@ fun CollectionsComposable(
                                         if (success) {
                                             snackbarPresenter(successMessage)
                                         } else {
-                                            snackbarPresenter(error ?: defaultErrorMessage)
+                                            val msg = if (error?.contains("404") == true || error?.contains("not supported", ignoreCase = true) == true) {
+                                                notSupportedMessage
+                                            } else {
+                                                error ?: defaultErrorMessage
+                                            }
+                                            snackbarPresenter(msg)
                                         }
                                     }
                                     showAddCollectionDialog.value = false

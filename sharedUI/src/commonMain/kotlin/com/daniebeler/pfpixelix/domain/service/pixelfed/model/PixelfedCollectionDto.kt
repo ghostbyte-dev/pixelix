@@ -36,6 +36,12 @@ data class PixelfedCollectionRejectedItemDto(
     @SerialName("error") val error: String? = null
 )
 
+@Serializable
+data class PixelfedDeleteCollectionResponseDto(
+    @SerialName("id") val id: String,
+    @SerialName("deleted") val deleted: Boolean
+)
+
 fun PixelfedCollectionDto.toDomain(): Collection {
     return Collection(
         id = this.id,

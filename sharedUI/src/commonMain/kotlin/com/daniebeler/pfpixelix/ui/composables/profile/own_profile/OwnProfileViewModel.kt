@@ -73,6 +73,15 @@ class OwnProfileViewModel(
                 view = ViewEnum.getView(res)
             }
         }
+
+        viewModelScope.launch {
+            collectionService.collectionRefreshSignal.collect {
+                accountState.account?.let {
+                    getCollections(it.id, false)
+                }
+            }
+        }
+
         ownDomain = authService.getCurrentSession()?.serverUrl.orEmpty()
     }
 

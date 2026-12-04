@@ -8,6 +8,7 @@ import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedAccountDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedChatDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedCollectionDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedConversationDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDeleteCollectionResponseDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDeleteMessageResponseDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDirectConversationsResponseDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDirectMessageItemDto
@@ -294,6 +295,11 @@ interface PixelfedApi {
     suspend fun createCollection(
         @Body createCollection: PixelfedCreateCollectionRequest
     ): PixelfedCollectionDto
+
+    @DELETE("api/v1.2/collections/{id}")
+    suspend fun deleteCollection(
+        @Path("id") collectionId: String
+    ): PixelfedDeleteCollectionResponseDto
 
     // Tags
     @POST("api/v1/tags/{id}/follow")

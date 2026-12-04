@@ -8,9 +8,12 @@ import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 
 interface CollectionService {
+
+    val collectionRefreshSignal: MutableSharedFlow<Unit>
 
     fun getCollections(userId: String, page: Int): Flow<Resource<List<Collection>>>
 
@@ -28,6 +31,17 @@ interface CollectionService {
         description: String,
         visibility: String
     ): Flow<Resource<Collection>>
+
+    fun createCollection(
+        title: String,
+        description: String? = null,
+        visibility: String? = null,
+        sort: String? = null,
+        sensitive: Boolean? = null,
+        statusIds: List<String>? = null
+    ): Flow<Resource<Collection>>
+
+    fun deleteCollection(collectionId: String): Flow<Resource<Boolean>>
 }
 
 @Inject
@@ -43,6 +57,9 @@ class CollectionServiceDelegate(
             // BackendType.VERNISSAGE -> vernissage
             else -> pixelfed
         }
+
+    override val collectionRefreshSignal: MutableSharedFlow<Unit>
+        get() = current.collectionRefreshSignal
 
     override fun getCollections(
         userId: String,
@@ -72,4 +89,17 @@ class CollectionServiceDelegate(
         description: String,
         visibility: String
     ): Flow<Resource<Collection>> = current.updateCollection(collectionId, title, description, visibility)
+
+    override fun createCollection(
+        title: String,
+        description: String?,
+        visibility: String?,
+        sort: String?,
+        sensitive: Boolean?,
+        statusIds: List<String>?
+    ): Flow<Resource<Collection>> = current.createCollection(
+        title, description, visibility, sort, sensitive, statusIds
+    )
+
+    override fun deleteCollection(collectionId: String): Flow<Resource<Boolean>> = current.deleteCollection(collectionId)
 }

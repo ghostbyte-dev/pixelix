@@ -5,7 +5,6 @@ package com.daniebeler.pfpixelix.domain.service.file
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.okio.OkioSerializer
-import androidx.datastore.core.okio.OkioStorage
 import androidx.datastore.core.okio.WebLocalStorage
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -14,20 +13,15 @@ import coil3.disk.DiskCache
 import com.daniebeler.pfpixelix.di.AppComponent
 import dev.zacsweers.metro.Inject
 import io.github.vinceglb.filekit.BrowserFile
-import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.ImageFormat
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.WebFile
 import io.github.vinceglb.filekit.mimeType
-import io.github.vinceglb.filekit.path
 import io.github.vinceglb.filekit.readBytes
 import io.github.vinceglb.filekit.utils.toJsArray
 import io.ktor.client.HttpClient
-import kotlin.js.Promise
 import kotlinx.coroutines.await
-import okio.FileSystem
-import okio.Path
-import okio.Path.Companion.toPath
+import kotlin.js.Promise
 
 @Inject
 actual class FileService actual constructor(

@@ -9,9 +9,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.domain.service.general.BackendType
 import com.daniebeler.pfpixelix.ui.composables.widgets.ButtonRowElement
+import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.imageResource
@@ -19,6 +19,7 @@ import org.jetbrains.compose.resources.stringResource
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.about_pixelix
 import pixelix.app.generated.resources.about_x
+import pixelix.app.generated.resources.blocked
 import pixelix.app.generated.resources.blocked_accounts
 import pixelix.app.generated.resources.bookmark
 import pixelix.app.generated.resources.bookmarked_posts
@@ -26,9 +27,8 @@ import pixelix.app.generated.resources.followed_hashtags
 import pixelix.app.generated.resources.hash
 import pixelix.app.generated.resources.heart
 import pixelix.app.generated.resources.liked_posts
-import pixelix.app.generated.resources.muted_accounts
-import pixelix.app.generated.resources.blocked
 import pixelix.app.generated.resources.muted
+import pixelix.app.generated.resources.muted_accounts
 import pixelix.app.generated.resources.pixelfed_logo
 import pixelix.app.generated.resources.settings
 import pixelix.app.generated.resources.vernissage_logo

@@ -20,8 +20,6 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -387,5 +385,20 @@ class CollectionViewModel(
     fun filterPostsExceptCollection(posts: List<Post>): List<Post> {
         val excludedIds = editState.editPosts.map { it.id }.toSet()
         return posts.filter { post -> post.id !in excludedIds }
+    }
+
+    fun deleteCollection(onResult: (Boolean, String?) -> Unit) {
+        val collectionId = collectionState.id ?: return
+        collectionService.deleteCollection(collectionId).onEach { result ->
+            when (result) {
+                is Resource.Success -> {
+                    onResult(true, null)
+                }
+                is Resource.Error -> {
+                    onResult(false, result.message)
+                }
+                is Resource.Loading -> {}
+            }
+        }.launchIn(viewModelScope)
     }
 }

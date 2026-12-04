@@ -1,11 +1,18 @@
 package com.daniebeler.pfpixelix
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -75,7 +82,6 @@ import com.daniebeler.pfpixelix.utils.end
 import com.daniebeler.pfpixelix.utils.initializePushNotifications
 import com.daniebeler.pfpixelix.utils.registerPushAfterLogin
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -95,6 +101,7 @@ import pixelix.app.generated.resources.notifications_strong
 import pixelix.app.generated.resources.profile
 import pixelix.app.generated.resources.search
 import pixelix.app.generated.resources.search_strong
+import kotlin.time.Duration.Companion.milliseconds
 
 val LocalSnackbarPresenter = compositionLocalOf<(String) -> Unit> {
     error("No LocalSnackbarPresenter provided")
@@ -266,12 +273,31 @@ fun App(
                         }) {
                         val scrollBehaviorBottom =
                             FloatingToolbarDefaults.exitAlwaysScrollBehavior(exitDirection = FloatingToolbarExitDirection.Bottom)
+
+                        val currentDestination = navigationState.currentDestination
+                        val showBottomBar = currentDestination == Destination.Feeds ||
+                                currentDestination is Destination.Search ||
+                                currentDestination == Destination.Notifications ||
+                                currentDestination == Destination.OwnProfile ||
+                                currentDestination in HomeTab.entries.map { it.destination }
+
                         Scaffold(
                             contentWindowInsets = WindowInsets(0),
-                            snackbarHost = { SnackbarHost(snackbarHostState) },
+                            snackbarHost = {
+                                val extraBottomPadding = if (showBottomBar) 80.dp else 16.dp
+                                SnackbarHost(
+                                    hostState = snackbarHostState,
+                                    modifier = Modifier
+                                        .navigationBarsPadding()
+                                        .padding(bottom = extraBottomPadding)
+                                )
+                            },
                             modifier = Modifier.nestedScroll(scrollBehaviorBottom)
                         ) { paddingValues ->
                             Box(Modifier.fillMaxSize().padding(paddingValues)) {
+                                val popEnter = slideInHorizontally(tween(300)) { -it / 3 } + fadeIn(tween(300))
+                                val popExit = slideOutHorizontally(tween(300)) { it / 3 } + fadeOut(tween(300))
+
                                 NavDisplay(
                                     entries = navigationState.decoratedEntries(
                                         appEntryProvider(
@@ -285,17 +311,18 @@ fun App(
                                         remember { DialogSceneStrategy() },
                                         remember { SinglePaneSceneStrategy() },
                                     ),
+                                    transitionSpec = {
+                                        slideInHorizontally(tween(300)) { it / 3 } + fadeIn(tween(300)) togetherWith
+                                            slideOutHorizontally(tween(300)) { -it / 3 } + fadeOut(tween(300))
+                                    },
+                                    popTransitionSpec = {
+                                        popEnter togetherWith popExit
+                                    },
+                                    predictivePopTransitionSpec = {
+                                        popEnter togetherWith popExit
+                                    },
                                     modifier = Modifier.fillMaxSize(),
                                 )
-
-                                val currentDestination = navigationState.currentDestination
-
-                                val showBottomBar = currentDestination == Destination.Feeds ||
-                                        currentDestination is Destination.Search ||
-                                        currentDestination == Destination.Notifications ||
-                                        currentDestination == Destination.OwnProfile ||
-                                        currentDestination in HomeTab.entries.map { it.destination }
-
 
                                 if (showBottomBar) {
                                     Box(

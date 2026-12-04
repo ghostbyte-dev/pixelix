@@ -1,8 +1,8 @@
 package com.daniebeler.pfpixelix.domain.model.request
 
-import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageMediaAttachmentMetadataRequest
 import com.daniebeler.pfpixelix.domain.model.License
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedMediaAttachmentMetadataRequest
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageMediaAttachmentMetadataRequest
 import kotlin.time.Instant
 
 data class MediaAttachmentMetadataRequest(

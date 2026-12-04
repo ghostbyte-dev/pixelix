@@ -12,7 +12,6 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import pixelix.app.generated.resources.Res
-import pixelix.app.generated.resources.no_films
 import pixelix.app.generated.resources.no_lenses
 import pixelix.app.generated.resources.posts
 

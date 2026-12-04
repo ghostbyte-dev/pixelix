@@ -11,14 +11,12 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.action.ActionParameters
-import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.CircularProgressIndicator
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.currentState
@@ -36,7 +34,6 @@ import androidx.glance.text.TextStyle
 import com.daniebeler.pfpixelix.AppActivity
 import com.daniebeler.pfpixelix.R
 import com.daniebeler.pfpixelix.widget.WidgetColors
-import com.daniebeler.pfpixelix.widget.latest_image.utils.GetImageProvider
 import com.daniebeler.pfpixelix.widget.notifications.models.LatestImageStore
 import com.daniebeler.pfpixelix.widget.notifications.work_manager.LatestImageWorkManager
 

@@ -1,14 +1,13 @@
 package com.daniebeler.pfpixelix.domain.repository.vernissage
 
-import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageConversationDto
-import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageDirectMessageDto
-import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageMediaAttachmentMetadataRequest
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedNodeInfoDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageAccountDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageBlockedAccountDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageCameraDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageCategory
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageConversationDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageCountryDto
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageDirectMessageDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageFilmDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageInstanceDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageLensDto
@@ -28,6 +27,8 @@ import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageUnread
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageUploadedAttachment
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageVisibilityDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.SubscribePushNotificationRequest
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageMediaAttachmentMetadataRequest
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageReadDirectMessagesRequestDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageReblogRequest
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageSendMessageRequestDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageUpdateUserRequest
@@ -453,4 +454,11 @@ interface VernissageApi {
         @Path("conversationId") conversationId: String,
         @Body body: VernissageSendMessageRequestDto
     ): VernissageDirectMessageDto
+
+    @Headers("Content-Type: application/json")
+    @POST("api/v1/direct-messages/{conversationId}/read")
+    suspend fun markDirectMessagesAsRead(
+        @Path("conversationId") conversationId: String,
+        @Body body: VernissageReadDirectMessagesRequestDto
+    )
 }

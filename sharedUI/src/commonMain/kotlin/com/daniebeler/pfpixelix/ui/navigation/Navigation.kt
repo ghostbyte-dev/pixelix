@@ -1,10 +1,15 @@
 package com.daniebeler.pfpixelix.ui.navigation
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.window.Dialog
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.metadata
 import androidx.navigation3.scene.DialogSceneStrategy
+import androidx.navigation3.ui.NavDisplay
 import com.daniebeler.pfpixelix.EdgeToEdgeDialogProperties
 import com.daniebeler.pfpixelix.ui.composables.HomeComposable
 import com.daniebeler.pfpixelix.ui.composables.collection.CollectionComposable
@@ -197,15 +202,21 @@ internal fun appEntryProvider(
         LoginComposable(true, navigator)
     }
 
-    entry<Destination.HomeTabFeeds> {
+    val noTransitionMetadata = metadata {
+        put(NavDisplay.TransitionKey) { EnterTransition.None togetherWith ExitTransition.None }
+        put(NavDisplay.PopTransitionKey) { EnterTransition.None togetherWith ExitTransition.None }
+        put(NavDisplay.PredictivePopTransitionKey) { EnterTransition.None togetherWith ExitTransition.None }
+    }
+
+    entry<Destination.HomeTabFeeds>(metadata = noTransitionMetadata) {
         HomeComposable(navigator, openPreferencesDrawer)
     }
 
-    entry<Destination.HomeTabSearch> {
+    entry<Destination.HomeTabSearch>(metadata = noTransitionMetadata) {
         ExploreComposable(navigator, 0)
     }
 
-    entry<Destination.HomeTabNewPost> { args ->
+    entry<Destination.HomeTabNewPost>(metadata = noTransitionMetadata) { args ->
         val imageUris: List<KmpUri> = args.uris.map { it.toKmpUri() }
         PostEditorComposable(navigator, imageUris)
     }
@@ -214,15 +225,15 @@ internal fun appEntryProvider(
         NotificationsComposable(navigator, refresh = args.refresh)
     }
 
-    entry<Destination.HomeTabOwnProfile> {
+    entry<Destination.HomeTabOwnProfile>(metadata = noTransitionMetadata) {
         OwnProfileComposable(navigator, openPreferencesDrawer)
     }
 
-    entry<Destination.Feeds> {
+    entry<Destination.Feeds>(metadata = noTransitionMetadata) {
         HomeComposable(navigator, openPreferencesDrawer)
     }
 
-    entry<Destination.Notifications> {
+    entry<Destination.Notifications>(metadata = noTransitionMetadata) {
         NotificationsComposable(navigator)
     }
 

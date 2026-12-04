@@ -11,5 +11,6 @@ data class Chat(
     val url: String,
     val username: String,
     val hasMore: Boolean = false,
-    val participantId: String? = null
+    val participantId: String? = null,
+    val accounts: List<Account> = emptyList()
 )

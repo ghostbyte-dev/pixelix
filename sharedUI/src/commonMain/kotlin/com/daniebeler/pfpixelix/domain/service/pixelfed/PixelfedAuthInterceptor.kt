@@ -5,9 +5,7 @@ import co.touchlab.kermit.Logger
 import com.daniebeler.pfpixelix.domain.model.Credentials
 import com.daniebeler.pfpixelix.domain.model.SessionStorage
 import com.daniebeler.pfpixelix.domain.repository.pixelfed.PixelfedAuthApi
-import com.daniebeler.pfpixelix.domain.repository.vernissage.VernissageAuthApi
 import com.daniebeler.pfpixelix.domain.service.general.AuthInterceptor
-import com.daniebeler.pfpixelix.domain.service.general.BackendType
 import com.daniebeler.pfpixelix.domain.service.general.Session
 import com.daniebeler.pfpixelix.ui.events.GlobalNavigationEvent
 import com.daniebeler.pfpixelix.ui.events.GlobalNavigator

@@ -141,6 +141,27 @@ fun CustomNotification(
         }
     }
 
+    val onNotificationClick = {
+        if (notification.type == NotificationType.DIRECT_MESSAGE) {
+            navController.navigate(
+                Destination.Chat(
+                    conversationId = notification.conversationId,
+                    accountId = notification.account.id
+                )
+            )
+        } else if (notification.post != null && notification.post.mediaAttachments.isEmpty()) {
+            navController.navigate(Destination.Mention(notification.post.id))
+        } else if (notification.post != null && notification.post.mediaAttachments.isNotEmpty()) {
+            navController.navigate(Destination.Post(notification.post.id))
+        } else {
+            navController.navigate(
+                Destination.Profile(
+                    notification.account.id, notification.account.username
+                )
+            )
+        }
+    }
+
     SegmentedListItem(
         shapes = ListItemDefaults.segmentedShapes(index, count),
         content = {
@@ -158,19 +179,7 @@ fun CustomNotification(
                                 )
                             )
                         }
-                    } ?: run {
-                        if (notification.post != null && notification.post.mediaAttachments.isEmpty()) {
-                            navController.navigate(Destination.Mention(notification.post.id))
-                        } else if (notification.post != null && notification.post.mediaAttachments.isNotEmpty()) {
-                            navController.navigate(Destination.Post(notification.post.id))
-                        } else if (notification.post == null) {
-                            navController.navigate(
-                                Destination.Profile(
-                                    notification.account.id, notification.account.username
-                                )
-                            )
-                        }
-                    }
+                    } ?: onNotificationClick()
                 })
         },
         supportingContent = {
@@ -276,17 +285,7 @@ fun CustomNotification(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
         onClick = {
-            if (notification.post != null && notification.post.mediaAttachments.isEmpty()) {
-                navController.navigate(Destination.Mention(notification.post.id))
-            } else if (notification.post != null && notification.post.mediaAttachments.isNotEmpty()) {
-                navController.navigate(Destination.Post(notification.post.id))
-            } else if (notification.post == null) {
-                navController.navigate(
-                    Destination.Profile(
-                        notification.account.id, notification.account.username
-                    )
-                )
-            }
+            onNotificationClick()
         })
 
 

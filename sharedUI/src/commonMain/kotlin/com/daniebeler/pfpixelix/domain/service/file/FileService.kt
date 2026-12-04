@@ -10,7 +10,7 @@ import com.daniebeler.pfpixelix.utils.toPlatformFile
 import dev.zacsweers.metro.Inject
 import io.github.vinceglb.filekit.ImageFormat
 import io.github.vinceglb.filekit.PlatformFile
-import io.ktor.client.*
+import io.ktor.client.HttpClient
 
 
 /**

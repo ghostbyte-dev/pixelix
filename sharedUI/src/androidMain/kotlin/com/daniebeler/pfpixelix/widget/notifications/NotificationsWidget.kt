@@ -14,10 +14,11 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
+import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.CircularProgressIndicator
 import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.ImageProvider
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
@@ -41,17 +42,13 @@ import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import com.daniebeler.pfpixelix.AppActivity
 import com.daniebeler.pfpixelix.R
+import com.daniebeler.pfpixelix.domain.model.NotificationType
 import com.daniebeler.pfpixelix.widget.WidgetColors
-import com.daniebeler.pfpixelix.widget.latest_image.utils.GetImageProvider
 import com.daniebeler.pfpixelix.widget.notifications.models.NotificationStoreItem
 import com.daniebeler.pfpixelix.widget.notifications.models.NotificationsStore
 import com.daniebeler.pfpixelix.widget.notifications.work_manager.NotificationsWorkManager
-import androidx.core.net.toUri
-import androidx.glance.action.actionParametersOf
-import androidx.glance.action.actionStartActivity
-import com.daniebeler.pfpixelix.AppActivity
-import com.daniebeler.pfpixelix.domain.model.NotificationType
 
 //private val destinationKey = ActionParameters.Key<String>(
 //    MainActivity.KEY_DESTINATION

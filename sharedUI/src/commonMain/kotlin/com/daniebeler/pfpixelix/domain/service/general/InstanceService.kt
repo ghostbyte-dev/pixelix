@@ -1,12 +1,8 @@
 package com.daniebeler.pfpixelix.domain.service.general
 
 import com.daniebeler.pfpixelix.di.AppScope
-import com.daniebeler.pfpixelix.domain.model.FediseaInstance
-import com.daniebeler.pfpixelix.domain.model.FediseaServersResponse
-import com.daniebeler.pfpixelix.domain.model.FediseaSoftware
 import com.daniebeler.pfpixelix.domain.model.Instance
 import com.daniebeler.pfpixelix.domain.model.NodeInfo
-import com.daniebeler.pfpixelix.domain.service.pixelfed.PixelfedExploreService
 import com.daniebeler.pfpixelix.domain.service.pixelfed.PixelfedInstanceService
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.domain.service.vernissage.VernissageInstanceService

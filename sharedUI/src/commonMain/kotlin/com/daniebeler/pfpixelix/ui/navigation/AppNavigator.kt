@@ -1,7 +1,5 @@
 package com.daniebeler.pfpixelix.ui.navigation
 
-import co.touchlab.kermit.Logger
-import com.daniebeler.pfpixelix.domain.service.general.Session
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 

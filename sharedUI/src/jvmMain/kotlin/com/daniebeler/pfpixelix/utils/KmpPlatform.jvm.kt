@@ -6,15 +6,12 @@ import com.daniebeler.pfpixelix.domain.model.request.GPSData
 import com.daniebeler.pfpixelix.domain.model.request.MediaAttachmentMetadataRequest
 import com.drew.imaging.ImageMetadataReader
 import com.drew.metadata.exif.ExifIFD0Directory
-import com.drew.metadata.exif.ExifSubIFDDescriptor
 import com.drew.metadata.exif.ExifSubIFDDirectory
 import com.drew.metadata.exif.GpsDirectory
 import io.github.vinceglb.filekit.PlatformFile
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.net.URI
-import java.util.Date
-import kotlin.jvm.java
 
 
 private data class DesktopUri(override val uri: URI) : KmpUri() {

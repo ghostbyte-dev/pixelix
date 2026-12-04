@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.daniebeler.pfpixelix.LocalSnackbarPresenter
 import com.daniebeler.pfpixelix.ui.composables.MaxWidthTopBar
 import com.daniebeler.pfpixelix.ui.composables.profile.ViewEnum
 import com.daniebeler.pfpixelix.ui.composables.states.EmptyState
@@ -53,7 +56,12 @@ import pixelix.app.generated.resources.add_circle
 import pixelix.app.generated.resources.arrow_left
 import pixelix.app.generated.resources.by
 import pixelix.app.generated.resources.cancel
+import pixelix.app.generated.resources.collection_delete_failed
+import pixelix.app.generated.resources.collection_deleted
 import pixelix.app.generated.resources.confirm
+import pixelix.app.generated.resources.delete
+import pixelix.app.generated.resources.delete_collection
+import pixelix.app.generated.resources.delete_collection_confirmation
 import pixelix.app.generated.resources.edit
 import pixelix.app.generated.resources.heart
 import pixelix.app.generated.resources.more_menu
@@ -61,6 +69,7 @@ import pixelix.app.generated.resources.open
 import pixelix.app.generated.resources.open_in_browser
 import pixelix.app.generated.resources.share
 import pixelix.app.generated.resources.share_this_collection
+import pixelix.app.generated.resources.trash
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,10 +79,12 @@ fun CollectionComposable(
     viewModel: CollectionViewModel = metroViewModel(key = "collection-viewmodel-key")
 ) {
 
+    val snackbarPresenter = LocalSnackbarPresenter.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val showAddPostBottomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     var showBottomSheet by remember { mutableStateOf(false) }
     var showAddPostBottomSheet by remember { mutableStateOf(false) }
+    var showDeleteConfirmationDialog by remember { mutableStateOf(false) }
 
     val filteredPosts by remember(viewModel.editState.allPosts, viewModel.editState.editPosts) {
         derivedStateOf {
@@ -160,10 +171,56 @@ fun CollectionComposable(
                         icon = Res.drawable.share,
                         text = stringResource(Res.string.share_this_collection),
                         onClick = { viewModel.shareCollectionUrl() })
+
+                    if (viewModel.collectionState.collection?.username == viewModel.myUsername) {
+                        ButtonRowElement(
+                            icon = Res.drawable.trash,
+                            text = stringResource(Res.string.delete_collection),
+                            color = MaterialTheme.colorScheme.error,
+                            onClick = {
+                                showBottomSheet = false
+                                showDeleteConfirmationDialog = true
+                            }
+                        )
+                    }
                 }
 
             }
 
+        }
+        if (showDeleteConfirmationDialog) {
+            val successMessage = stringResource(Res.string.collection_deleted)
+            val defaultErrorMessage = stringResource(Res.string.collection_delete_failed)
+            AlertDialog(
+                title = { Text(text = stringResource(Res.string.delete_collection)) },
+                text = { Text(text = stringResource(Res.string.delete_collection_confirmation)) },
+                onDismissRequest = { showDeleteConfirmationDialog = false },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showDeleteConfirmationDialog = false
+                            viewModel.deleteCollection { success, error ->
+                                if (success) {
+                                    snackbarPresenter(successMessage)
+                                    navController.popBackStack()
+                                } else {
+                                    snackbarPresenter(error ?: defaultErrorMessage)
+                                }
+                            }
+                        },
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        )
+                    ) {
+                        Text(stringResource(Res.string.delete))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDeleteConfirmationDialog = false }) {
+                        Text(stringResource(Res.string.cancel))
+                    }
+                }
+            )
         }
         if (showAddPostBottomSheet) {
             ModalBottomSheet(

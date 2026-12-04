@@ -8,30 +8,31 @@ import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedAccountDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedChatDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedCollectionDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedConversationDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDeleteCollectionResponseDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDeleteMessageResponseDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDirectConversationsResponseDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDirectMessageItemDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedDirectMessagesResponseDto
-import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedSendMessageRequestDto
-import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedStartConversationRequestDto
-import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedReadConversationRequest
-import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedReadConversationResponseDto
-import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedUnreadCountDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedInstanceDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedMediaAttachmentDto
-import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedMessageDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedNodeInfoDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedNotificationDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedPlaceDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedPostContextDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedPostDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedPostsForPlaceDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedReadConversationRequest
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedReadConversationResponseDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedRelatedHashtagDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedRelationshipDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedReportResponseDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedSearchDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedSendMessageRequestDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedSettingsDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedStartConversationRequestDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedTagDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedUnreadCountDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.request.PixelfedCreateCollectionRequest
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.request.PixelfedNewPostRequest
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.request.PixelfedNewReportRequest
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.request.PixelfedUpdateUserRequest
@@ -288,6 +289,17 @@ interface PixelfedApi {
         @Field("description") description: String,
         @Field("visibility") visibility: String
     ): PixelfedCollectionDto
+
+    @Headers("Content-Type: application/json")
+    @POST("api/v1.2/collections")
+    suspend fun createCollection(
+        @Body createCollection: PixelfedCreateCollectionRequest
+    ): PixelfedCollectionDto
+
+    @DELETE("api/v1.2/collections/{id}")
+    suspend fun deleteCollection(
+        @Path("id") collectionId: String
+    ): PixelfedDeleteCollectionResponseDto
 
     // Tags
     @POST("api/v1/tags/{id}/follow")

@@ -1,21 +1,18 @@
 package com.daniebeler.pfpixelix.domain.service.vernissage.model
 
-import com.daniebeler.pfpixelix.domain.model.Identifiable
 import com.daniebeler.pfpixelix.domain.model.Notification
 import com.daniebeler.pfpixelix.domain.model.NotificationType
 import com.daniebeler.pfpixelix.domain.service.general.DtoMappable
-import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedAccountDto
-import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedPostDto
-import com.daniebeler.pfpixelix.domain.service.pixelfed.model.toDomain
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
 data class VernissageNotificationDto(
     @SerialName("byUser") val byUser: VernissageAccountDto,
+    @SerialName("conversationId") val conversationId: String? = null,
     @SerialName("id") val id: String,
     @SerialName("notificationType") val type: VernissageNotificationType,
-    @SerialName("status") val post: VernissagePostDto?,
+    @SerialName("status") val post: VernissagePostDto? = null,
     @SerialName("createdAt") val createdAt: String
 ): DtoMappable<Notification> {
     override fun toDomain(): Notification {
@@ -24,7 +21,8 @@ data class VernissageNotificationDto(
             id = this.id,
             type = this.type.toDomain(),
             post = this.post?.toDomain(),
-            createdAt = this.createdAt
+            createdAt = this.createdAt,
+            conversationId = this.conversationId
         )
     }
 }

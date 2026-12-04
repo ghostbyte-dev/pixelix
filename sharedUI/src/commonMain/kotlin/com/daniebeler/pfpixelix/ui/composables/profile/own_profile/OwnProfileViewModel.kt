@@ -73,6 +73,15 @@ class OwnProfileViewModel(
                 view = ViewEnum.getView(res)
             }
         }
+
+        viewModelScope.launch {
+            collectionService.collectionRefreshSignal.collect {
+                accountState.account?.let {
+                    getCollections(it.id, false)
+                }
+            }
+        }
+
         ownDomain = authService.getCurrentSession()?.serverUrl.orEmpty()
     }
 
@@ -201,7 +210,7 @@ class OwnProfileViewModel(
     }
 
     fun getCollections(userId: String, paginated: Boolean) {
-        if (collectionsState.endReached) {
+        if (paginated && collectionsState.endReached) {
             return
         }
         if (!paginated) {
@@ -213,7 +222,7 @@ class OwnProfileViewModel(
             when (result) {
                 is Resource.Success -> {
                     collectionsState = if (!paginated) {
-                        CollectionsState(collections = result.data)
+                        CollectionsState(collections = result.data, endReached = result.data.isEmpty())
                     } else {
                         val endReached = result.data.isEmpty()
                         CollectionsState(
@@ -235,6 +244,33 @@ class OwnProfileViewModel(
                 }
             }
         }.launchIn(viewModelScope)
+    }
+
+    fun createCollection(
+        title: String,
+        description: String? = null,
+        visibility: String? = null,
+        sort: String? = null,
+        sensitive: Boolean? = null,
+        statusIds: List<String>? = null,
+        onResult: ((Boolean, String?) -> Unit)? = null
+    ) {
+        collectionService.createCollection(title, description, visibility, sort, sensitive, statusIds)
+            .onEach { result ->
+                when (result) {
+                    is Resource.Success -> {
+                        accountState.account?.let {
+                            getCollections(it.id, false)
+                        }
+                        onResult?.invoke(true, null)
+                    }
+                    is Resource.Error -> {
+                        onResult?.invoke(false, result.message)
+                    }
+                    is Resource.Loading -> {}
+                }
+            }
+            .launchIn(viewModelScope)
     }
 
     fun openUrl(url: String) {

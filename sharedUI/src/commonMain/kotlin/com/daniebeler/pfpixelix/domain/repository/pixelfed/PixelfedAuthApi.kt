@@ -1,7 +1,6 @@
 package com.daniebeler.pfpixelix.domain.repository.pixelfed
 
 import co.touchlab.kermit.Logger
-import com.daniebeler.pfpixelix.domain.model.Account
 import com.daniebeler.pfpixelix.domain.model.AuthData
 import com.daniebeler.pfpixelix.domain.model.AuthToken
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedAccountDto

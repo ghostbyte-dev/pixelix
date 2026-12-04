@@ -82,8 +82,8 @@ import io.ktor.client.plugins.plugin
 import io.ktor.http.Url
 import io.ktor.http.set
 import io.ktor.serialization.kotlinx.json.json
-import kotlin.reflect.KClass
 import kotlinx.serialization.json.Json
+import kotlin.reflect.KClass
 
 abstract class AppScope private constructor()
 

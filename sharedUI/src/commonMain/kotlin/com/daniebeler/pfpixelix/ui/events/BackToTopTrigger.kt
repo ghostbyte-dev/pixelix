@@ -4,10 +4,8 @@ import co.touchlab.kermit.Logger
 import com.daniebeler.pfpixelix.di.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.launch
 
 @SingleIn(AppScope::class)
 @Inject

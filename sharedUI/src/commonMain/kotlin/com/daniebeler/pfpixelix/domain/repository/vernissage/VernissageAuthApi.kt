@@ -1,9 +1,7 @@
 package com.daniebeler.pfpixelix.domain.repository.vernissage
 
 import co.touchlab.kermit.Logger
-import com.daniebeler.pfpixelix.domain.model.Account
 import com.daniebeler.pfpixelix.domain.model.AuthDataVernissage
-import com.daniebeler.pfpixelix.domain.model.AuthToken
 import com.daniebeler.pfpixelix.domain.model.AuthTokenVernissage
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageAccountDto
 import de.jensklingenberg.ktorfit.Ktorfit

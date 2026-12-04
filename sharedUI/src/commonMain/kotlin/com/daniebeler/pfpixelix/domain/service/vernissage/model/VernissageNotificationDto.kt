@@ -1,12 +1,8 @@
 package com.daniebeler.pfpixelix.domain.service.vernissage.model
 
-import com.daniebeler.pfpixelix.domain.model.Identifiable
 import com.daniebeler.pfpixelix.domain.model.Notification
 import com.daniebeler.pfpixelix.domain.model.NotificationType
 import com.daniebeler.pfpixelix.domain.service.general.DtoMappable
-import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedAccountDto
-import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedPostDto
-import com.daniebeler.pfpixelix.domain.service.pixelfed.model.toDomain
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 

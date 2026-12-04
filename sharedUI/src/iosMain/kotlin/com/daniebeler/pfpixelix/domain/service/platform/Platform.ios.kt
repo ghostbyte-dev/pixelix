@@ -1,6 +1,5 @@
 package com.daniebeler.pfpixelix.domain.service.platform
 
-import androidx.compose.ui.platform.LocalUriHandler
 import co.touchlab.kermit.Logger
 import com.daniebeler.pfpixelix.domain.service.general.BackendType
 import com.daniebeler.pfpixelix.domain.service.preferences.UserPreferences

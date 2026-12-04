@@ -1,6 +1,5 @@
 package com.daniebeler.pfpixelix.domain.service.pixelfed.model
 
-import com.daniebeler.pfpixelix.domain.model.Identifiable
 import com.daniebeler.pfpixelix.domain.model.Notification
 import com.daniebeler.pfpixelix.domain.model.NotificationType
 import com.daniebeler.pfpixelix.domain.service.general.DtoMappable

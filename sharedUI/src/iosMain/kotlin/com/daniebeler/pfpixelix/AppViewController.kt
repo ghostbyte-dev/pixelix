@@ -9,8 +9,8 @@ import com.daniebeler.pfpixelix.domain.service.icon.IosAppIconManager
 import com.daniebeler.pfpixelix.utils.KmpContext
 import com.daniebeler.pfpixelix.utils.configureLogger
 import dev.zacsweers.metro.createGraphFactory
-import kotlin.experimental.ExperimentalNativeApi
 import platform.UIKit.UIViewController
+import kotlin.experimental.ExperimentalNativeApi
 
 class IosUrlCallback {
     var onRedirect: (String) -> Unit = {}

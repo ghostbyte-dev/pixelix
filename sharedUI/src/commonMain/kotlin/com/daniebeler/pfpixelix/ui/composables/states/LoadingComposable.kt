@@ -11,9 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.daniebeler.pfpixelix.ui.composables.widgets.CustomLoader
 
 @Composable
 fun LoadingComposable(isLoading: Boolean) {

@@ -2,6 +2,7 @@ package com.daniebeler.pfpixelix.domain.service.pixelfed
 
 import com.daniebeler.pfpixelix.domain.repository.pixelfed.PixelfedApi
 import com.daniebeler.pfpixelix.domain.service.general.CollectionService
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.request.PixelfedCreateCollectionRequest
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.toDomain
 import com.daniebeler.pfpixelix.domain.service.utils.loadListResources
 import com.daniebeler.pfpixelix.domain.service.utils.loadResource
@@ -39,5 +40,25 @@ class PixelfedCollectionService(
         visibility: String
     ) = loadResource {
         api.updateCollection(collectionId, title, description, visibility).toDomain()
+    }
+
+    override fun createCollection(
+        title: String,
+        description: String?,
+        visibility: String?,
+        sort: String?,
+        sensitive: Boolean?,
+        statusIds: List<String>?
+    ) = loadResource {
+        api.createCollection(
+            PixelfedCreateCollectionRequest(
+                title = title,
+                description = description,
+                visibility = visibility,
+                sort = sort,
+                sensitive = sensitive,
+                statusIds = statusIds
+            )
+        ).toDomain()
     }
 }

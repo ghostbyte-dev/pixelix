@@ -188,6 +188,9 @@
     <string name="by">By %1$s</string>
     <string name="new_collection">New Collection</string>
     <string name="collection_create_not_supported_explanation">Creating collections is not yet supported in the pixelfed api, but a new collection can be created in the pixelfed web app:</string>
+    <string name="title">Title</string>
+    <string name="description">Description</string>
+    <string name="create">Create</string>
     <string name="new_">New</string>
     <string name="collections">Collections</string>
     <string name="follows_you">Follows you</string>

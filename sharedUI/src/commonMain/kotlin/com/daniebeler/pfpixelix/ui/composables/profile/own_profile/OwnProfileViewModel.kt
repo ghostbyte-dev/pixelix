@@ -237,6 +237,29 @@ class OwnProfileViewModel(
         }.launchIn(viewModelScope)
     }
 
+    fun createCollection(
+        title: String,
+        description: String? = null,
+        visibility: String? = null,
+        sort: String? = null,
+        sensitive: Boolean? = null,
+        statusIds: List<String>? = null
+    ) {
+        collectionService.createCollection(title, description, visibility, sort, sensitive, statusIds)
+            .onEach { result ->
+                when (result) {
+                    is Resource.Success -> {
+                        accountState.account?.let {
+                            getCollections(it.id, false)
+                        }
+                    }
+                    is Resource.Error -> {}
+                    is Resource.Loading -> {}
+                }
+            }
+            .launchIn(viewModelScope)
+    }
+
     fun openUrl(url: String) {
         platform.openUrl(url)
     }

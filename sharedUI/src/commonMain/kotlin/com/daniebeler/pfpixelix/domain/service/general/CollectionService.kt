@@ -28,6 +28,15 @@ interface CollectionService {
         description: String,
         visibility: String
     ): Flow<Resource<Collection>>
+
+    fun createCollection(
+        title: String,
+        description: String? = null,
+        visibility: String? = null,
+        sort: String? = null,
+        sensitive: Boolean? = null,
+        statusIds: List<String>? = null
+    ): Flow<Resource<Collection>>
 }
 
 @Inject
@@ -72,4 +81,15 @@ class CollectionServiceDelegate(
         description: String,
         visibility: String
     ): Flow<Resource<Collection>> = current.updateCollection(collectionId, title, description, visibility)
+
+    override fun createCollection(
+        title: String,
+        description: String?,
+        visibility: String?,
+        sort: String?,
+        sensitive: Boolean?,
+        statusIds: List<String>?
+    ): Flow<Resource<Collection>> = current.createCollection(
+        title, description, visibility, sort, sensitive, statusIds
+    )
 }

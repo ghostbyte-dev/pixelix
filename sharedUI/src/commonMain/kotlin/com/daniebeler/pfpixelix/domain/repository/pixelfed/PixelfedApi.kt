@@ -31,6 +31,7 @@ import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedSettingsDt
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedStartConversationRequestDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedTagDto
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedUnreadCountDto
+import com.daniebeler.pfpixelix.domain.service.pixelfed.model.request.PixelfedCreateCollectionRequest
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.request.PixelfedNewPostRequest
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.request.PixelfedNewReportRequest
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.request.PixelfedUpdateUserRequest
@@ -286,6 +287,12 @@ interface PixelfedApi {
         @Field("title") title: String,
         @Field("description") description: String,
         @Field("visibility") visibility: String
+    ): PixelfedCollectionDto
+
+    @Headers("Content-Type: application/json")
+    @POST("api/v1.2/collections")
+    suspend fun createCollection(
+        @Body createCollection: PixelfedCreateCollectionRequest
     ): PixelfedCollectionDto
 
     // Tags

@@ -22,6 +22,8 @@ import platform.UIKit.UITabBarController
 import platform.UIKit.UIUserInterfaceIdiomPad
 import platform.UIKit.UIViewController
 import platform.UIKit.popoverPresentationController
+import platform.UIKit.isRegisteredForRemoteNotifications
+import platform.UIKit.UIApplicationOpenSettingsURLString
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 
@@ -110,9 +112,14 @@ actual class Platform actual constructor(
     actual fun pinWidget() {}
 
     actual fun hasPushNotificationPermission(): Boolean {
-        return false
+        return UIApplication.sharedApplication.isRegisteredForRemoteNotifications()
     }
 
     actual fun openAppSettings() {
+        UIApplication.sharedApplication.openURL(
+            url = URLWithString(UIApplicationOpenSettingsURLString)!!,
+            options = emptyMap<Any?, Any>(),
+            completionHandler = null
+        )
     }
 }

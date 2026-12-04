@@ -7,6 +7,7 @@ import coil3.SingletonImageLoader
 import com.daniebeler.pfpixelix.di.AppComponent
 import com.daniebeler.pfpixelix.domain.service.icon.IosAppIconManager
 import com.daniebeler.pfpixelix.utils.KmpContext
+import com.daniebeler.pfpixelix.utils.PushNotificationHandlerHolder
 import com.daniebeler.pfpixelix.utils.configureLogger
 import dev.zacsweers.metro.createGraphFactory
 import platform.UIKit.UIViewController
@@ -36,6 +37,10 @@ fun AppViewController(urlCallback: IosUrlCallback): UIViewController {
 
     urlCallback.onRedirect = {
         appComponent.systemUrlHandler.onRedirect(it)
+    }
+
+    PushNotificationHandlerHolder.onNotificationTapped = {
+        appComponent.pushNotificationIntentHandler.onNotificationsOpen()
     }
 
     val finishApp = {}

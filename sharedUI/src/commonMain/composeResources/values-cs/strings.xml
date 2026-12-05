@@ -396,4 +396,15 @@
     <string name="error">Chyba</string>
     <string name="select_from_gallery">Vybrat z galerie</string>
     <string name="select_from_files">Vybrat ze souborů</string>
+    <string name="title">Název</string>
+    <string name="description">Popis</string>
+    <string name="create">Vytvořit</string>
+    <string name="collection_created">Kolekce byla úspěšně vytvořena</string>
+    <string name="collection_create_failed">Vytvoření kolekce se nezdařilo</string>
+    <string name="collection_create_not_supported_server">Tvorba kolekcí není na tomto serveru podporována.</string>
+    <string name="delete_collection">Odstranit kolekci</string>
+    <string name="delete_collection_confirmation">Opravdu chcete tuto kolekci odstranit?</string>
+    <string name="collection_deleted">Kolekce byla úspěšně odstraněna</string>
+    <string name="collection_delete_failed">Odstranění kolekce se nezdařilo</string>
+    <string name="collection_delete_not_supported_server">Odstraňování kolekcí není na tomto serveru podporováno.</string>
 </resources>

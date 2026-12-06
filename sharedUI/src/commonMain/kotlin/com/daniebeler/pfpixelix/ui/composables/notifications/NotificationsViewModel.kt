@@ -59,7 +59,15 @@ class NotificationsViewModel(
         }.launchIn(viewModelScope)
     }
 
+    fun onNotificationsVisited() {
+        platform.clearDeliveredNotifications()
+        if (badgeState.count.value > 0 && !notificationsState.isLoading) {
+            getNotificationsFirstLoad(false)
+        }
+    }
+
     fun onNotificationsLoaded(notifications: List<Notification>) {
+        platform.clearDeliveredNotifications()
         val newest = notifications.firstOrNull() ?: return
 
         notificationService.markNotifications(newest.id)

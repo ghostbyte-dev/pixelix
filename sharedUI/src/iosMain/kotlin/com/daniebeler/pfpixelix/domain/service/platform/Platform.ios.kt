@@ -24,6 +24,7 @@ import platform.UIKit.UIViewController
 import platform.UIKit.popoverPresentationController
 import platform.UIKit.isRegisteredForRemoteNotifications
 import platform.UIKit.UIApplicationOpenSettingsURLString
+import platform.UserNotifications.UNUserNotificationCenter
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 
@@ -121,5 +122,11 @@ actual class Platform actual constructor(
             options = emptyMap<Any?, Any>(),
             completionHandler = null
         )
+    }
+
+    actual fun clearDeliveredNotifications() {
+        val center = UNUserNotificationCenter.currentNotificationCenter()
+        center.removeAllDeliveredNotifications()
+        center.setBadgeCount(0, withCompletionHandler = null)
     }
 }

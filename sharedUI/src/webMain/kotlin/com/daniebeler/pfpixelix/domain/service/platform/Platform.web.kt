@@ -56,6 +56,9 @@ actual class Platform actual constructor(
 
     actual fun openAppSettings() {
     }
+
+    actual fun clearDeliveredNotifications() {
+    }
 }
 
 private fun buildLauncherUrl(host: String, backendType: String, redirectUrl: String): String = js(

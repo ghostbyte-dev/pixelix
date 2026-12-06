@@ -103,4 +103,8 @@ actual class Platform actual constructor(
 
         context.startActivity(intent)
     }
+
+    actual fun clearDeliveredNotifications() {
+        NotificationManagerCompat.from(context).cancelAll()
+    }
 }

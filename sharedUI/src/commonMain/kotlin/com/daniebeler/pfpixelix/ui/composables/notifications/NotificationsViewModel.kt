@@ -31,6 +31,7 @@ class NotificationsViewModel(
 
     var notificationsState by mutableStateOf(NotificationsState())
     var filter by mutableStateOf(NotificationsFilterEnum.All)
+    private var isVisiting = false
 
     init {
         getNotificationsFirstLoad(false)
@@ -44,7 +45,9 @@ class NotificationsViewModel(
             notificationsState = when (result) {
                 is Resource.Success -> {
                     val endReached = (result.data.data.size ?: 0) == 0
-                    onNotificationsLoaded(result.data.data)
+                    if (isVisiting) {
+                        onNotificationsLoaded(result.data.data)
+                    }
                     NotificationsState(notifications = result.data.data, endReached = endReached, nextId = result.data.next)
                 }
 
@@ -60,14 +63,25 @@ class NotificationsViewModel(
     }
 
     fun onNotificationsVisited() {
+        isVisiting = true
         platform.clearDeliveredNotifications()
+        badgeState.clear()
+        markNotificationsAsRead(notificationsState.notifications)
         if (badgeState.count.value > 0 && !notificationsState.isLoading) {
             getNotificationsFirstLoad(false)
         }
     }
 
+    fun onNotificationsLeft() {
+        isVisiting = false
+    }
+
     fun onNotificationsLoaded(notifications: List<Notification>) {
         platform.clearDeliveredNotifications()
+        markNotificationsAsRead(notifications)
+    }
+
+    private fun markNotificationsAsRead(notifications: List<Notification>) {
         val newest = notifications.firstOrNull() ?: return
 
         notificationService.markNotifications(newest.id)

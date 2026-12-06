@@ -86,11 +86,14 @@ fun NotificationsComposable(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 viewModel.onNotificationsVisited()
+            } else if (event == Lifecycle.Event.ON_PAUSE) {
+                viewModel.onNotificationsLeft()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
+            viewModel.onNotificationsLeft()
         }
     }
     val listState = rememberLazyListState()

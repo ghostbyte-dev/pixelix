@@ -56,6 +56,7 @@ class PixelixPushService : PushService() {
         Logger.d(tag="PixelixPush") { "message" }
         Logger.d(tag="PixelixPush") { message.content.toString(Charsets.UTF_8) }
         val message = message.content.toString(Charsets.UTF_8)
+        appComponent.pushNotificationIntentHandler.onPushActivity()
         val notification = decodeMessage(message)
         if (notification != null) {
             Notifier(context).showNotification(notification)

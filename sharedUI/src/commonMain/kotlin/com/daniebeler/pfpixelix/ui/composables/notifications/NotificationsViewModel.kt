@@ -11,6 +11,7 @@ import com.daniebeler.pfpixelix.domain.service.general.NotificationService
 import com.daniebeler.pfpixelix.domain.service.platform.Platform
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.ui.events.NotificationBadgeState
+import com.daniebeler.pfpixelix.ui.events.PushNotificationIntentHandler
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
@@ -24,7 +25,8 @@ import kotlinx.coroutines.flow.onEach
 class NotificationsViewModel(
     private val notificationService: NotificationService,
     private val platform: Platform,
-    private val badgeState: NotificationBadgeState
+    private val badgeState: NotificationBadgeState,
+    pushNotificationIntentHandler: PushNotificationIntentHandler
 ) : ViewModel() {
 
     var notificationsState by mutableStateOf(NotificationsState())
@@ -32,6 +34,9 @@ class NotificationsViewModel(
 
     init {
         getNotificationsFirstLoad(false)
+        pushNotificationIntentHandler.pushRefreshSignals.onEach {
+            getNotificationsFirstLoad(false)
+        }.launchIn(viewModelScope)
     }
 
     private fun getNotificationsFirstLoad(refreshing: Boolean) {

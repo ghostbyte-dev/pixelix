@@ -10,6 +10,7 @@ import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -21,7 +22,8 @@ class DirectMessagesBadgeRefresher(
     private val session: Session,
     private val dmService: DirectMessagesService,
     private val badgeState: DirectMessagesBadgeState,
-    private val readTracker: DirectMessagesReadTracker
+    private val readTracker: DirectMessagesReadTracker,
+    private val pushNotificationIntentHandler: PushNotificationIntentHandler
 ) {
     private var started = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -35,10 +37,17 @@ class DirectMessagesBadgeRefresher(
                 .distinctUntilChanged()
                 .collectLatest { accountId ->
                     if (!accountId.isNullOrEmpty()) {
-                        refresh()
-                        scope.launch {
-                            readTracker.readConversations.collect {
-                                refresh()
+                        coroutineScope {
+                            launch { refreshInternal() }
+                            launch {
+                                readTracker.readConversations.collect {
+                                    refreshInternal()
+                                }
+                            }
+                            launch {
+                                pushNotificationIntentHandler.pushRefreshSignals.collect {
+                                    refreshInternal()
+                                }
                             }
                         }
                     } else {
@@ -48,7 +57,15 @@ class DirectMessagesBadgeRefresher(
         }
     }
 
-    private suspend fun refresh() {
+    fun refresh() {
+        val accountId = session.credentials.value?.accountId
+        if (accountId.isNullOrEmpty()) return
+        scope.launch {
+            refreshInternal()
+        }
+    }
+
+    private suspend fun refreshInternal() {
         dmService.getUnreadCount().collect { resource ->
             if (resource is Resource.Success) badgeState.update(resource.data)
         }

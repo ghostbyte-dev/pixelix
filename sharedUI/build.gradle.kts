@@ -240,21 +240,30 @@ val generateVersionResources = tasks.register("generateVersionResources") {
     }
 }
 
-// Xcode consumes this generated plist after its Gradle build phase.
+// Xcode consumes these generated plists after its Gradle build phase.
 tasks.register("generateIosInfoPlist") {
-    inputs.file(rootProject.layout.projectDirectory.file("iosApp/iosApp/Info.plist"))
+    val appPlist = rootProject.layout.projectDirectory.file("iosApp/iosApp/Info.plist")
+    val nsePlist = rootProject.layout.projectDirectory.file("iosApp/NotificationServiceExtension/Info.plist")
+    val appOut = rootProject.layout.projectDirectory.file("iosApp/build/generated/Info.plist")
+    val nseOut = rootProject.layout.projectDirectory.file("iosApp/build/generated/NotificationServiceExtension-Info.plist")
+
+    inputs.files(appPlist, nsePlist)
     inputs.property("versionName", providers.gradleProperty("app.versionName"))
     inputs.property("versionCode", providers.gradleProperty("app.versionCode"))
-    outputs.file(rootProject.layout.projectDirectory.file("iosApp/build/generated/Info.plist"))
+    outputs.files(appOut, nseOut)
 
     doLast {
-        val template = inputs.files.singleFile.readText()
-        outputs.files.singleFile.apply {
-            parentFile.mkdirs()
-            writeText(
-                template.replace("@APP_VERSION_NAME@", inputs.properties.getValue("versionName").toString())
-                    .replace("@APP_VERSION_CODE@", inputs.properties.getValue("versionCode").toString())
-            )
+        val versionName = inputs.properties.getValue("versionName").toString()
+        val versionCode = inputs.properties.getValue("versionCode").toString()
+        listOf(appPlist to appOut, nsePlist to nseOut).forEach { (inputFile, outputFile) ->
+            val template = inputFile.asFile.readText()
+            outputFile.asFile.apply {
+                parentFile.mkdirs()
+                writeText(
+                    template.replace("@APP_VERSION_NAME@", versionName)
+                        .replace("@APP_VERSION_CODE@", versionCode)
+                )
+            }
         }
     }
 }

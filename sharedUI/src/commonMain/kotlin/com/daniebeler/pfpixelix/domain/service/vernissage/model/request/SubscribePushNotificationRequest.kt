@@ -19,5 +19,6 @@ data class SubscribePushNotificationRequest(
     @SerialName("webPushUpdateEnabled") val webPushUpdateEnabled: Boolean = true,
     @SerialName("webPushAdminSignUpEnabled") val webPushAdminSignUpEnabled: Boolean = true,
     @SerialName("webPushAdminReportEnabled") val webPushAdminReportEnabled: Boolean = true,
-    @SerialName("webPushNewCommentEnabled") val webPushNewCommentEnabled: Boolean = true
+    @SerialName("webPushNewCommentEnabled") val webPushNewCommentEnabled: Boolean = true,
+    @SerialName("webPushDirectMessageEnabled") val webPushDirectMessageEnabled: Boolean = true
 )

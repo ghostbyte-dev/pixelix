@@ -133,6 +133,10 @@ fun App(
                         appComponent.systemUrlHandler.cancelWaiting()
                     }
                 }
+                if (appComponent.authService.getCurrentSession() != null) {
+                    appComponent.notificationBadgeRefresher.refresh()
+                    appComponent.directMessagesBadgeRefresher.refresh()
+                }
             }
         }
 

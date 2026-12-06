@@ -6,6 +6,7 @@
 //
 
 import UIKit
+import UserNotifications
 import ComposeApp
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
@@ -30,6 +31,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // Cold launch via URL (e.g. OAuth redirect): it arrives here, not in openURLContexts
         if let url = connectionOptions.urlContexts.first?.url {
             urlCallback.onRedirect(url.absoluteString)
+        }
+    }
+
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            if settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional {
+                DispatchQueue.main.async {
+                    UIApplication.shared.registerForRemoteNotifications()
+                }
+            }
         }
     }
 

@@ -42,6 +42,9 @@ fun AppViewController(urlCallback: IosUrlCallback): UIViewController {
     PushNotificationHandlerHolder.onNotificationTapped = {
         appComponent.pushNotificationIntentHandler.onNotificationsOpen()
     }
+    PushNotificationHandlerHolder.onNotificationReceived = {
+        appComponent.pushNotificationIntentHandler.onPushActivity()
+    }
 
     val finishApp = {}
     viewController = ComposeUIViewController(

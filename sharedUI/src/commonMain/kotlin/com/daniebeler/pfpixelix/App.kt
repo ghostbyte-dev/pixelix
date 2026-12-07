@@ -79,8 +79,7 @@ import com.daniebeler.pfpixelix.ui.navigation.appEntryProvider
 import com.daniebeler.pfpixelix.ui.navigation.rememberAppNavigationState
 import com.daniebeler.pfpixelix.ui.theme.PixelixTheme
 import com.daniebeler.pfpixelix.utils.end
-import com.daniebeler.pfpixelix.utils.initializePushNotifications
-import com.daniebeler.pfpixelix.utils.registerPushAfterLogin
+import com.daniebeler.pfpixelix.utils.registerPushNotifications
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
@@ -231,18 +230,16 @@ fun App(
                     val capabilities = appComponent.authService.getCurrentCapabilities()
 
                     if (capabilities.general.supportsPushNotifications) {
-                        activeUser?.let { it ->
-                            registerPushAfterLogin(
-                                pushSubscriptionService = appComponent.pushSubscriptionService,
-                                activeUser = it
-                            )
-                            initializePushNotifications(
+                        activeUser?.let { userId ->
+                            registerPushNotifications(
                                 context = appComponent.context,
-                                activeUser = it,
+                                pushSubscriptionService = appComponent.pushSubscriptionService,
+                                activeUser = userId,
                                 distributorPreference = appComponent.preferences.pushDistributor,
                                 setDistributorPreference = { distributor ->
                                     appComponent.preferences.pushDistributor = distributor
-                                })
+                                }
+                            )
                         }
                     }
                 }

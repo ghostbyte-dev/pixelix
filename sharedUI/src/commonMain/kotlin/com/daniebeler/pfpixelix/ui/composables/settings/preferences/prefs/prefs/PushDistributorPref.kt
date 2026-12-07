@@ -7,11 +7,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import co.touchlab.kermit.Logger
 import com.daniebeler.pfpixelix.di.LocalAppComponent
 import com.daniebeler.pfpixelix.ui.composables.widgets.CardButton
 import com.daniebeler.pfpixelix.utils.KmpContext
-import com.daniebeler.pfpixelix.utils.initializePushNotifications
+import com.daniebeler.pfpixelix.utils.registerPushNotifications
+import kotlinx.coroutines.launch
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.component
 import pixelix.app.generated.resources.notifications
@@ -20,6 +22,7 @@ import pixelix.app.generated.resources.notifications
 @Composable
 fun PushDistributorPref() {
     val showAlert = remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val appComponent = LocalAppComponent.current
     val prefs = appComponent.preferences
     val distributor by prefs.pushDistributorFlow.collectAsState(prefs.pushDistributor)
@@ -37,14 +40,18 @@ fun PushDistributorPref() {
                 Logger.d(tag = "pushNotification") {
                     "active user: $activeUser"
                 }
-                activeUser.value?.let {
-                    initializePushNotifications(
-                        context = appComponent.context,
-                        activeUser = it,
-                        distributorPreference = appComponent.preferences.pushDistributor,
-                        setDistributorPreference = { distributor ->
-                            appComponent.preferences.pushDistributor = distributor
-                        })
+                activeUser.value?.let { userId ->
+                    scope.launch {
+                        registerPushNotifications(
+                            context = appComponent.context,
+                            pushSubscriptionService = appComponent.pushSubscriptionService,
+                            activeUser = userId,
+                            distributorPreference = appComponent.preferences.pushDistributor,
+                            setDistributorPreference = { distributor ->
+                                appComponent.preferences.pushDistributor = distributor
+                            }
+                        )
+                    }
                 }
             }
         }, context = LocalAppComponent.current.context

@@ -15,30 +15,10 @@ import platform.UIKit.registerForRemoteNotifications
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionBadge
 import platform.UserNotifications.UNAuthorizationOptionSound
-import platform.UserNotifications.UNAuthorizationStatusAuthorized
-import platform.UserNotifications.UNAuthorizationStatusProvisional
 import platform.UserNotifications.UNUserNotificationCenter
-import platform.darwin.dispatch_async
-import platform.darwin.dispatch_get_main_queue
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 import kotlin.time.Duration.Companion.milliseconds
-
-actual fun initializePushNotifications(
-    context: Any?,
-    activeUser: String,
-    distributorPreference: String,
-    setDistributorPreference: (distributor: String) -> Unit
-) {
-    UNUserNotificationCenter.currentNotificationCenter().getNotificationSettingsWithCompletionHandler { settings ->
-        val status = settings?.authorizationStatus
-        if (status == UNAuthorizationStatusAuthorized || status == UNAuthorizationStatusProvisional) {
-            dispatch_async(dispatch_get_main_queue()) {
-                UIApplication.sharedApplication.registerForRemoteNotifications()
-            }
-        }
-    }
-}
 
 object ApnsTokenHolder {
     private val _token = MutableStateFlow<String?>(null)
@@ -120,9 +100,12 @@ private suspend fun subscribeEndpoint(
     }
 }
 
-actual suspend fun registerPushAfterLogin(
+actual suspend fun registerPushNotifications(
+    context: Any?,
     pushSubscriptionService: PushSubscriptionService,
-    activeUser: String
+    activeUser: String,
+    distributorPreference: String,
+    setDistributorPreference: (distributor: String) -> Unit
 ) {
     val keys = WebPushKeyProviderHolder.provider.loadOrCreate(activeUser)
     if (keys == null) {

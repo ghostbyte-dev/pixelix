@@ -361,44 +361,19 @@ enum WebPushNotificationHandler {
             return nil
         }
 
-        var extractedTitle: String?
-        var extractedBody: String?
-        var extractedBadge: Int?
+        let notificationDict = (jsonObject["notification"] as? [String: Any]) ?? jsonObject
+        let title = notificationDict["title"] as? String
+        let body = (notificationDict["body"] as? String) ?? ((notificationDict["payload"] as? [String: Any])?["m"] as? String)
+        let badge = parseBadgeCount(from: notificationDict["data"] as? [String: Any])
+            ?? parseBadgeCount(from: jsonObject)
 
-        if let notificationDict = jsonObject["notification"] as? [String: Any] {
-            extractedTitle = notificationDict["title"] as? String
-            if let payloadDict = notificationDict["payload"] as? [String: Any] {
-                extractedBody = payloadDict["m"] as? String ?? notificationDict["body"] as? String
-            } else {
-                extractedBody = notificationDict["body"] as? String
-            }
-            extractedBadge = parseBadgeCount(from: notificationDict["data"] as? [String: Any])
-        } else if let payloadDict = jsonObject["payload"] as? [String: Any] {
-            extractedBody = payloadDict["m"] as? String
-            extractedTitle = jsonObject["title"] as? String
-            extractedBadge = parseBadgeCount(from: jsonObject["data"] as? [String: Any])
-        } else if let aps = jsonObject["aps"] as? [String: Any] {
-            if let alert = aps["alert"] as? [String: Any] {
-                extractedTitle = alert["title"] as? String
-                extractedBody = alert["body"] as? String
-            }
-            extractedBadge = (aps["badge"] as? NSNumber)?.intValue
-        } else {
-            extractedTitle = jsonObject["title"] as? String
-            extractedBody = jsonObject["body"] as? String
-            extractedBadge = parseBadgeCount(from: jsonObject["data"] as? [String: Any])
-                ?? parseBadgeCount(from: jsonObject)
-        }
+        let cleanBody = (body == "apns-default-message") ? nil : body
 
-        if let b = extractedBody, b == "apns-default-message" {
-            extractedBody = nil
-        }
-
-        if extractedTitle != nil || extractedBody != nil || extractedBadge != nil {
+        if title != nil || cleanBody != nil || badge != nil {
             return DecryptedPushContent(
-                title: extractedTitle,
-                body: extractedBody,
-                badgeCount: extractedBadge
+                title: title,
+                body: cleanBody,
+                badgeCount: badge
             )
         }
         return nil

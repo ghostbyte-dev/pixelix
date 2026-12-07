@@ -6,8 +6,9 @@ import com.daniebeler.pfpixelix.domain.service.general.PushSubscriptionService
 import org.unifiedpush.android.connector.UnifiedPush
 import org.unifiedpush.android.connector.keys.DefaultKeyManager
 
-actual fun initializePushNotifications(
+actual suspend fun registerPushNotifications(
     context: Any?,
+    pushSubscriptionService: PushSubscriptionService,
     activeUser: String,
     distributorPreference: String,
     setDistributorPreference: (distributor: String) -> Unit
@@ -49,10 +50,4 @@ actual fun initializePushNotifications(
     }
 
     UnifiedPush.register(ctx, activeUser, keyManager = keyManager)
-
-}
-actual suspend fun registerPushAfterLogin(
-    pushSubscriptionService: PushSubscriptionService,
-    activeUser: String
-) {
 }

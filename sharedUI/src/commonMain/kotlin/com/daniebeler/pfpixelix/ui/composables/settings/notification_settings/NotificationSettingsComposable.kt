@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.daniebeler.pfpixelix.domain.service.platform.PlatformFeatures
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.PushDistributorPref
 import com.daniebeler.pfpixelix.ui.composables.widgets.CardButton
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
@@ -133,31 +134,49 @@ fun NotificationSettingsComposable(
                     }
                 }
 
-                Column(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainer).padding(16.dp)
-                ) {
-                    Text(
-                        text = "About Notification Delivery",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Pixelix uses an open system called UnifiedPush to give you control over how notifications are delivered. You can choose a custom notification service, or simply rely on standard Google notifications (FCM), which are used automatically if no other provider is found.",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "Unified push information",
-                        textDecoration = TextDecoration.Underline,
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.clickable { viewModel.goToUnifiedPushWebsite() })
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
+                if (PlatformFeatures.pushDistributorSelector) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainer).padding(16.dp)
+                    ) {
+                        Text(
+                            text = "About Notification Delivery",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Pixelix uses an open system called UnifiedPush to give you control over how notifications are delivered. You can choose a custom notification service, or simply rely on standard Google notifications (FCM), which are used automatically if no other provider is found.",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "Unified push information",
+                            textDecoration = TextDecoration.Underline,
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.clickable { viewModel.goToUnifiedPushWebsite() })
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
 
-                PushDistributorPref()
+                    PushDistributorPref()
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainer).padding(16.dp)
+                    ) {
+                        Text(
+                            text = "About Notification Delivery",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "On iOS, push notifications are delivered securely and directly to your device using the Apple Push Notification service (APNs).",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(16.dp))
             }

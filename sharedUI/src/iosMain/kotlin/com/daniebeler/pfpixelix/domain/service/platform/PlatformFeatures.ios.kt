@@ -9,4 +9,5 @@ actual object PlatformFeatures {
     actual val supportsDynamicColors = false
     actual val supportsSponsorship = false
     actual val supportsPullToRefresh = true
+    actual val pushDistributorSelector = false
 }

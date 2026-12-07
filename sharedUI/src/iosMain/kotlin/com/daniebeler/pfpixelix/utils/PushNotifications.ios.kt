@@ -4,13 +4,10 @@ import co.touchlab.kermit.Logger
 import com.daniebeler.pfpixelix.domain.service.general.PushSubscriptionService
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.SubscribePushNotificationRequest
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import platform.UIKit.UIApplication
@@ -49,7 +46,6 @@ object ApnsTokenHolder {
 
     fun onToken(hex: String) {
         _token.value = hex
-        PushSubscriptionSync.onTokenUpdated(hex)
     }
 }
 
@@ -94,39 +90,6 @@ object PushNotificationHandlerHolder {
     }
 }
 
-private object PushSubscriptionSync {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private var pendingService: PushSubscriptionService? = null
-    private var pendingUser: String? = null
-    private var lastSubscribedPair: Pair<String, String>? = null
-
-    fun setPending(service: PushSubscriptionService, activeUser: String) {
-        pendingService = service
-        pendingUser = activeUser
-    }
-
-    fun markSubscribed(activeUser: String, apnsToken: String) {
-        lastSubscribedPair = activeUser to apnsToken
-    }
-
-    fun onTokenUpdated(apnsToken: String) {
-        if (apnsToken.isBlank()) return
-        val service = pendingService ?: return
-        val activeUser = pendingUser ?: return
-        if (lastSubscribedPair == (activeUser to apnsToken)) return
-        val keys = WebPushKeyProviderHolder.provider.loadOrCreate(activeUser) ?: return
-
-        scope.launch {
-            subscribeEndpoint(
-                pushSubscriptionService = service,
-                activeUser = activeUser,
-                apnsToken = apnsToken,
-                keys = keys
-            )
-        }
-    }
-}
-
 private suspend fun requestPushPermission(): Boolean = suspendCoroutine { cont ->
     UNUserNotificationCenter.currentNotificationCenter()
         .requestAuthorizationWithOptions(
@@ -136,7 +99,6 @@ private suspend fun requestPushPermission(): Boolean = suspendCoroutine { cont -
 
 private suspend fun subscribeEndpoint(
     pushSubscriptionService: PushSubscriptionService,
-    activeUser: String,
     apnsToken: String,
     keys: WebPushKeyPair
 ) {
@@ -152,10 +114,7 @@ private suspend fun subscribeEndpoint(
     ).collect { resource ->
         when (resource) {
             is Resource.Loading -> Logger.d(tag = "PixelixPush") { "Subscribe: loading" }
-            is Resource.Success -> {
-                PushSubscriptionSync.markSubscribed(activeUser, apnsToken)
-                Logger.d(tag = "PixelixPush") { "Subscribe: success" }
-            }
+            is Resource.Success -> Logger.d(tag = "PixelixPush") { "Subscribe: success" }
             is Resource.Error -> Logger.e(tag = "PixelixPush") { "Subscribe: error - ${resource.message}" }
         }
     }
@@ -170,8 +129,6 @@ actual suspend fun registerPushAfterLogin(
         Logger.d("pushNotifications") { "push notifications key generation failed" }
         return
     }
-
-    PushSubscriptionSync.setPending(pushSubscriptionService, activeUser)
 
     if (!requestPushPermission()) {
         Logger.d("pushNotifications") { "push permission denied" }
@@ -193,7 +150,6 @@ actual suspend fun registerPushAfterLogin(
 
     subscribeEndpoint(
         pushSubscriptionService = pushSubscriptionService,
-        activeUser = activeUser,
         apnsToken = apnsToken,
         keys = keys
     )

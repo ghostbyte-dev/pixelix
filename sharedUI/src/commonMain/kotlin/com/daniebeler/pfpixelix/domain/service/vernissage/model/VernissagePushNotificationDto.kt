@@ -26,8 +26,7 @@ data class VernissagePushPayloadDto(
 @Serializable
 @JsonIgnoreUnknownKeys
 data class VernissagePushNotificationDto(
-
     @SerialName("title") val title: String,
     @SerialName("body") val body: String,
-    @SerialName("icon") val icon: String
+    @SerialName("icon") val icon: String? = null
 )

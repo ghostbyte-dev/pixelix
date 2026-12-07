@@ -217,7 +217,7 @@
     <string name="server_version">%1$s versjon %2$s</string>
     <string name="visit_url">Gå til %1$s</string>
     <string name="displayname">Visningsnamn</string>
-    <string name="bio">Skildring</string>
+    <string name="bio">Om</string>
     <string name="website">Nettstad</string>
     <string name="location">Stad</string>
     <string name="mentions">Nemningar</string>
@@ -414,4 +414,8 @@
     <string name="add_account">Legg til konto</string>
     <string name="pin_post">Fest innlegg</string>
     <string name="pinning">festar …</string>
+    <string name="title">Tittel</string>
+    <string name="description">Skildring</string>
+    <string name="create">Opprett</string>
+    <string name="collection_created">Samling oppretta</string>
 </resources>

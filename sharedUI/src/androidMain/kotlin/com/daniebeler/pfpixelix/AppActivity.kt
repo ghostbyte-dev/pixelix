@@ -68,7 +68,7 @@ class AppActivity : ComponentActivity() {
             onExternalNotification(accountId, username)
         } else if (destination == "push_notification") {
             val pushNotificationIntentHandler = MyApplication.appComponent.pushNotificationIntentHandler
-            pushNotificationIntentHandler.onNotificationsOpen()
+            pushNotificationIntentHandler.onNotificationsOpen(accountId)
         }
     }
 

@@ -23,6 +23,11 @@ final class NotificationService: UNNotificationServiceExtension {
             if let badgeCount = decrypted.badgeCount {
                 attempt.badge = NSNumber(value: badgeCount)
             }
+            if let accountId = decrypted.accountId {
+                var info = attempt.userInfo
+                info["account_id"] = accountId
+                attempt.userInfo = info
+            }
         }
 
         contentHandler(attempt)

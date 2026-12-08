@@ -39,8 +39,8 @@ fun AppViewController(urlCallback: IosUrlCallback): UIViewController {
         appComponent.systemUrlHandler.onRedirect(it)
     }
 
-    PushNotificationHandlerHolder.onNotificationTapped = {
-        appComponent.pushNotificationIntentHandler.onNotificationsOpen()
+    PushNotificationHandlerHolder.onNotificationTapped = { accountId ->
+        appComponent.pushNotificationIntentHandler.onNotificationsOpen(accountId)
     }
     PushNotificationHandlerHolder.onNotificationReceived = {
         appComponent.pushNotificationIntentHandler.onPushActivity()

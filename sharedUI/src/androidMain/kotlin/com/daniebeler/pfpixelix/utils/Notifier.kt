@@ -24,7 +24,8 @@ class Notifier(var context: Context) {
     }
 
     fun showNotification(
-        notification: PushNotification
+        notification: PushNotification,
+        accountId: String? = null
     ) {
 
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
@@ -37,20 +38,30 @@ class Notifier(var context: Context) {
         ).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra("navigation_destination", "push_notification")
+            if (accountId != null) {
+                putExtra("account_id", accountId)
+            }
         }
 
         val pendingIntent = PendingIntent.getActivity(
             context,
-            0,
+            ThreadLocalRandom.current().nextInt(),
             deepLinkIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+
+        val extras = android.os.Bundle().apply {
+            if (accountId != null) {
+                putString("account_id", accountId)
+            }
+        }
 
         val notificationBuilder =
             Notification.Builder(context, channelId)
 
         val notification =
             notificationBuilder
+                .setExtras(extras)
                 .setTicker(notification.body)
                 .setWhen(System.currentTimeMillis())
                 .setShowWhen(true)
@@ -66,7 +77,7 @@ class Notifier(var context: Context) {
 
         val notificationId =
             ThreadLocalRandom.current().nextInt()
-        nm.notify(notificationId, notification)
+        nm.notify(accountId, notificationId, notification)
     }
 
     private fun createNotificationChannel() {

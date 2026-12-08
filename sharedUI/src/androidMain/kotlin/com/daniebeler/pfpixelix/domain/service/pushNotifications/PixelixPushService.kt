@@ -33,12 +33,19 @@ class PixelixPushService : PushService() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 Logger.d(tag = "PixelixPush") { "About to subscribe" }
+                val availableSessions = appComponent.authService.getAvailableSessions()
+                val targetCreds = availableSessions.sessions.values.firstOrNull {
+                    it.accountId == instance || it.key() == instance
+                }
+                val targetToken = targetCreds?.token
+
                 pushSubscriptionRepository.subscribe(
                     SubscribePushNotificationRequest(
                         endpoint = endpoint.url,
                         userAgentPublicKey = publicKeySet.pubKey,
                         auth = publicKeySet.auth
-                    )
+                    ),
+                    token = targetToken
                 ).collect { resource ->
                     when (resource) {
                         is Resource.Loading -> Logger.d(tag = "PixelixPush") { "Subscribe: loading" }
@@ -59,7 +66,7 @@ class PixelixPushService : PushService() {
         appComponent.pushNotificationIntentHandler.onPushActivity()
         val notification = decodeMessage(message)
         if (notification != null) {
-            Notifier(context).showNotification(notification)
+            Notifier(context).showNotification(notification, accountId = instance)
         }
     }
 

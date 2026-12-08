@@ -10,6 +10,7 @@ import CryptoKit
 import Security
 
 struct WebPushKeys {
+    let account: String
     let subscriptionId: String
     let privateKey: P256.KeyAgreement.PrivateKey
     let auth: Data   // 16 bytes
@@ -19,6 +20,7 @@ struct DecryptedPushContent {
     let title: String?
     let body: String?
     let badgeCount: Int?
+    let accountId: String?
 }
 
 enum WebPushKeyStore {
@@ -70,6 +72,7 @@ enum WebPushKeyStore {
               let key = try? P256.KeyAgreement.PrivateKey(rawRepresentation: Data(blob.prefix(32)))
         else { return nil }
 
+        let account = (dict[kSecAttrAccount as String] as? String) ?? ""
         let subscriptionId: String
         if let genericData = dict[kSecAttrGeneric as String] as? Data,
            let id = String(data: genericData, encoding: .utf8),
@@ -79,6 +82,7 @@ enum WebPushKeyStore {
             subscriptionId = ""
         }
         return WebPushKeys(
+            account: account,
             subscriptionId: subscriptionId,
             privateKey: key,
             auth: Data(blob.suffix(16))
@@ -104,6 +108,7 @@ enum WebPushKeyStore {
             ]
             SecItemUpdate(accountQuery(account) as CFDictionary, updateAttrs as CFDictionary)
             return WebPushKeys(
+                account: parsed.account,
                 subscriptionId: newId,
                 privateKey: parsed.privateKey,
                 auth: parsed.auth
@@ -160,7 +165,7 @@ enum WebPushKeyStore {
         // Lets the NSE read it while the device is locked
         q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
         guard SecItemAdd(q as CFDictionary, nil) == errSecSuccess else { return nil }
-        return WebPushKeys(subscriptionId: subscriptionId, privateKey: key, auth: auth)
+        return WebPushKeys(account: account, subscriptionId: subscriptionId, privateKey: key, auth: auth)
     }
 
     static func delete(account: String) {
@@ -356,7 +361,7 @@ enum WebPushNotificationHandler {
         return nil
     }
 
-    static func parseDecryptedJSON(from data: Data) -> DecryptedPushContent? {
+    static func parseDecryptedJSON(from data: Data, accountId: String? = nil) -> DecryptedPushContent? {
         guard let jsonObject = try? JSONSerialization.jsonObject(with: data, options: []) as? [String: Any] else {
             return nil
         }
@@ -373,7 +378,8 @@ enum WebPushNotificationHandler {
             return DecryptedPushContent(
                 title: title,
                 body: cleanBody,
-                badgeCount: badge
+                badgeCount: badge,
+                accountId: accountId
             )
         }
         return nil
@@ -392,6 +398,7 @@ enum WebPushNotificationHandler {
         let externalPubKey = externalPubKeyStr.flatMap(decodeBase64OrBase64URL)
         let encoding = userInfo["e"] as? String
         let subscriptionId = userInfo["i"] as? String
+        let defaultAccountId = subscriptionId.flatMap { WebPushKeyStore.read(subscriptionId: $0)?.account }
 
         if let messageObj = userInfo["m"] {
             let mData: Data?
@@ -405,7 +412,7 @@ enum WebPushNotificationHandler {
 
             if let data = mData {
                 // 1. Direct JSON check (unencrypted)
-                if let parsed = parseDecryptedJSON(from: data),
+                if let parsed = parseDecryptedJSON(from: data, accountId: defaultAccountId),
                    parsed.title != nil || parsed.body != nil {
                     return parsed
                 }
@@ -430,7 +437,7 @@ enum WebPushNotificationHandler {
                         externalSenderPubKey: externalPubKey,
                         encoding: encoding
                     ),
-                       let parsed = parseDecryptedJSON(from: decryptedData) {
+                       let parsed = parseDecryptedJSON(from: decryptedData, accountId: keys.account) {
                         return parsed
                     }
                 }
@@ -439,7 +446,7 @@ enum WebPushNotificationHandler {
 
         // 3. Fallback: direct dictionary payload
         if let data = try? JSONSerialization.data(withJSONObject: userInfo, options: []),
-           let parsed = parseDecryptedJSON(from: data),
+           let parsed = parseDecryptedJSON(from: data, accountId: defaultAccountId),
            parsed.title != nil || parsed.body != nil {
             return parsed
         }

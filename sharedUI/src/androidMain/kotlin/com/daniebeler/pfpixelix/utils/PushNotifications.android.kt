@@ -11,7 +11,8 @@ actual suspend fun registerPushNotifications(
     pushSubscriptionService: PushSubscriptionService,
     activeUser: String,
     distributorPreference: String,
-    setDistributorPreference: (distributor: String) -> Unit
+    setDistributorPreference: (distributor: String) -> Unit,
+    token: String?
 ) {
     val ctx = context as Context
     val keyManager = DefaultKeyManager(ctx)

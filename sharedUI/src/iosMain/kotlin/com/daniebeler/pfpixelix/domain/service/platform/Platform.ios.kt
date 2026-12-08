@@ -124,9 +124,27 @@ actual class Platform actual constructor(
         )
     }
 
-    actual fun clearDeliveredNotifications() {
+    actual fun clearDeliveredNotifications(accountId: String?) {
         val center = UNUserNotificationCenter.currentNotificationCenter()
-        center.removeAllDeliveredNotifications()
-        center.setBadgeCount(0, withCompletionHandler = null)
+        if (accountId.isNullOrEmpty()) {
+            center.removeAllDeliveredNotifications()
+            center.setBadgeCount(0, withCompletionHandler = null)
+            return
+        }
+        center.getDeliveredNotificationsWithCompletionHandler { notifications ->
+            if (notifications == null) return@getDeliveredNotificationsWithCompletionHandler
+            val identifiersToRemove = mutableListOf<String>()
+            for (item in notifications) {
+                val notification = item as? platform.UserNotifications.UNNotification ?: continue
+                val info = notification.request.content.userInfo
+                val notifAccountId = info["account_id"] as? String
+                if (notifAccountId == accountId) {
+                    identifiersToRemove.add(notification.request.identifier)
+                }
+            }
+            if (identifiersToRemove.isNotEmpty()) {
+                center.removeDeliveredNotificationsWithIdentifiers(identifiersToRemove)
+            }
+        }
     }
 }

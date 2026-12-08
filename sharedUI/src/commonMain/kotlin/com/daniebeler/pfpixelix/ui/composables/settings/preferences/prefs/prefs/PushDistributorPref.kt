@@ -16,7 +16,6 @@ import com.daniebeler.pfpixelix.utils.registerPushNotifications
 import kotlinx.coroutines.launch
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.component
-import pixelix.app.generated.resources.notifications
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -40,16 +39,18 @@ fun PushDistributorPref() {
                 Logger.d(tag = "pushNotification") {
                     "active user: $activeUser"
                 }
-                activeUser.value?.let { userId ->
-                    scope.launch {
+                scope.launch {
+                    val availableSessions = appComponent.authService.getAvailableSessions()
+                    for (sessionCreds in availableSessions.sessions.values) {
                         registerPushNotifications(
                             context = appComponent.context,
                             pushSubscriptionService = appComponent.pushSubscriptionService,
-                            activeUser = userId,
+                            activeUser = sessionCreds.accountId,
                             distributorPreference = appComponent.preferences.pushDistributor,
                             setDistributorPreference = { distributor ->
                                 appComponent.preferences.pushDistributor = distributor
-                            }
+                            },
+                            token = sessionCreds.token
                         )
                     }
                 }

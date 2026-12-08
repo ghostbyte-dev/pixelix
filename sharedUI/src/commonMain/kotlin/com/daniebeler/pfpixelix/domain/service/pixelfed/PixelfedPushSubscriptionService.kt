@@ -8,7 +8,8 @@ import dev.zacsweers.metro.Inject
 @Inject
 class PixelfedPushSubscriptionService : PushSubscriptionService {
     override fun subscribe(
-        subscriptionDto: SubscribePushNotificationRequest
+        subscriptionDto: SubscribePushNotificationRequest,
+        token: String?
     ) = loadResource {
     }
 }

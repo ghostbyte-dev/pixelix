@@ -32,13 +32,16 @@ object ApnsTokenHolder {
 object PushNotificationHandlerHolder {
     private var pendingTap = false
     private var pendingReceive = false
+    private var pendingTapAccount: String? = null
 
-    var onNotificationTapped: (() -> Unit)? = null
+    var onNotificationTapped: ((String?) -> Unit)? = null
         set(value) {
             field = value
             if (value != null && pendingTap) {
                 pendingTap = false
-                value.invoke()
+                val acc = pendingTapAccount
+                pendingTapAccount = null
+                value.invoke(acc)
             }
         }
 
@@ -51,12 +54,13 @@ object PushNotificationHandlerHolder {
             }
         }
 
-    fun notifyTapped() {
+    fun notifyTapped(accountId: String? = null) {
         val handler = onNotificationTapped
         if (handler != null) {
-            handler.invoke()
+            handler.invoke(accountId)
         } else {
             pendingTap = true
+            pendingTapAccount = accountId
         }
     }
 
@@ -80,7 +84,8 @@ private suspend fun requestPushPermission(): Boolean = suspendCoroutine { cont -
 private suspend fun subscribeEndpoint(
     pushSubscriptionService: PushSubscriptionService,
     apnsToken: String,
-    keys: WebPushKeyPair
+    keys: WebPushKeyPair,
+    token: String? = null
 ) {
     val endpoint = "https://vernissage-relay.fly.dev/push/${keys.environment}/$apnsToken/${keys.subscriptionId}"
     Logger.d(tag = "PixelixPush") { "Subscribing push endpoint: $endpoint" }
@@ -90,7 +95,8 @@ private suspend fun subscribeEndpoint(
             endpoint = endpoint,
             userAgentPublicKey = keys.publicKey,
             auth = keys.auth
-        )
+        ),
+        token = token
     ).collect { resource ->
         when (resource) {
             is Resource.Loading -> Logger.d(tag = "PixelixPush") { "Subscribe: loading" }
@@ -105,7 +111,8 @@ actual suspend fun registerPushNotifications(
     pushSubscriptionService: PushSubscriptionService,
     activeUser: String,
     distributorPreference: String,
-    setDistributorPreference: (distributor: String) -> Unit
+    setDistributorPreference: (distributor: String) -> Unit,
+    token: String?
 ) {
     val keys = WebPushKeyProviderHolder.provider.loadOrCreate(activeUser)
     if (keys == null) {
@@ -134,6 +141,7 @@ actual suspend fun registerPushNotifications(
     subscribeEndpoint(
         pushSubscriptionService = pushSubscriptionService,
         apnsToken = apnsToken,
-        keys = keys
+        keys = keys,
+        token = token
     )
 }

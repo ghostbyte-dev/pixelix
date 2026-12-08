@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.model.Notification
+import com.daniebeler.pfpixelix.domain.service.general.AuthService
 import com.daniebeler.pfpixelix.domain.service.general.NotificationService
 import com.daniebeler.pfpixelix.domain.service.platform.Platform
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
@@ -26,6 +27,7 @@ class NotificationsViewModel(
     private val notificationService: NotificationService,
     private val platform: Platform,
     private val badgeState: NotificationBadgeState,
+    private val authService: AuthService,
     pushNotificationIntentHandler: PushNotificationIntentHandler
 ) : ViewModel() {
 
@@ -64,7 +66,8 @@ class NotificationsViewModel(
 
     fun onNotificationsVisited() {
         isVisiting = true
-        platform.clearDeliveredNotifications()
+        val activeAccountId = authService.getCurrentSession()?.accountId
+        platform.clearDeliveredNotifications(activeAccountId)
         badgeState.clear()
         markNotificationsAsRead(notificationsState.notifications)
         if (badgeState.count.value > 0 && !notificationsState.isLoading) {
@@ -77,7 +80,8 @@ class NotificationsViewModel(
     }
 
     fun onNotificationsLoaded(notifications: List<Notification>) {
-        platform.clearDeliveredNotifications()
+        val activeAccountId = authService.getCurrentSession()?.accountId
+        platform.clearDeliveredNotifications(activeAccountId)
         markNotificationsAsRead(notifications)
     }
 

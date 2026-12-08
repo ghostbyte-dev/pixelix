@@ -7,6 +7,7 @@ actual suspend fun registerPushNotifications(
     pushSubscriptionService: PushSubscriptionService,
     activeUser: String,
     distributorPreference: String,
-    setDistributorPreference: (distributor: String) -> Unit
+    setDistributorPreference: (distributor: String) -> Unit,
+    token: String?
 ) {
 }

@@ -104,7 +104,19 @@ actual class Platform actual constructor(
         context.startActivity(intent)
     }
 
-    actual fun clearDeliveredNotifications() {
-        NotificationManagerCompat.from(context).cancelAll()
+    actual fun clearDeliveredNotifications(accountId: String?) {
+        val nm = context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager ?: return
+        if (accountId.isNullOrEmpty()) {
+            nm.cancelAll()
+            return
+        }
+        val activeNotifications = nm.activeNotifications ?: return
+        for (sbn in activeNotifications) {
+            val extras = sbn.notification?.extras
+            val notifAccountId = extras?.getString("account_id") ?: sbn.tag
+            if (notifAccountId == accountId) {
+                nm.cancel(sbn.tag, sbn.id)
+            }
+        }
     }
 }

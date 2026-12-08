@@ -37,6 +37,7 @@ import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.Vernissa
 import de.jensklingenberg.ktorfit.http.Body
 import de.jensklingenberg.ktorfit.http.DELETE
 import de.jensklingenberg.ktorfit.http.GET
+import de.jensklingenberg.ktorfit.http.Header
 import de.jensklingenberg.ktorfit.http.Headers
 import de.jensklingenberg.ktorfit.http.POST
 import de.jensklingenberg.ktorfit.http.PUT
@@ -422,6 +423,7 @@ interface VernissageApi {
     @Headers("Content-Type: application/json")
     @POST("api/v1/push-subscriptions")
     suspend fun subscribePushNotifications(
+        @Header("Authorization") authorization: String? = null,
         @Body subscribeDto: SubscribePushNotificationRequest
     )
 

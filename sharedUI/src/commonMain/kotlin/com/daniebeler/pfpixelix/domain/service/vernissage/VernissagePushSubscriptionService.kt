@@ -11,8 +11,10 @@ class VernissagePushSubscriptionService(
     private val api: VernissageApi
 ) : PushSubscriptionService {
     override fun subscribe(
-        subscriptionDto: SubscribePushNotificationRequest
+        subscriptionDto: SubscribePushNotificationRequest,
+        token: String?
     ) = loadResource {
-        api.subscribePushNotifications(subscriptionDto)
+        val authHeader = token?.let { "Bearer $it" }
+        api.subscribePushNotifications(authorization = authHeader, subscribeDto = subscriptionDto)
     }
 }

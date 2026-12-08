@@ -199,9 +199,21 @@ fun App(
                 }
 
                 LaunchedEffect(Unit) {
-                    appComponent.pushNotificationIntentHandler.pendingNotifications.collect {
+                    appComponent.pushNotificationIntentHandler.pendingNotifications.collect { targetAccountId ->
                         Logger.d(tag = "pushNotification") {
-                            "navigate to notifications"
+                            "navigate to notifications for account: $targetAccountId, activeUser=$activeUser"
+                        }
+                        if (!targetAccountId.isNullOrEmpty() && targetAccountId != activeUser) {
+                            val sessions = appComponent.authService.getAvailableSessions()
+                            val targetKey = sessions.sessions.values.firstOrNull {
+                                it.accountId == targetAccountId || it.key() == targetAccountId
+                            }?.key() ?: targetAccountId
+
+                            if (sessions.sessions.containsKey(targetKey)) {
+                                appComponent.pushNotificationIntentHandler.onNotificationsOpen(targetAccountId)
+                                appComponent.authService.openSessionIfExist(targetKey)
+                                return@collect
+                            }
                         }
                         navController.navigate(Destination.HomeTabNotifications(refresh = true)) {
                             launchSingleTop = true
@@ -230,15 +242,17 @@ fun App(
                     val capabilities = appComponent.authService.getCurrentCapabilities()
 
                     if (capabilities.general.supportsPushNotifications) {
-                        activeUser?.let { userId ->
+                        val availableSessions = appComponent.authService.getAvailableSessions()
+                        for (sessionCreds in availableSessions.sessions.values) {
                             registerPushNotifications(
                                 context = appComponent.context,
                                 pushSubscriptionService = appComponent.pushSubscriptionService,
-                                activeUser = userId,
+                                activeUser = sessionCreds.accountId,
                                 distributorPreference = appComponent.preferences.pushDistributor,
                                 setDistributorPreference = { distributor ->
                                     appComponent.preferences.pushDistributor = distributor
-                                }
+                                },
+                                token = sessionCreds.token
                             )
                         }
                     }

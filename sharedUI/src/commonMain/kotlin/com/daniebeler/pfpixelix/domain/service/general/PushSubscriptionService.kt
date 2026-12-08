@@ -10,7 +10,7 @@ import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 
 interface PushSubscriptionService {
-    fun subscribe(subscriptionDto: SubscribePushNotificationRequest): Flow<Resource<Unit>>
+    fun subscribe(subscriptionDto: SubscribePushNotificationRequest, token: String? = null): Flow<Resource<Unit>>
 }
 
 @Inject
@@ -27,5 +27,6 @@ class PushSubscriptionServiceDelegate(
             else -> pixelfed
         }
 
-    override fun subscribe(subscriptionDto: SubscribePushNotificationRequest) = current.subscribe(subscriptionDto)
+    override fun subscribe(subscriptionDto: SubscribePushNotificationRequest, token: String?) =
+        current.subscribe(subscriptionDto, token)
 }

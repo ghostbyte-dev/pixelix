@@ -59,7 +59,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        PushNotificationHandlerHolder.shared.notifyTapped()
+        let userInfo = response.notification.request.content.userInfo
+        let accountId = userInfo["account_id"] as? String
+            ?? WebPushNotificationHandler.decryptAndParse(userInfo: userInfo)?.accountId
+        PushNotificationHandlerHolder.shared.notifyTapped(accountId: accountId)
         completionHandler()
     }
 }

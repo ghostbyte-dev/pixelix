@@ -57,7 +57,7 @@ actual class Platform actual constructor(
     actual fun openAppSettings() {
     }
 
-    actual fun clearDeliveredNotifications() {
+    actual fun clearDeliveredNotifications(accountId: String?) {
     }
 }
 

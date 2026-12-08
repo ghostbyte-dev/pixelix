@@ -25,7 +25,7 @@ expect class Platform(
     fun pinWidget()
     fun hasPushNotificationPermission(): Boolean
     fun openAppSettings()
-    fun clearDeliveredNotifications()
+    fun clearDeliveredNotifications(accountId: String? = null)
 }
 
 data class PreparedAuthData(

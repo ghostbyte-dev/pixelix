@@ -421,9 +421,10 @@ interface VernissageApi {
     suspend fun getAllLicenses(): VernissagePagePaginatedResponse<VernissageLicenseDto>
 
     @Headers("Content-Type: application/json")
-    @POST("api/v1/push-subscriptions")
+    @POST
     suspend fun subscribePushNotifications(
-        @Header("Authorization") authorization: String? = null,
+        @Url url: String,
+        @Header("Authorization") authorization: String,
         @Body subscribeDto: SubscribePushNotificationRequest
     )
 

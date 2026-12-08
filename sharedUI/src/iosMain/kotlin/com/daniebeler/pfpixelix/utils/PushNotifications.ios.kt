@@ -1,15 +1,22 @@
 package com.daniebeler.pfpixelix.utils
 
 import co.touchlab.kermit.Logger
+import com.daniebeler.pfpixelix.domain.model.Credentials
 import com.daniebeler.pfpixelix.domain.service.general.PushSubscriptionService
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.SubscribePushNotificationRequest
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import platform.UIKit.UIApplication
 import platform.UIKit.registerForRemoteNotifications
 import platform.UserNotifications.UNAuthorizationOptionAlert
@@ -17,8 +24,6 @@ import platform.UserNotifications.UNAuthorizationOptionBadge
 import platform.UserNotifications.UNAuthorizationOptionSound
 import platform.UserNotifications.UNUserNotificationCenter
 import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
-import kotlin.time.Duration.Companion.milliseconds
 
 object ApnsTokenHolder {
     private val _token = MutableStateFlow<String?>(null)
@@ -74,34 +79,105 @@ object PushNotificationHandlerHolder {
     }
 }
 
-private suspend fun requestPushPermission(): Boolean = suspendCoroutine { cont ->
+private data class RegisteredPushSession(
+    val service: PushSubscriptionService,
+    val credentials: Credentials,
+    val keys: WebPushKeyPair
+)
+
+private val registeredSessions = mutableMapOf<String, RegisteredPushSession>()
+private val subscribedTokensByAccount = mutableMapOf<String, String>()
+private val stateMutex = Mutex()
+private val subscribeMutex = Mutex()
+private val pushScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+private var apnsObserverJob: Job? = null
+
+private suspend fun requestPushPermission(): Boolean = suspendCancellableCoroutine { cont ->
     UNUserNotificationCenter.currentNotificationCenter()
         .requestAuthorizationWithOptions(
             UNAuthorizationOptionAlert or UNAuthorizationOptionSound or UNAuthorizationOptionBadge
-        ) { granted, _ -> cont.resume(granted) }
+        ) { granted, _ ->
+            if (cont.isActive) cont.resume(granted)
+        }
 }
 
 private suspend fun subscribeEndpoint(
     pushSubscriptionService: PushSubscriptionService,
     apnsToken: String,
     keys: WebPushKeyPair,
-    token: String? = null
-) {
+    credentials: Credentials
+): Boolean {
     val endpoint = "https://vernissage-relay.fly.dev/push/${keys.environment}/$apnsToken/${keys.subscriptionId}"
-    Logger.d(tag = "PixelixPush") { "Subscribing push endpoint: $endpoint" }
+    Logger.d(tag = "PixelixPush") { "Subscribing push endpoint for ${credentials.key()}: $endpoint" }
 
+    var succeeded = false
     pushSubscriptionService.subscribe(
         SubscribePushNotificationRequest(
             endpoint = endpoint,
             userAgentPublicKey = keys.publicKey,
             auth = keys.auth
         ),
-        token = token
+        credentials = credentials
     ).collect { resource ->
         when (resource) {
-            is Resource.Loading -> Logger.d(tag = "PixelixPush") { "Subscribe: loading" }
-            is Resource.Success -> Logger.d(tag = "PixelixPush") { "Subscribe: success" }
-            is Resource.Error -> Logger.e(tag = "PixelixPush") { "Subscribe: error - ${resource.message}" }
+            is Resource.Loading -> Logger.d(tag = "PixelixPush") { "Subscribe (${credentials.key()}): loading" }
+            is Resource.Success -> {
+                Logger.d(tag = "PixelixPush") { "Subscribe (${credentials.key()}): success" }
+                succeeded = true
+            }
+            is Resource.Error -> Logger.e(tag = "PixelixPush") { "Subscribe (${credentials.key()}): error - ${resource.message}" }
+        }
+    }
+    return succeeded
+}
+
+private suspend fun syncSubscriptions(apnsToken: String) {
+    subscribeMutex.withLock {
+        val pending = stateMutex.withLock {
+            registeredSessions.entries
+                .filter { (accountKey, _) -> subscribedTokensByAccount[accountKey] != apnsToken }
+                .map { it.key to it.value }
+        }
+        for ((accountKey, session) in pending) {
+            val stillRegistered = stateMutex.withLock {
+                registeredSessions[accountKey] == session
+            }
+            if (!stillRegistered) continue
+
+            val succeeded = subscribeEndpoint(
+                pushSubscriptionService = session.service,
+                apnsToken = apnsToken,
+                keys = session.keys,
+                credentials = session.credentials
+            )
+            if (succeeded) {
+                stateMutex.withLock {
+                    if (registeredSessions[accountKey] == session) {
+                        subscribedTokensByAccount[accountKey] = apnsToken
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun ensureApnsObserverStarted() {
+    if (apnsObserverJob?.isActive == true) return
+    apnsObserverJob = pushScope.launch {
+        ApnsTokenHolder.token
+            .filter { !it.isNullOrBlank() }
+            .collect { apnsToken ->
+                val token = apnsToken ?: return@collect
+                syncSubscriptions(token)
+            }
+    }
+}
+
+fun unregisterPushSession(accountKey: String) {
+    pushScope.launch {
+        stateMutex.withLock {
+            registeredSessions.remove(accountKey)
+            subscribedTokensByAccount.remove(accountKey)
         }
     }
 }
@@ -109,15 +185,24 @@ private suspend fun subscribeEndpoint(
 actual suspend fun registerPushNotifications(
     context: Any?,
     pushSubscriptionService: PushSubscriptionService,
-    activeUser: String,
+    credentials: Credentials,
     distributorPreference: String,
-    setDistributorPreference: (distributor: String) -> Unit,
-    token: String?
+    setDistributorPreference: (distributor: String) -> Unit
 ) {
-    val keys = WebPushKeyProviderHolder.provider.loadOrCreate(activeUser)
+    val accountKey = credentials.key()
+    val keys = WebPushKeyProviderHolder.provider.loadOrCreate(accountKey)
     if (keys == null) {
-        Logger.d("pushNotifications") { "push notifications key generation failed" }
+        Logger.d("pushNotifications") { "push notifications key generation failed for $accountKey" }
         return
+    }
+
+    stateMutex.withLock {
+        registeredSessions[accountKey] = RegisteredPushSession(
+            service = pushSubscriptionService,
+            credentials = credentials,
+            keys = keys
+        )
+        ensureApnsObserverStarted()
     }
 
     if (!requestPushPermission()) {
@@ -129,19 +214,8 @@ actual suspend fun registerPushNotifications(
         UIApplication.sharedApplication.registerForRemoteNotifications()
     }
 
-    val apnsToken = withTimeoutOrNull(15_000.milliseconds) {
-        ApnsTokenHolder.token.first { !it.isNullOrBlank() }
+    val currentToken = ApnsTokenHolder.token.value
+    if (!currentToken.isNullOrBlank()) {
+        syncSubscriptions(currentToken)
     }
-
-    if (apnsToken.isNullOrBlank()) {
-        Logger.w(tag = "PixelixPush") { "APNs token not yet available; skipping immediate subscribe" }
-        return
-    }
-
-    subscribeEndpoint(
-        pushSubscriptionService = pushSubscriptionService,
-        apnsToken = apnsToken,
-        keys = keys,
-        token = token
-    )
 }

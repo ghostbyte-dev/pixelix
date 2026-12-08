@@ -18,6 +18,7 @@ import com.daniebeler.pfpixelix.widget.notifications.NotificationWidgetReceiver
 import dev.zacsweers.metro.Inject
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.path
+import org.unifiedpush.android.connector.UnifiedPush
 import java.io.File
 
 @Inject
@@ -84,7 +85,7 @@ actual class Platform actual constructor(
         }
     }
 
-    actual fun hasPushNotificationPermission(): Boolean {
+    actual suspend fun hasPushNotificationPermission(): Boolean {
         val test = NotificationManagerCompat.from(context).areNotificationsEnabled()
         Logger.d("notificationSettings") {
             "permission: $test"
@@ -117,6 +118,13 @@ actual class Platform actual constructor(
             if (notifAccountId == accountId) {
                 nm.cancel(sbn.tag, sbn.id)
             }
+        }
+    }
+
+    actual fun unregisterPushNotifications(accountKey: String, legacyAccountId: String?) {
+        UnifiedPush.unregister(context, accountKey)
+        if (!legacyAccountId.isNullOrEmpty() && legacyAccountId != accountKey) {
+            UnifiedPush.unregister(context, legacyAccountId)
         }
     }
 }

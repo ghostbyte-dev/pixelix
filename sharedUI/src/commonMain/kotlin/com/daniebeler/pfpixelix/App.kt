@@ -79,7 +79,7 @@ import com.daniebeler.pfpixelix.ui.navigation.appEntryProvider
 import com.daniebeler.pfpixelix.ui.navigation.rememberAppNavigationState
 import com.daniebeler.pfpixelix.ui.theme.PixelixTheme
 import com.daniebeler.pfpixelix.utils.end
-import com.daniebeler.pfpixelix.utils.registerPushNotifications
+import com.daniebeler.pfpixelix.utils.registerPushNotificationsForSessions
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
@@ -179,7 +179,7 @@ fun App(
             // Keep it outside the session key so login/logout does not dispose the active binding.
             BrowserIntegration()
 
-            key(activeUser) {
+            key(activeUser, activeUserName) {
                 val scope = rememberCoroutineScope()
                 val drawerState = rememberDrawerState(DrawerValue.Closed)
                 val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -203,16 +203,21 @@ fun App(
                         Logger.d(tag = "pushNotification") {
                             "navigate to notifications for account: $targetAccountId, activeUser=$activeUser"
                         }
-                        if (!targetAccountId.isNullOrEmpty() && targetAccountId != activeUser) {
+                        val currentKey = appComponent.authService.getCurrentSession()?.key()
+                        if (!targetAccountId.isNullOrEmpty() && targetAccountId != currentKey) {
                             val sessions = appComponent.authService.getAvailableSessions()
-                            val targetKey = sessions.sessions.values.firstOrNull {
-                                it.accountId == targetAccountId || it.key() == targetAccountId
-                            }?.key() ?: targetAccountId
+                            val targetCreds = sessions.sessions[targetAccountId]
+                                ?: sessions.sessions.values.firstOrNull {
+                                    it.key() == targetAccountId || it.accountId == targetAccountId
+                                }
+                            val targetKey = targetCreds?.key()
 
-                            if (sessions.sessions.containsKey(targetKey)) {
-                                appComponent.pushNotificationIntentHandler.onNotificationsOpen(targetAccountId)
+                            if (targetKey != null && targetKey != currentKey) {
                                 appComponent.authService.openSessionIfExist(targetKey)
-                                return@collect
+                                if (targetCreds.accountId != activeUser || targetCreds.acct != activeUserName) {
+                                    appComponent.pushNotificationIntentHandler.onNotificationsOpen(targetKey)
+                                    return@collect
+                                }
                             }
                         }
                         navController.navigate(Destination.HomeTabNotifications(refresh = true)) {
@@ -231,7 +236,7 @@ fun App(
                 // they'll continue to exist and run for the entire lifetime of the containing
                 // Activity/Fragment because you didn't actually destroy them properly,
                 // you just dropped any access to them
-                LaunchedEffect(activeUser) {
+                LaunchedEffect(activeUser, activeUserName) {
                     navController.clearBackStack(Destination.HomeTabFeeds)
                     navController.clearBackStack(Destination.HomeTabSearch)
                     navController.clearBackStack(Destination.HomeTabNewPost())
@@ -239,23 +244,16 @@ fun App(
                     navController.clearBackStack(Destination.HomeTabNotifications(refresh = true))
                     navController.clearBackStack(Destination.HomeTabOwnProfile)
 
-                    val capabilities = appComponent.authService.getCurrentCapabilities()
-
-                    if (capabilities.general.supportsPushNotifications) {
-                        val availableSessions = appComponent.authService.getAvailableSessions()
-                        for (sessionCreds in availableSessions.sessions.values) {
-                            registerPushNotifications(
-                                context = appComponent.context,
-                                pushSubscriptionService = appComponent.pushSubscriptionService,
-                                activeUser = sessionCreds.accountId,
-                                distributorPreference = appComponent.preferences.pushDistributor,
-                                setDistributorPreference = { distributor ->
-                                    appComponent.preferences.pushDistributor = distributor
-                                },
-                                token = sessionCreds.token
-                            )
+                    val availableSessions = appComponent.authService.getAvailableSessions()
+                    registerPushNotificationsForSessions(
+                        context = appComponent.context,
+                        pushSubscriptionService = appComponent.pushSubscriptionService,
+                        sessions = availableSessions.sessions.values,
+                        distributorPreference = appComponent.preferences.pushDistributor,
+                        setDistributorPreference = { distributor ->
+                            appComponent.preferences.pushDistributor = distributor
                         }
-                    }
+                    )
                 }
 
                 LaunchedEffect(appComponent.globalNavigator) {

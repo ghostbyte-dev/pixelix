@@ -234,7 +234,7 @@ abstract class AppComponent : ViewModelGraph {
                 // from the server) and once with it. For multipart uploads the first execute
                 // consumes the request body, so the retried authenticated request fails too.
                 session.credentials.value?.let { creds ->
-                    if (request.url.host != "api.fedisea.surf" && request.url.host != "pixelfed.org") {
+                    if (request.url.host == "err.or") {
                         request.url.set(host = Url(creds.serverUrl).host)
                     }
                 }
@@ -291,7 +291,7 @@ abstract class AppComponent : ViewModelGraph {
         }.apply {
             plugin(HttpSend).intercept { request ->
                 session.credentials.value?.let { creds ->
-                    if (request.url.host != "api.fedisea.surf" && request.url.host != "pixelfed.org") {
+                    if (request.url.host == "err.or") {
                         request.url.set(host = Url(creds.serverUrl).host)
                     }
                 }

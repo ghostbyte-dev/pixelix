@@ -66,8 +66,8 @@ class NotificationsViewModel(
 
     fun onNotificationsVisited() {
         isVisiting = true
-        val activeAccountId = authService.getCurrentSession()?.accountId
-        platform.clearDeliveredNotifications(activeAccountId)
+        val activeAccountKey = authService.getCurrentSession()?.key()
+        platform.clearDeliveredNotifications(activeAccountKey)
         badgeState.clear()
         markNotificationsAsRead(notificationsState.notifications)
         if (badgeState.count.value > 0 && !notificationsState.isLoading) {
@@ -80,8 +80,8 @@ class NotificationsViewModel(
     }
 
     fun onNotificationsLoaded(notifications: List<Notification>) {
-        val activeAccountId = authService.getCurrentSession()?.accountId
-        platform.clearDeliveredNotifications(activeAccountId)
+        val activeAccountKey = authService.getCurrentSession()?.key()
+        platform.clearDeliveredNotifications(activeAccountKey)
         markNotificationsAsRead(notifications)
     }
 

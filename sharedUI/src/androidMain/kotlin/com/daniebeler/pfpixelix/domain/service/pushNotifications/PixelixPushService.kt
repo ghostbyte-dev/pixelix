@@ -3,6 +3,7 @@ package com.daniebeler.pfpixelix.domain.service.pushNotifications
 import co.touchlab.kermit.Logger
 import com.daniebeler.pfpixelix.MyApplication.Companion.appComponent
 import com.daniebeler.pfpixelix.domain.model.PushNotification
+import com.daniebeler.pfpixelix.domain.service.general.BackendType
 import com.daniebeler.pfpixelix.domain.service.general.PushSubscriptionService
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissagePushPayloadDto
@@ -32,12 +33,15 @@ class PixelixPushService : PushService() {
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                Logger.d(tag = "PixelixPush") { "About to subscribe" }
+                Logger.d(tag = "PixelixPush") { "About to subscribe for $instance" }
                 val availableSessions = appComponent.authService.getAvailableSessions()
                 val targetCreds = availableSessions.sessions.values.firstOrNull {
-                    it.accountId == instance || it.key() == instance
+                    it.key() == instance || it.accountId == instance
                 }
-                val targetToken = targetCreds?.token
+                if (targetCreds == null || targetCreds.backendType != BackendType.VERNISSAGE) {
+                    Logger.d(tag = "PixelixPush") { "Skipping subscribe: no Vernissage session for $instance" }
+                    return@launch
+                }
 
                 pushSubscriptionRepository.subscribe(
                     SubscribePushNotificationRequest(
@@ -45,7 +49,7 @@ class PixelixPushService : PushService() {
                         userAgentPublicKey = publicKeySet.pubKey,
                         auth = publicKeySet.auth
                     ),
-                    token = targetToken
+                    credentials = targetCreds
                 ).collect { resource ->
                     when (resource) {
                         is Resource.Loading -> Logger.d(tag = "PixelixPush") { "Subscribe: loading" }
@@ -60,11 +64,15 @@ class PixelixPushService : PushService() {
     }
 
     override fun onMessage(message: PushMessage, instance: String) {
-        Logger.d(tag="PixelixPush") { "message" }
-        Logger.d(tag="PixelixPush") { message.content.toString(Charsets.UTF_8) }
-        val message = message.content.toString(Charsets.UTF_8)
+        if (!message.decrypted) {
+            Logger.w(tag = "PixelixPush") { "Received undecrypted push message for $instance" }
+            return
+        }
+        val payloadText = message.content.toString(Charsets.UTF_8)
+        Logger.d(tag = "PixelixPush") { "message" }
+        Logger.d(tag = "PixelixPush") { payloadText }
         appComponent.pushNotificationIntentHandler.onPushActivity()
-        val notification = decodeMessage(message)
+        val notification = decodeMessage(payloadText)
         if (notification != null) {
             Notifier(context).showNotification(notification, accountId = instance)
         }

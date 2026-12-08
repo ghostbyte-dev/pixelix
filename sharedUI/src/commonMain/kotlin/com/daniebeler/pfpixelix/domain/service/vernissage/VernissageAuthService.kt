@@ -23,6 +23,8 @@ import io.ktor.http.takeFrom
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
@@ -38,6 +40,7 @@ class VernissageAuthService(
     private val json: Json,
     private val platform: Platform
 ) : AuthService {
+    private val refreshMutex = Mutex()
     override val activeUser: Flow<String?> = session.credentials.map { it?.accountId }
     override val activeUserName: Flow<String?> = session.credentials.map { it?.acct }
 
@@ -108,7 +111,7 @@ class VernissageAuthService(
             displayName = account.displayname ?: account.username,
             avatar = account.avatar ?: "",
             serverUrl = serverUrl.toString(),
-            token = tokenResponse.accessToken + "test",
+            token = tokenResponse.accessToken,
             refreshToken = tokenResponse.refreshToken,
             clientId = clientId,
             clientSecret = "authData.clientSecret",
@@ -127,6 +130,39 @@ class VernissageAuthService(
             )
         }
         session.setCredentials(newCred)
+    }
+
+    suspend fun refreshSessionToken(credentials: Credentials): Credentials {
+        val targetKey = credentials.key()
+        return refreshMutex.withLock {
+            val storedCreds = sessionStorage.data.first().sessions[targetKey] ?: credentials
+            if (storedCreds.token != credentials.token) {
+                return@withLock storedCreds
+            }
+
+            val authApi = createVernissageAuthApi(Url(storedCreds.serverUrl), json)
+            val token = authApi.getTokenRefresh(
+                clientId = storedCreds.clientId,
+                refreshToken = storedCreds.refreshToken,
+                grantType = "refresh_token"
+            )
+
+            val updatedCred = storedCreds.copy(
+                token = token.accessToken,
+                refreshToken = token.refreshToken
+            )
+            sessionStorage.updateData { data ->
+                if (!data.sessions.containsKey(targetKey)) {
+                    data
+                } else {
+                    data.copy(sessions = data.sessions + (targetKey to updatedCred))
+                }
+            }
+            if (session.credentials.value?.key() == targetKey) {
+                session.setCredentials(updatedCred)
+            }
+            updatedCred
+        }
     }
 
     override suspend fun openSessionIfExist(key: String?) {
@@ -149,15 +185,25 @@ class VernissageAuthService(
 
 
     override suspend fun deleteSession(keyParam: String?) {
+        var removedCred: Credentials? = null
+        var remainingSessions: Map<String, Credentials> = emptyMap()
         sessionStorage.updateData { data ->
             val key = keyParam ?: data.activeKey
+            removedCred = key?.let { data.sessions[it] }
             val newSessions = data.sessions.filter { it.key != key }
+            remainingSessions = newSessions
             val newId = if (data.activeKey == key) {
                 newSessions.values.firstOrNull()?.key()
             } else {
                 data.activeKey
             }
             data.copy(sessions = newSessions, activeKey = newId)
+        }
+        removedCred?.takeIf { it.backendType == BackendType.VERNISSAGE }?.let { cred ->
+            val legacyId = cred.accountId.takeIf { id ->
+                remainingSessions.values.none { it.accountId == id }
+            }
+            platform.unregisterPushNotifications(cred.key(), legacyId)
         }
         if (keyParam == null) {
             savedSearchesService.clearSavedSearches()

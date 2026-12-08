@@ -130,15 +130,25 @@ class PixelfedAuthService(
 
 
     override suspend fun deleteSession(keyParam: String?) {
+        var removedCred: Credentials? = null
+        var remainingSessions: Map<String, Credentials> = emptyMap()
         sessionStorage.updateData { data ->
             val key = keyParam ?: data.activeKey
+            removedCred = key?.let { data.sessions[it] }
             val newSessions = data.sessions.filter { it.key != key }
+            remainingSessions = newSessions
             val newId = if (data.activeKey == key) {
                 newSessions.values.firstOrNull()?.key()
             } else {
                 data.activeKey
             }
             data.copy(sessions = newSessions, activeKey = newId)
+        }
+        removedCred?.takeIf { it.backendType == BackendType.VERNISSAGE }?.let { cred ->
+            val legacyId = cred.accountId.takeIf { id ->
+                remainingSessions.values.none { it.accountId == id }
+            }
+            platform.unregisterPushNotifications(cred.key(), legacyId)
         }
         if (keyParam == null) {
             savedSearchesService.clearSavedSearches()

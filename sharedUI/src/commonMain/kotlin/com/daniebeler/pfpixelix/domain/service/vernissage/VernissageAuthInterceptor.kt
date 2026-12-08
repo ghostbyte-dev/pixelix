@@ -27,7 +27,8 @@ class VernissageAuthInterceptor(
 ) : AuthInterceptor {
     private val refreshMutex = Mutex()
     override suspend fun Sender.intercept(request: HttpRequestBuilder): HttpClientCall {
-        if (!request.headers.contains(HttpHeaders.Authorization)) {
+        val hasExplicitAuth = request.headers.contains(HttpHeaders.Authorization)
+        if (!hasExplicitAuth) {
             val token = session.credentials.value?.token
             if (token != null) {
                 request.headers[HttpHeaders.Authorization] = "Bearer $token"
@@ -35,7 +36,7 @@ class VernissageAuthInterceptor(
         }
         val executedRequest = execute(request)
 
-        if (executedRequest.response.status == HttpStatusCode.Unauthorized) {
+        if (executedRequest.response.status == HttpStatusCode.Unauthorized && !hasExplicitAuth) {
 
             return try {
                 refreshToken()

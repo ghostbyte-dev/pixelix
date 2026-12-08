@@ -22,11 +22,14 @@ actual fun PushPermissionRequester(onRequested: () -> Unit) {
                 "not granted"
             }
         }
+        onRequested()
     }
 
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            onRequested()
         }
     }
 

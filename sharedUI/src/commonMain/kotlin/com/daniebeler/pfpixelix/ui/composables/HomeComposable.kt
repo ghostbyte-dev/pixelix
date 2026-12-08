@@ -87,7 +87,7 @@ fun HomeComposable(
 
     if (!viewModel.hasRequestedPushPermission) {
         PushPermissionRequester {
-            viewModel.hasRequestedPushPermission = true
+            viewModel.markPushPermissionRequested()
         }
     }
     Scaffold(

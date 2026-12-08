@@ -8,11 +8,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import co.touchlab.kermit.Logger
 import com.daniebeler.pfpixelix.di.LocalAppComponent
 import com.daniebeler.pfpixelix.ui.composables.widgets.CardButton
 import com.daniebeler.pfpixelix.utils.KmpContext
-import com.daniebeler.pfpixelix.utils.registerPushNotifications
+import com.daniebeler.pfpixelix.utils.registerPushNotificationsForSessions
 import kotlinx.coroutines.launch
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.component
@@ -25,7 +24,6 @@ fun PushDistributorPref() {
     val appComponent = LocalAppComponent.current
     val prefs = appComponent.preferences
     val distributor by prefs.pushDistributorFlow.collectAsState(prefs.pushDistributor)
-    val activeUser = appComponent.authService.activeUser.collectAsState("none")
 
     if (showAlert.value) {
         PushDistributorPrefDialog(
@@ -34,26 +32,17 @@ fun PushDistributorPref() {
         }, onDismiss = {
             showAlert.value = false
 
-            val capabilities = appComponent.authService.getCurrentCapabilities()
-            if (capabilities.general.supportsPushNotifications) {
-                Logger.d(tag = "pushNotification") {
-                    "active user: $activeUser"
-                }
-                scope.launch {
-                    val availableSessions = appComponent.authService.getAvailableSessions()
-                    for (sessionCreds in availableSessions.sessions.values) {
-                        registerPushNotifications(
-                            context = appComponent.context,
-                            pushSubscriptionService = appComponent.pushSubscriptionService,
-                            activeUser = sessionCreds.accountId,
-                            distributorPreference = appComponent.preferences.pushDistributor,
-                            setDistributorPreference = { distributor ->
-                                appComponent.preferences.pushDistributor = distributor
-                            },
-                            token = sessionCreds.token
-                        )
+            scope.launch {
+                val availableSessions = appComponent.authService.getAvailableSessions()
+                registerPushNotificationsForSessions(
+                    context = appComponent.context,
+                    pushSubscriptionService = appComponent.pushSubscriptionService,
+                    sessions = availableSessions.sessions.values,
+                    distributorPreference = appComponent.preferences.pushDistributor,
+                    setDistributorPreference = { distributor ->
+                        appComponent.preferences.pushDistributor = distributor
                     }
-                }
+                )
             }
         }, context = LocalAppComponent.current.context
         )

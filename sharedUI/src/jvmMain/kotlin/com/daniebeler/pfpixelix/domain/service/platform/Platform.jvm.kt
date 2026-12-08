@@ -53,7 +53,7 @@ actual class Platform actual constructor(
         return platformFile.toKmpUri()
     }
 
-    actual fun hasPushNotificationPermission(): Boolean {
+    actual suspend fun hasPushNotificationPermission(): Boolean {
         return false
     }
 
@@ -61,5 +61,8 @@ actual class Platform actual constructor(
     }
 
     actual fun clearDeliveredNotifications(accountId: String?) {
+    }
+
+    actual fun unregisterPushNotifications(accountKey: String, legacyAccountId: String?) {
     }
 }

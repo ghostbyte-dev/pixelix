@@ -200,10 +200,7 @@ class VernissageAuthService(
             data.copy(sessions = newSessions, activeKey = newId)
         }
         removedCred?.takeIf { it.backendType == BackendType.VERNISSAGE }?.let { cred ->
-            val legacyId = cred.accountId.takeIf { id ->
-                remainingSessions.values.none { it.accountId == id }
-            }
-            platform.unregisterPushNotifications(cred.key(), legacyId)
+            platform.unregisterPushNotifications(cred.key())
         }
         if (keyParam == null) {
             savedSearchesService.clearSavedSearches()

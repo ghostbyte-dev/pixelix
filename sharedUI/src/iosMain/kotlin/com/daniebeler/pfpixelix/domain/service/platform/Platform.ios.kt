@@ -117,17 +117,18 @@ actual class Platform actual constructor(
 
     actual fun pinWidget() {}
 
-    actual suspend fun hasPushNotificationPermission(): Boolean = suspendCancellableCoroutine { cont ->
-        UNUserNotificationCenter.currentNotificationCenter()
-            .getNotificationSettingsWithCompletionHandler { settings ->
-                if (!cont.isActive) return@getNotificationSettingsWithCompletionHandler
-                val status = settings?.authorizationStatus
-                cont.resume(
-                    status == UNAuthorizationStatusAuthorized ||
-                        status == UNAuthorizationStatusProvisional
-                )
-            }
-    }
+    actual suspend fun hasPushNotificationPermission(): Boolean =
+        suspendCancellableCoroutine { cont ->
+            UNUserNotificationCenter.currentNotificationCenter()
+                .getNotificationSettingsWithCompletionHandler { settings ->
+                    if (!cont.isActive) return@getNotificationSettingsWithCompletionHandler
+                    val status = settings?.authorizationStatus
+                    cont.resume(
+                        status == UNAuthorizationStatusAuthorized ||
+                                status == UNAuthorizationStatusProvisional
+                    )
+                }
+        }
 
     actual fun openAppSettings() {
         UIApplication.sharedApplication.openURL(
@@ -161,12 +162,8 @@ actual class Platform actual constructor(
         }
     }
 
-    actual fun unregisterPushNotifications(accountKey: String, legacyAccountId: String?) {
+    actual fun unregisterPushNotifications(accountKey: String) {
         unregisterPushSession(accountKey)
         WebPushKeyProviderHolder.provider.delete(accountKey)
-        if (!legacyAccountId.isNullOrEmpty() && legacyAccountId != accountKey) {
-            unregisterPushSession(legacyAccountId)
-            WebPushKeyProviderHolder.provider.delete(legacyAccountId)
-        }
     }
 }

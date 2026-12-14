@@ -60,7 +60,7 @@ actual class Platform actual constructor(
     actual fun clearDeliveredNotifications(accountId: String?) {
     }
 
-    actual fun unregisterPushNotifications(accountKey: String, legacyAccountId: String?) {
+    actual fun unregisterPushNotifications(accountKey: String) {
     }
 }
 

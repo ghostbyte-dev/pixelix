@@ -26,7 +26,7 @@ expect class Platform(
     suspend fun hasPushNotificationPermission(): Boolean
     fun openAppSettings()
     fun clearDeliveredNotifications(accountId: String? = null)
-    fun unregisterPushNotifications(accountKey: String, legacyAccountId: String? = null)
+    fun unregisterPushNotifications(accountKey: String)
 }
 
 data class PreparedAuthData(

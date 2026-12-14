@@ -121,10 +121,7 @@ actual class Platform actual constructor(
         }
     }
 
-    actual fun unregisterPushNotifications(accountKey: String, legacyAccountId: String?) {
+    actual fun unregisterPushNotifications(accountKey: String) {
         UnifiedPush.unregister(context, accountKey)
-        if (!legacyAccountId.isNullOrEmpty() && legacyAccountId != accountKey) {
-            UnifiedPush.unregister(context, legacyAccountId)
-        }
     }
 }

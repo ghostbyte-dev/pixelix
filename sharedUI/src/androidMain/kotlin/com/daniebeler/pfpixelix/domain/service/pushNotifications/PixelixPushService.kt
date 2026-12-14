@@ -36,7 +36,7 @@ class PixelixPushService : PushService() {
                 Logger.d(tag = "PixelixPush") { "About to subscribe for $instance" }
                 val availableSessions = appComponent.authService.getAvailableSessions()
                 val targetCreds = availableSessions.sessions.values.firstOrNull {
-                    it.key() == instance || it.accountId == instance
+                    it.key() == instance
                 }
                 if (targetCreds == null || targetCreds.backendType != BackendType.VERNISSAGE) {
                     Logger.d(tag = "PixelixPush") { "Skipping subscribe: no Vernissage session for $instance" }

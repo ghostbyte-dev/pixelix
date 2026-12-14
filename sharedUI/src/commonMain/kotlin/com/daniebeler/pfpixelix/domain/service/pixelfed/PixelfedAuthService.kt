@@ -128,7 +128,6 @@ class PixelfedAuthService(
         session.setCredentials(resolvedCredentials)
     }
 
-
     override suspend fun deleteSession(keyParam: String?) {
         var removedCred: Credentials? = null
         var remainingSessions: Map<String, Credentials> = emptyMap()
@@ -145,10 +144,7 @@ class PixelfedAuthService(
             data.copy(sessions = newSessions, activeKey = newId)
         }
         removedCred?.takeIf { it.backendType == BackendType.VERNISSAGE }?.let { cred ->
-            val legacyId = cred.accountId.takeIf { id ->
-                remainingSessions.values.none { it.accountId == id }
-            }
-            platform.unregisterPushNotifications(cred.key(), legacyId)
+            platform.unregisterPushNotifications(cred.key())
         }
         if (keyParam == null) {
             savedSearchesService.clearSavedSearches()

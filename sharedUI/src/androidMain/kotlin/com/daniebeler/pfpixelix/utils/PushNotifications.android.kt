@@ -20,21 +20,10 @@ actual suspend fun registerPushNotifications(
 
     val distributors = UnifiedPush.getDistributors(ctx)
     val hasPreferenceDistributor = distributors.firstOrNull { it == distributorPreference }
-    Logger.d("pushNotification") {
-        "user: $accountKey"
-    }
-    Logger.d("pushNotification") {
-        "distributors found: ${distributors.size} ($distributors)"
-    }
+
     if (hasPreferenceDistributor != null) {
-        Logger.d("pushNotification") {
-            "using preference distributor: $distributorPreference"
-        }
         UnifiedPush.saveDistributor(ctx, distributorPreference)
     } else {
-        Logger.d("pushNotification") {
-            "not using preference distributor: $distributorPreference"
-        }
         if (distributors.isEmpty()) {
             return
         }

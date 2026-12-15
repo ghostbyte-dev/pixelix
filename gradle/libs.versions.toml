@@ -1,6 +1,6 @@
 [versions]
-kotlin = "2.4.20"
-ksp = "2.3.6"
+kotlin = "2.5.0"
+ksp = "2.3.15"
 agp = "9.5.3"
 
 #https://github.com/JetBrains/compose-multiplatform/releases

@@ -15,6 +15,8 @@ interface PushSubscriptionService {
         subscriptionDto: SubscribePushNotificationRequest,
         credentials: Credentials
     ): Flow<Resource<Unit>>
+
+    suspend fun unsubscribe(credentials: Credentials)
 }
 
 @Inject
@@ -30,5 +32,10 @@ class PushSubscriptionServiceDelegate(
     ) = when (credentials.backendType) {
         BackendType.VERNISSAGE -> vernissage.subscribe(subscriptionDto, credentials)
         BackendType.PIXELFED -> pixelfed.subscribe(subscriptionDto, credentials)
+    }
+
+    override suspend fun unsubscribe(credentials: Credentials) = when (credentials.backendType) {
+        BackendType.VERNISSAGE -> vernissage.unsubscribe(credentials)
+        BackendType.PIXELFED -> pixelfed.unsubscribe(credentials)
     }
 }

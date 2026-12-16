@@ -13,4 +13,7 @@ class PixelfedPushSubscriptionService : PushSubscriptionService {
         credentials: Credentials
     ) = loadResource {
     }
+
+    override suspend fun unsubscribe(credentials: Credentials) {
+    }
 }

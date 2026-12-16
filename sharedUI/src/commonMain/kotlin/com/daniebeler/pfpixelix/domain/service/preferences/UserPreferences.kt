@@ -122,6 +122,38 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
 
     var pushDistributor by string("k_push_distributor", "")
     val pushDistributorFlow = stringFlow("k_push_distributor", "")
+
+    private val pushSubscriptionIdsKey = stringPreferencesKey("k_push_subscription_ids")
+
+    suspend fun getPushSubscriptionId(accountKey: String): String? {
+        val raw = dataStore.data.first()[pushSubscriptionIdsKey].orEmpty()
+        if (raw.isEmpty()) return null
+        val map = runCatching { Json.decodeFromString<Map<String, String>>(raw) }.getOrNull()
+        return map?.get(accountKey)
+    }
+
+    suspend fun setPushSubscriptionId(accountKey: String, subscriptionId: String?) {
+        dataStore.edit { prefs ->
+            val currentRaw = prefs[pushSubscriptionIdsKey].orEmpty()
+            val currentMap = if (currentRaw.isEmpty()) {
+                emptyMap()
+            } else {
+                runCatching { Json.decodeFromString<Map<String, String>>(currentRaw) }
+                    .getOrDefault(emptyMap())
+            }
+            val updatedMap = if (subscriptionId.isNullOrBlank()) {
+                currentMap - accountKey
+            } else {
+                currentMap + (accountKey to subscriptionId)
+            }
+            if (updatedMap.isEmpty()) {
+                prefs.remove(pushSubscriptionIdsKey)
+            } else {
+                prefs[pushSubscriptionIdsKey] = Json.encodeToString(updatedMap)
+            }
+        }
+    }
+
     private var _defaultVisibility: Int by Prop(intPreferencesKey("k_default_visibility"), Visibility.PUBLIC.ordinal)
     var defaultVisibility: Visibility
         get() = Visibility.entries.getOrElse(_defaultVisibility) { Visibility.PUBLIC }

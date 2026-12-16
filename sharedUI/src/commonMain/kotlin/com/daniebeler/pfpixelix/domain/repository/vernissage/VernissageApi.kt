@@ -20,6 +20,7 @@ import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissagePagePa
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissagePaginatedResponse
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissagePostContextDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissagePostDto
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissagePushSubscriptionDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageRelationshipDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageSearchDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageTagDto
@@ -426,6 +427,13 @@ interface VernissageApi {
         @Url url: String,
         @Header("Authorization") authorization: String,
         @Body subscribeDto: SubscribePushNotificationRequest
+    ): VernissagePushSubscriptionDto
+
+    @Headers("Content-Type: application/json")
+    @DELETE
+    suspend fun deletePushSubscription(
+        @Url url: String,
+        @Header("Authorization") authorization: String
     )
 
     @GET

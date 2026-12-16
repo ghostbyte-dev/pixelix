@@ -1,6 +1,7 @@
 package com.daniebeler.pfpixelix.domain.service.vernissage
 
 import androidx.datastore.core.DataStore
+import co.touchlab.kermit.Logger
 import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.model.Credentials
 import com.daniebeler.pfpixelix.domain.model.SessionStorage
@@ -8,6 +9,7 @@ import com.daniebeler.pfpixelix.domain.repository.vernissage.VernissageAuthApi.C
 import com.daniebeler.pfpixelix.domain.service.capabilities.Capabilities
 import com.daniebeler.pfpixelix.domain.service.general.AuthService
 import com.daniebeler.pfpixelix.domain.service.general.BackendType
+import com.daniebeler.pfpixelix.domain.service.general.PushSubscriptionService
 import com.daniebeler.pfpixelix.domain.service.general.Session
 import com.daniebeler.pfpixelix.domain.service.platform.Platform
 import com.daniebeler.pfpixelix.domain.service.platform.redirectUrl
@@ -20,15 +22,17 @@ import io.ktor.http.URLBuilder
 import io.ktor.http.Url
 import io.ktor.http.encodedPath
 import io.ktor.http.takeFrom
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.seconds
 
 @Inject
 @SingleIn(AppScope::class)
@@ -38,9 +42,9 @@ class VernissageAuthService(
     private val sessionStorage: DataStore<SessionStorage>,
     private val savedSearchesService: SavedSearchesService,
     private val json: Json,
-    private val platform: Platform
+    private val platform: Platform,
+    private val pushSubscriptionService: PushSubscriptionService
 ) : AuthService {
-    private val refreshMutex = Mutex()
     override val activeUser: Flow<String?> = session.credentials.map { it?.accountId }
     override val activeUserName: Flow<String?> = session.credentials.map { it?.acct }
 
@@ -132,39 +136,6 @@ class VernissageAuthService(
         session.setCredentials(newCred)
     }
 
-    suspend fun refreshSessionToken(credentials: Credentials): Credentials {
-        val targetKey = credentials.key()
-        return refreshMutex.withLock {
-            val storedCreds = sessionStorage.data.first().sessions[targetKey] ?: credentials
-            if (storedCreds.token != credentials.token) {
-                return@withLock storedCreds
-            }
-
-            val authApi = createVernissageAuthApi(Url(storedCreds.serverUrl), json)
-            val token = authApi.getTokenRefresh(
-                clientId = storedCreds.clientId,
-                refreshToken = storedCreds.refreshToken,
-                grantType = "refresh_token"
-            )
-
-            val updatedCred = storedCreds.copy(
-                token = token.accessToken,
-                refreshToken = token.refreshToken
-            )
-            sessionStorage.updateData { data ->
-                if (!data.sessions.containsKey(targetKey)) {
-                    data
-                } else {
-                    data.copy(sessions = data.sessions + (targetKey to updatedCred))
-                }
-            }
-            if (session.credentials.value?.key() == targetKey) {
-                session.setCredentials(updatedCred)
-            }
-            updatedCred
-        }
-    }
-
     override suspend fun openSessionIfExist(key: String?) {
         var resolvedCredentials: Credentials? = null
         sessionStorage.updateData { data ->
@@ -201,6 +172,17 @@ class VernissageAuthService(
         }
         removedCred?.takeIf { it.backendType == BackendType.VERNISSAGE }?.let { cred ->
             platform.unregisterPushNotifications(cred.key())
+            withContext(NonCancellable) {
+                withTimeoutOrNull(4.seconds) {
+                    runCatching {
+                        pushSubscriptionService.unsubscribe(cred)
+                    }.onFailure { e ->
+                        Logger.w(tag = "PixelixPush", throwable = e) {
+                            "Failed to unsubscribe push notifications on server for ${cred.key()}"
+                        }
+                    }
+                }
+            }
         }
         if (keyParam == null) {
             savedSearchesService.clearSavedSearches()

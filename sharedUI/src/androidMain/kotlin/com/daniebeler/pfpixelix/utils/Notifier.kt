@@ -6,10 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.net.toUri
-import co.touchlab.kermit.Logger
 import com.daniebeler.pfpixelix.AppActivity
 import com.daniebeler.pfpixelix.R
 import com.daniebeler.pfpixelix.domain.model.PushNotification
@@ -59,7 +56,7 @@ class Notifier(var context: Context) {
         val notificationBuilder =
             Notification.Builder(context, channelId)
 
-        val notification =
+        val builtNotification =
             notificationBuilder
                 .setExtras(extras)
                 .setTicker(notification.body)
@@ -67,22 +64,22 @@ class Notifier(var context: Context) {
                 .setShowWhen(true)
                 .setContentTitle(notification.title)
                 .setContentText(notification.body)
-                .setSmallIcon(R.drawable.ic_launcher_02_foreground)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)
-                .setCategory(NotificationCompat.CATEGORY_SOCIAL)
+                .setCategory(Notification.CATEGORY_SOCIAL)
                 .setOnlyAlertOnce(true)
                 .setStyle(Notification.BigTextStyle().bigText(notification.body))
                 .build()
 
         val notificationId =
             ThreadLocalRandom.current().nextInt()
-        nm.notify(accountId, notificationId, notification)
+        nm.notify(accountId, notificationId, builtNotification)
     }
 
     private fun createNotificationChannel() {
-        val name = context.packageName
-        val descriptionText = "Test notifications"
+        val name = context.getString(R.string.notifications)
+        val descriptionText = context.getString(R.string.notification_channel_description)
         val importance = NotificationManager.IMPORTANCE_DEFAULT
         val channel =
             NotificationChannel(channelId, name, importance).apply {

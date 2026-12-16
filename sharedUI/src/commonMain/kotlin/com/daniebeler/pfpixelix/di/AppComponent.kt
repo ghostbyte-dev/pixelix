@@ -40,6 +40,8 @@ import com.daniebeler.pfpixelix.domain.service.general.PostEditorService
 import com.daniebeler.pfpixelix.domain.service.general.PostEditorServiceDelegate
 import com.daniebeler.pfpixelix.domain.service.general.PostService
 import com.daniebeler.pfpixelix.domain.service.general.PostServiceDelegate
+import com.daniebeler.pfpixelix.domain.service.general.PushSubscriptionService
+import com.daniebeler.pfpixelix.domain.service.general.PushSubscriptionServiceDelegate
 import com.daniebeler.pfpixelix.domain.service.general.Session
 import com.daniebeler.pfpixelix.domain.service.general.NetworkProxyPlugin
 import com.daniebeler.pfpixelix.domain.service.general.TimelineService
@@ -57,6 +59,7 @@ import com.daniebeler.pfpixelix.ui.events.GlobalNavigator
 import com.daniebeler.pfpixelix.ui.events.GlobalNavigatorImpl
 import com.daniebeler.pfpixelix.ui.events.NotificationBadgeRefresher
 import com.daniebeler.pfpixelix.ui.events.NotificationBadgeState
+import com.daniebeler.pfpixelix.ui.events.PushNotificationIntentHandler
 import com.daniebeler.pfpixelix.ui.events.SearchFieldFocus
 import com.daniebeler.pfpixelix.ui.events.SystemFileShare
 import com.daniebeler.pfpixelix.ui.events.SystemUrlHandler
@@ -110,6 +113,7 @@ abstract class AppComponent : ViewModelGraph {
     abstract val systemFileShare: SystemFileShare
 
     abstract val accountIntentHandler: AccountIntentHandler
+    abstract val pushNotificationIntentHandler: PushNotificationIntentHandler
 
     abstract val authService: AuthService
     abstract val accountService: AccountService
@@ -123,6 +127,7 @@ abstract class AppComponent : ViewModelGraph {
     abstract val globalNavigator: GlobalNavigator
     abstract val notificationBadgeState: NotificationBadgeState
     abstract val directMessagesBadgeState: DirectMessagesBadgeState
+    abstract val pushSubscriptionService: PushSubscriptionService
 
     @Binds
     abstract val GlobalNavigatorImpl.bindGlobalNavigator: GlobalNavigator
@@ -162,6 +167,9 @@ abstract class AppComponent : ViewModelGraph {
 
     @Binds
     abstract val DirectMessagesServiceDelegate.provideDirectMessagesService: DirectMessagesService
+
+    @Binds
+    abstract val PushSubscriptionServiceDelegate.provideDirectMessagesService: PushSubscriptionService
 
     @Provides
     @SingleIn(AppScope::class)
@@ -231,7 +239,7 @@ abstract class AppComponent : ViewModelGraph {
                 // from the server) and once with it. For multipart uploads the first execute
                 // consumes the request body, so the retried authenticated request fails too.
                 session.credentials.value?.let { creds ->
-                    if (request.url.host != "api.fedisea.surf" && request.url.host != "pixelfed.org") {
+                    if (request.url.host == "err.or") {
                         request.url.set(host = Url(creds.serverUrl).host)
                     }
                 }
@@ -289,7 +297,7 @@ abstract class AppComponent : ViewModelGraph {
         }.apply {
             plugin(HttpSend).intercept { request ->
                 session.credentials.value?.let { creds ->
-                    if (request.url.host != "api.fedisea.surf" && request.url.host != "pixelfed.org") {
+                    if (request.url.host == "err.or") {
                         request.url.set(host = Url(creds.serverUrl).host)
                     }
                 }

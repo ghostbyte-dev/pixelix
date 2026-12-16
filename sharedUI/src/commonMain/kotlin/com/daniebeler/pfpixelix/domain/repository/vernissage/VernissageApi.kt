@@ -20,12 +20,14 @@ import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissagePagePa
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissagePaginatedResponse
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissagePostContextDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissagePostDto
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissagePushSubscriptionDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageRelationshipDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageSearchDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageTagDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageUnreadNotificationsCountDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageUploadedAttachment
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageVisibilityDto
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.SubscribePushNotificationRequest
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageMediaAttachmentMetadataRequest
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageReadDirectMessagesRequestDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageReblogRequest
@@ -36,6 +38,7 @@ import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.Vernissa
 import de.jensklingenberg.ktorfit.http.Body
 import de.jensklingenberg.ktorfit.http.DELETE
 import de.jensklingenberg.ktorfit.http.GET
+import de.jensklingenberg.ktorfit.http.Header
 import de.jensklingenberg.ktorfit.http.Headers
 import de.jensklingenberg.ktorfit.http.POST
 import de.jensklingenberg.ktorfit.http.PUT
@@ -417,6 +420,21 @@ interface VernissageApi {
 
     @GET("api/v1/licenses?page=1&size=100")
     suspend fun getAllLicenses(): VernissagePagePaginatedResponse<VernissageLicenseDto>
+
+    @Headers("Content-Type: application/json")
+    @POST
+    suspend fun subscribePushNotifications(
+        @Url url: String,
+        @Header("Authorization") authorization: String,
+        @Body subscribeDto: SubscribePushNotificationRequest
+    ): VernissagePushSubscriptionDto
+
+    @Headers("Content-Type: application/json")
+    @DELETE
+    suspend fun deletePushSubscription(
+        @Url url: String,
+        @Header("Authorization") authorization: String
+    )
 
     @GET
     suspend fun getNodeInfo(@Url domain: String): PixelfedNodeInfoDto

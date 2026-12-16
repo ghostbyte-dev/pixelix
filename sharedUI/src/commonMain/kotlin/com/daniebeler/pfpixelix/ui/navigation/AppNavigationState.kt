@@ -54,6 +54,7 @@ internal val navigationSavedStateConfiguration = SavedStateConfiguration {
             subclass(Destination.HomeTabNewPost::class, Destination.HomeTabNewPost.serializer())
             subclass(Destination.HomeTabNotifications::class, Destination.HomeTabNotifications.serializer())
             subclass(Destination.HomeTabOwnProfile::class, Destination.HomeTabOwnProfile.serializer())
+            subclass(Destination.NotificationSettings::class, Destination.NotificationSettings.serializer())
             subclass(Destination.Place::class, Destination.Place.serializer())
         }
     }
@@ -63,7 +64,8 @@ internal val topLevelDestinations: Set<Destination> = setOf(
     Destination.HomeTabFeeds,
     Destination.HomeTabSearch,
     Destination.HomeTabNewPost(),
-    Destination.HomeTabNotifications,
+    Destination.HomeTabNotifications(refresh = false),
+    Destination.HomeTabNotifications(refresh = true),
     Destination.HomeTabOwnProfile,
 )
 

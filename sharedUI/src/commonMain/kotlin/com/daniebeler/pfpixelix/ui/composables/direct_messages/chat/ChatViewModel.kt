@@ -13,6 +13,7 @@ import com.daniebeler.pfpixelix.domain.model.NewMessage
 import com.daniebeler.pfpixelix.domain.service.general.AuthService
 import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesService
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
+import com.daniebeler.pfpixelix.ui.events.PushNotificationIntentHandler
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
@@ -25,7 +26,8 @@ import kotlinx.coroutines.flow.onEach
 @Inject
 class ChatViewModel(
     private val directMessagesService: DirectMessagesService,
-    private val authService: AuthService
+    private val authService: AuthService,
+    pushNotificationIntentHandler: PushNotificationIntentHandler
 ) : ViewModel() {
 
     val currentAccountId: String
@@ -34,6 +36,15 @@ class ChatViewModel(
     var chatState by mutableStateOf(ChatState())
     var newMessage by mutableStateOf("")
     var newMessageState by mutableStateOf(NewMessageState())
+
+    init {
+        pushNotificationIntentHandler.pushRefreshSignals.onEach {
+            val resolvedConversationId = chatState.conversationId
+            if (resolvedConversationId != null) {
+                getChatMessages(resolvedConversationId, refreshing = false)
+            }
+        }.launchIn(viewModelScope)
+    }
 
     fun initializeChat(conversationId: String?, accountId: String?) {
         val resolvedConversationId = chatState.conversationId ?: conversationId

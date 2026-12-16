@@ -28,14 +28,18 @@ actual class Platform actual constructor(
             } catch (e: Throwable) {
                 println("Flatpak: Failed to open URL via xdg-open: ${e.message}")
                 runCatching {
-                    if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
+                    if (Desktop.isDesktopSupported() && Desktop.getDesktop()
+                            .isSupported(Desktop.Action.BROWSE)
+                    ) {
                         Desktop.getDesktop().browse(URI(url))
                     }
                 }
             }
         } else {
             try {
-                if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
+                if (Desktop.isDesktopSupported() && Desktop.getDesktop()
+                        .isSupported(Desktop.Action.BROWSE)
+                ) {
                     Desktop.getDesktop().browse(URI(url))
                 }
             } catch (e: Throwable) {
@@ -51,5 +55,18 @@ actual class Platform actual constructor(
     actual fun pinWidget() {}
     actual fun toSafeUri(platformFile: PlatformFile): KmpUri {
         return platformFile.toKmpUri()
+    }
+
+    actual suspend fun hasPushNotificationPermission(): Boolean {
+        return false
+    }
+
+    actual fun openAppSettings() {
+    }
+
+    actual fun clearDeliveredNotifications(accountId: String?) {
+    }
+
+    actual fun unregisterPushNotifications(accountKey: String) {
     }
 }

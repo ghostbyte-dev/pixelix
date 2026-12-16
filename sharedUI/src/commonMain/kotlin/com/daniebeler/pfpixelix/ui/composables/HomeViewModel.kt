@@ -26,11 +26,18 @@ class HomeViewModel(
 
     val capabilities = session.capabilities
     val defaultTab = prefs.defaultHomeTab
+    var hasRequestedPushPermission by mutableStateOf(prefs.hasRequestedPushPermission)
+        private set
     var isSwipeBetweenTabsEnabled by mutableStateOf(true)
     init {
         viewModelScope.launch {
             prefs.enableSwipeBetweenTabsFlow.collect { isSwipeBetweenTabsEnabled = it }
         }
+    }
+
+    fun markPushPermissionRequested() {
+        hasRequestedPushPermission = true
+        prefs.hasRequestedPushPermission = true
     }
 
     fun openUrl (url: String) {

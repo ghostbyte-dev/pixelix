@@ -46,6 +46,8 @@ slf4jSimple = "2.0.20"
 exifinterface = "1.4.2"
 metadataExtractor = "2.22.0"
 blurhash = "0.3.0"
+unifiedpush-connector = "3.3.5"
+embeddedFcmDistributor = "3.1.0"
 
 [libraries]
 
@@ -112,6 +114,8 @@ ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMultiplatfo
 ui-tooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.ref = "composeMultiplatform" }
 androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
 vanniktech-blurhash = { module = "com.vanniktech:blurhash", version.ref = "blurhash" }
+unifiedpush-connector = { group = "org.unifiedpush.android", name = "connector", version.ref = "unifiedpush-connector" }
+embedded-fcm-distributor = { group = "org.unifiedpush.android", name = "embedded-fcm-distributor", version.ref = "embeddedFcmDistributor" }
 metadata-extractor = { module = "com.drewnoakes:metadata-extractor", version.ref = "metadataExtractor" }
 
 maplibre-compose = { module = "org.maplibre.compose:maplibre-compose", version.ref = "maplibreCompose" }

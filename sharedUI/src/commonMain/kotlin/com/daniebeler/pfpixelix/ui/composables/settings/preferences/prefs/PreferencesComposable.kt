@@ -44,6 +44,7 @@ import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.HideSensitiveContentPref
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.LogoutPref
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.MoreSettingsPref
+import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.NotificationSettingsPref
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.RepostSettingsPref
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.SwipeBetweenTimelines
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.ThemePref
@@ -134,6 +135,10 @@ fun PreferencesComposable(
             if (PlatformFeatures.customAppIcon) {
                 val icon = viewModel.appIcon.collectAsState()
                 CustomizeAppIconPref(navController, closePreferencesDrawer, icon.value)
+            }
+
+            if (viewModel.capabilities.value.general.supportsPushNotifications) {
+                NotificationSettingsPref(navController, closePreferencesDrawer)
             }
 
             ThemePref()

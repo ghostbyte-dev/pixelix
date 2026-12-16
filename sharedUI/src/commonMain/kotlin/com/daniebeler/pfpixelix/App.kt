@@ -62,6 +62,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
+import co.touchlab.kermit.Logger
 import coil3.compose.AsyncImage
 import com.daniebeler.pfpixelix.di.AppComponent
 import com.daniebeler.pfpixelix.di.LocalAppComponent
@@ -75,6 +76,7 @@ import com.daniebeler.pfpixelix.ui.navigation.appEntryProvider
 import com.daniebeler.pfpixelix.ui.navigation.rememberAppNavigationState
 import com.daniebeler.pfpixelix.ui.theme.PixelixTheme
 import com.daniebeler.pfpixelix.utils.end
+import com.daniebeler.pfpixelix.utils.registerPushNotificationsForSessions
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -99,11 +101,15 @@ val LocalSnackbarPresenter = compositionLocalOf<(String) -> Unit> {
     error("No LocalSnackbarPresenter provided")
 }
 
+private data class PendingNotificationNavigation(
+    val sessionKey: String?,
+    val nonce: Long
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun App(
-    appComponent: AppComponent,
-    exitApp: () -> Unit
+    appComponent: AppComponent, exitApp: () -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
     DisposableEffect(uriHandler) {
@@ -114,6 +120,33 @@ fun App(
         }
     }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val coroutineScope = rememberCoroutineScope()
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                if (appComponent.systemUrlHandler.isAuthInProgress) {
+                    coroutineScope.launch {
+                        delay(200.milliseconds)
+                        appComponent.systemUrlHandler.cancelWaiting()
+                    }
+                }
+                if (appComponent.authService.getCurrentSession() != null) {
+                    appComponent.notificationBadgeRefresher.refresh()
+                    appComponent.directMessagesBadgeRefresher.refresh()
+                }
+            }
+        }
+
+        lifecycleOwner.lifecycle.addObserver(observer)
+
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+
     CompositionLocalProvider(
         LocalAppComponent provides appComponent,
         LocalMetroViewModelFactory provides appComponent.metroViewModelFactory
@@ -121,6 +154,11 @@ fun App(
         PixelixTheme {
             var activeUser by remember { mutableStateOf<String?>("unknown") }
             var activeUserName by remember { mutableStateOf<String?>(null) }
+            var activeSessionKey by remember { mutableStateOf<String?>(null) }
+            var pendingNotificationNavigation by remember {
+                mutableStateOf<PendingNotificationNavigation?>(null)
+            }
+            var notificationNavNonce by remember { mutableStateOf(0L) }
             LaunchedEffect(Unit) {
                 appComponent.preferences.preload()
                 val authService = appComponent.authService
@@ -131,6 +169,7 @@ fun App(
 
                 launch {
                     authService.activeUser.collect {
+                        activeSessionKey = authService.getCurrentSession()?.key()
                         activeUser = it
                     }
                 }
@@ -146,7 +185,34 @@ fun App(
             // Keep it outside the session key so login/logout does not dispose the active binding.
             BrowserIntegration()
 
-            key(activeUser) {
+            LaunchedEffect(Unit) {
+                appComponent.pushNotificationIntentHandler.pendingNotifications.collect { targetAccountId ->
+                    Logger.d(tag = "pushNotification") {
+                        "navigate to notifications for account: $targetAccountId, activeUser=$activeUser, activeSessionKey=$activeSessionKey"
+                    }
+                    val currentKey = appComponent.authService.getCurrentSession()?.key()
+                    if (!targetAccountId.isNullOrEmpty() && targetAccountId != currentKey) {
+                        val sessions = appComponent.authService.getAvailableSessions()
+                        val targetCreds = sessions.sessions[targetAccountId]
+                            ?: sessions.sessions.values.firstOrNull {
+                                it.key() == targetAccountId || it.accountId == targetAccountId
+                            }
+                        val targetKey = targetCreds?.key()
+
+                        if (targetKey != null && targetKey != currentKey) {
+                            appComponent.authService.openSessionIfExist(targetKey)
+                        }
+                    }
+                    val resolvedKey = appComponent.authService.getCurrentSession()?.key()
+                    notificationNavNonce += 1L
+                    pendingNotificationNavigation = PendingNotificationNavigation(
+                        sessionKey = resolvedKey,
+                        nonce = notificationNavNonce
+                    )
+                }
+            }
+
+            key(activeSessionKey, activeUser, activeUserName) {
                 val scope = rememberCoroutineScope()
                 val drawerState = rememberDrawerState(DrawerValue.Closed)
                 val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -165,17 +231,46 @@ fun App(
                     }
                 }
 
+                LaunchedEffect(pendingNotificationNavigation) {
+                    val pending = pendingNotificationNavigation ?: return@LaunchedEffect
+                    if (pending.sessionKey == activeSessionKey) {
+                        pendingNotificationNavigation = null
+                        if (activeUser != null) {
+                            navController.navigate(Destination.HomeTabNotifications(refresh = true)) {
+                                launchSingleTop = true
+                                restoreState = true
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    inclusive = false
+                                    saveState = true
+                                }
+                            }
+                        }
+                    }
+                }
+
                 //Note that wrapping something in key
                 // won't actually clean up any ViewModel instances associated with destinations -
                 // they'll continue to exist and run for the entire lifetime of the containing
                 // Activity/Fragment because you didn't actually destroy them properly,
                 // you just dropped any access to them
-                LaunchedEffect(activeUser) {
+                LaunchedEffect(activeSessionKey, activeUser, activeUserName) {
                     navController.clearBackStack(Destination.HomeTabFeeds)
                     navController.clearBackStack(Destination.HomeTabSearch)
                     navController.clearBackStack(Destination.HomeTabNewPost())
-                    navController.clearBackStack(Destination.HomeTabNotifications)
+                    navController.clearBackStack(Destination.HomeTabNotifications(refresh = false))
+                    navController.clearBackStack(Destination.HomeTabNotifications(refresh = true))
                     navController.clearBackStack(Destination.HomeTabOwnProfile)
+
+                    val availableSessions = appComponent.authService.getAvailableSessions()
+                    registerPushNotificationsForSessions(
+                        context = appComponent.context,
+                        pushSubscriptionService = appComponent.pushSubscriptionService,
+                        sessions = availableSessions.sessions.values,
+                        distributorPreference = appComponent.preferences.pushDistributor,
+                        setDistributorPreference = { distributor ->
+                            appComponent.preferences.pushDistributor = distributor
+                        }
+                    )
                 }
 
                 LaunchedEffect(appComponent.globalNavigator) {
@@ -264,8 +359,10 @@ fun App(
                                         modifier = Modifier.align(Alignment.BottomCenter)
                                     ) {
                                         BottomBarFloating(
-                                            navController, navigationState.currentDestination,
-                                            navigationState.currentTopLevel, scrollBehaviorBottom
+                                            navController,
+                                            navigationState.currentDestination,
+                                            navigationState.currentTopLevel,
+                                            scrollBehaviorBottom
                                         )
 
                                     }
@@ -334,7 +431,7 @@ private enum class HomeTab(
         Res.string.search
     ),
     Notifications(
-        Destination.HomeTabNotifications,
+        Destination.HomeTabNotifications(refresh = false),
         Res.drawable.notifications,
         Res.drawable.notifications_strong,
         Res.string.notifications
@@ -378,7 +475,7 @@ private fun BottomBarFloating(
         )
     ) {
         HomeTab.entries.forEachIndexed { _, tab ->
-            val isSelected = currentTopLevel == tab.destination
+            val isSelected = currentDestination == tab.destination
 
 
             val containerColor =
@@ -426,9 +523,7 @@ private fun BottomBarFloating(
                 }
                 if (tab == HomeTab.Notifications && unreadCount > 0) {
                     Badge(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .offset(x = (-4).dp, y = 4.dp)
+                        modifier = Modifier.align(Alignment.TopEnd).offset(x = (-4).dp, y = 4.dp)
                     ) {
                         Text(if (unreadCount > 99) "99+" else unreadCount.toString())
                     }

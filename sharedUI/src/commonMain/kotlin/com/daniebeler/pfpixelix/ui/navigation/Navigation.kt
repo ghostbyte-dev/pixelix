@@ -34,6 +34,7 @@ import com.daniebeler.pfpixelix.ui.composables.settings.followed_hashtags.Follow
 import com.daniebeler.pfpixelix.ui.composables.settings.icon_selection.IconSelectionComposable
 import com.daniebeler.pfpixelix.ui.composables.settings.liked_posts.LikedPostsComposable
 import com.daniebeler.pfpixelix.ui.composables.settings.muted_accounts.MutedAccountsComposable
+import com.daniebeler.pfpixelix.ui.composables.settings.notification_settings.NotificationSettingsComposable
 import com.daniebeler.pfpixelix.ui.composables.single_post.SinglePostComposable
 import com.daniebeler.pfpixelix.ui.composables.timelines.hashtag_timeline.HashtagTimelineComposable
 import com.daniebeler.pfpixelix.ui.composables.timelines.parametric_timeline_screens.CameraTimelineComposable
@@ -103,6 +104,9 @@ sealed interface Destination : NavKey {
     data object IconSelection : Destination
 
     @Serializable
+    data object NotificationSettings : Destination
+
+    @Serializable
     data object MutedAccounts : Destination
 
     @Serializable
@@ -160,7 +164,17 @@ sealed interface Destination : NavKey {
     data class HomeTabNewPost(val uris: List<String> = emptyList()) : Destination
 
     @Serializable
-    data object HomeTabNotifications : Destination
+    data class HomeTabNotifications(val refresh: Boolean) : Destination {
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (other == null || this::class != other::class) return false
+            return true
+        }
+
+        override fun hashCode(): Int {
+            return HomeTabNotifications.hashCode()
+        }
+    }
 
     @Serializable
     data object HomeTabOwnProfile : Destination
@@ -171,13 +185,19 @@ internal fun appEntryProvider(
     openPreferencesDrawer: () -> Unit,
     exitApp: () -> Unit
 ) = entryProvider<NavKey> {
+    val noTransitionMetadata = metadata {
+        put(NavDisplay.TransitionKey) { EnterTransition.None togetherWith ExitTransition.None }
+        put(NavDisplay.PopTransitionKey) { EnterTransition.None togetherWith ExitTransition.None }
+        put(NavDisplay.PredictivePopTransitionKey) { EnterTransition.None togetherWith ExitTransition.None }
+    }
+
     entry<Destination.FirstLogin> {
         Dialog(onDismissRequest = exitApp, properties = EdgeToEdgeDialogProperties()) {
             LoginComposable(navController = navigator)
         }
     }
 
-    entry<Destination.NewPost> { args ->
+    entry<Destination.NewPost>(metadata = noTransitionMetadata) { args ->
         val imageUris: List<KmpUri> = args.uris.map { it.toKmpUri() }
         PostEditorComposable(navigator, imageUris)
     }
@@ -186,12 +206,6 @@ internal fun appEntryProvider(
         metadata = DialogSceneStrategy.dialog(EdgeToEdgeDialogProperties())
     ) {
         LoginComposable(true, navigator)
-    }
-
-    val noTransitionMetadata = metadata {
-        put(NavDisplay.TransitionKey) { EnterTransition.None togetherWith ExitTransition.None }
-        put(NavDisplay.PopTransitionKey) { EnterTransition.None togetherWith ExitTransition.None }
-        put(NavDisplay.PredictivePopTransitionKey) { EnterTransition.None togetherWith ExitTransition.None }
     }
 
     entry<Destination.HomeTabFeeds>(metadata = noTransitionMetadata) {
@@ -207,8 +221,8 @@ internal fun appEntryProvider(
         PostEditorComposable(navigator, imageUris)
     }
 
-    entry<Destination.HomeTabNotifications>(metadata = noTransitionMetadata) {
-        NotificationsComposable(navigator)
+    entry<Destination.HomeTabNotifications>(metadata = noTransitionMetadata) { args ->
+        NotificationsComposable(navigator, refresh = args.refresh)
     }
 
     entry<Destination.HomeTabOwnProfile>(metadata = noTransitionMetadata) {
@@ -263,6 +277,10 @@ internal fun appEntryProvider(
         IconSelectionComposable(navigator)
     }
 
+    entry<Destination.NotificationSettings> {
+        NotificationSettingsComposable(navigator)
+    }
+
     entry<Destination.EditPost> { args ->
         val viewModel: PostEditorViewModel =
             metroViewModel(key = "edit-post-${args.id}")
@@ -304,7 +322,7 @@ internal fun appEntryProvider(
         AboutPixelixComposable(navigator)
     }
 
-    entry<Destination.OwnProfile> {
+    entry<Destination.OwnProfile>(metadata = noTransitionMetadata) {
         OwnProfileComposable(navigator, openPreferencesDrawer)
     }
 
@@ -325,7 +343,7 @@ internal fun appEntryProvider(
         CollectionComposable(navigator, collectionId = args.id)
     }
 
-    entry<Destination.Search> { args ->
+    entry<Destination.Search>(metadata = noTransitionMetadata) { args ->
         ExploreComposable(navigator, args.page)
     }
 

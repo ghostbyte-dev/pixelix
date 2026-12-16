@@ -23,6 +23,10 @@ expect class Platform(
     fun dismissBrowser()
     fun shareText(text: String)
     fun pinWidget()
+    suspend fun hasPushNotificationPermission(): Boolean
+    fun openAppSettings()
+    fun clearDeliveredNotifications(accountId: String? = null)
+    fun unregisterPushNotifications(accountKey: String)
 }
 
 data class PreparedAuthData(

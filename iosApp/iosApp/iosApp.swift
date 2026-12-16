@@ -1,8 +1,9 @@
 import UIKit
+import UserNotifications
 import ComposeApp
 
 @main
-class AppDelegate: UIResponder, UIApplicationDelegate {
+class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     var window: UIWindow?
     let urlCallback = IosUrlCallback()
 
@@ -10,20 +11,58 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
-        window = UIWindow(frame: UIScreen.main.bounds)
-        if let window = window {
-            window.rootViewController = AppViewControllerKt.AppViewController(urlCallback: urlCallback)
-            window.makeKeyAndVisible()
-        }
+        WebPushKeyProviderHolder.shared.provider = SwiftWebPushKeyProvider()
+        UNUserNotificationCenter.current().delegate = self
         return true
     }
-    
+
     func application(
         _ application: UIApplication,
-        open url: URL,
-        options: [UIApplication.OpenURLOptionsKey: Any] = [:]
-    ) -> Bool {
-        urlCallback.onRedirect(url.absoluteString)
-        return true
+        didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+    ) {
+        let hex = deviceToken.map { String(format: "%02x", $0) }.joined()
+        ApnsTokenHolder.shared.onToken(hex: hex)
+    }
+
+    func application(
+        _ application: UIApplication,
+        didFailToRegisterForRemoteNotificationsWithError error: Error
+    ) {
+        print("PUSH Failed to register for remote notifications: \(error)")
+    }
+
+    func application(
+        _ application: UIApplication,
+        configurationForConnecting connectingSceneSession: UISceneSession,
+        options: UIScene.ConnectionOptions
+    ) -> UISceneConfiguration {
+        let config = UISceneConfiguration(
+            name: "Default Configuration",
+            sessionRole: connectingSceneSession.role
+        )
+        config.delegateClass = SceneDelegate.self
+        return config
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        PushNotificationHandlerHolder.shared.notifyReceived()
+        completionHandler([.banner, .list, .sound, .badge])
+    }
+
+    // User tapped the notification
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let userInfo = response.notification.request.content.userInfo
+        let accountId = userInfo["account_id"] as? String
+            ?? WebPushNotificationHandler.decryptAndParse(userInfo: userInfo)?.accountId
+        PushNotificationHandlerHolder.shared.notifyTapped(accountId: accountId)
+        completionHandler()
     }
 }

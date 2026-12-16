@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
+import co.touchlab.kermit.Logger
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.dialogs.init
 import java.io.File
@@ -23,6 +24,7 @@ class AppActivity : ComponentActivity() {
         MyApplication.currentActivity = WeakReference(this)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
 
         setContent {
             App(MyApplication.appComponent) { finish() }
@@ -64,6 +66,9 @@ class AppActivity : ComponentActivity() {
         val username = intent.getStringExtra("username")
         if (destination == "profile" && accountId != null && username != null) {
             onExternalNotification(accountId, username)
+        } else if (destination == "push_notification") {
+            val pushNotificationIntentHandler = MyApplication.appComponent.pushNotificationIntentHandler
+            pushNotificationIntentHandler.onNotificationsOpen(accountId)
         }
     }
 

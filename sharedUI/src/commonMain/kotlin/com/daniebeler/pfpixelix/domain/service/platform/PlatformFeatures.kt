@@ -9,4 +9,5 @@ expect object PlatformFeatures {
     val supportsDynamicColors: Boolean
     val supportsSponsorship: Boolean
     val supportsPullToRefresh: Boolean
+    val pushDistributorSelector: Boolean
 }

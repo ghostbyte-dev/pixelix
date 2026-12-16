@@ -26,13 +26,14 @@ fun CardButton(
     leadingIcon: DrawableResource,
     title: String,
     desc: String? = null,
-    trailingContent: DrawableResource,
+    trailingContent: DrawableResource? = null,
     onClick: () -> Unit = {},
+    cardColor: Color = MaterialTheme.colorScheme.primaryContainer,
+    textColor: Color = MaterialTheme.colorScheme.onPrimaryContainer
 ) {
     val shape: Shape = MaterialTheme.shapes.medium
-    val textColor: Color = MaterialTheme.colorScheme.onPrimaryContainer
     val cardColors = CardDefaults.cardColors(
-        containerColor = MaterialTheme.colorScheme.primaryContainer
+        containerColor = cardColor
     )
 
 
@@ -61,7 +62,7 @@ fun CardButton(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Medium,
-                    color = Color.Unspecified
+                    color = textColor
                 )
                 if (desc != null) {
                     Text(
@@ -70,16 +71,18 @@ fun CardButton(
                         modifier = Modifier.padding(top = 2.dp),
                         maxLines = 5,
                         overflow = TextOverflow.Ellipsis,
-                        color = Color.Unspecified
+                        color = textColor
                     )
                 }
             }
-            Box(Modifier.padding(start = 14.dp, end = 10.dp)) {
-                Icon(
-                    imageVector = vectorResource(trailingContent),
-                    contentDescription = "open",
-                    tint = textColor
-                )
+            trailingContent?.let {
+                Box(Modifier.padding(start = 14.dp, end = 10.dp)) {
+                    Icon(
+                        imageVector = vectorResource(it),
+                        contentDescription = "open",
+                        tint = textColor
+                    )
+                }
             }
         }
     }

@@ -3,6 +3,7 @@ package com.daniebeler.pfpixelix.domain.service.general
 import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.model.Credentials
 import com.daniebeler.pfpixelix.domain.model.SessionStorage
+import com.daniebeler.pfpixelix.domain.service.capabilities.Capabilities
 import com.daniebeler.pfpixelix.domain.service.pixelfed.PixelfedAuthService
 import com.daniebeler.pfpixelix.domain.service.vernissage.VernissageAuthService
 import dev.zacsweers.metro.Inject
@@ -34,6 +35,7 @@ interface AuthService {
     suspend fun updateSessionAvatar(accountId: String, avatarUrl: String)
 
     fun getCurrentSession(): Credentials?
+    fun getCurrentCapabilities(): Capabilities
 
     fun getServerUrl(host: String): Url {
         require(isValidHost(host)) { "The host is invalid '$host'" }
@@ -69,4 +71,5 @@ class AuthServiceDelegate(
         current.updateSessionAvatar(accountId, avatarUrl)
 
     override fun getCurrentSession(): Credentials? = current.getCurrentSession()
+    override fun getCurrentCapabilities(): Capabilities = current.getCurrentCapabilities()
 }

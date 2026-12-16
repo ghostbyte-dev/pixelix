@@ -50,6 +50,19 @@ actual class Platform actual constructor(
     actual fun shareText(text: String) {}
 
     actual fun pinWidget() {}
+
+    actual suspend fun hasPushNotificationPermission(): Boolean {
+        return false
+    }
+
+    actual fun openAppSettings() {
+    }
+
+    actual fun clearDeliveredNotifications(accountId: String?) {
+    }
+
+    actual fun unregisterPushNotifications(accountKey: String) {
+    }
 }
 
 private fun buildLauncherUrl(host: String, backendType: String, redirectUrl: String): String = js(

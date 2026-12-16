@@ -13,6 +13,7 @@ import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesReadTracker
 import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesService
 import com.daniebeler.pfpixelix.domain.service.general.ExploreService
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
+import com.daniebeler.pfpixelix.ui.events.PushNotificationIntentHandler
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
@@ -27,7 +28,8 @@ class ConversationsViewModel(
     private val dmService: DirectMessagesService,
     private val exploreService: ExploreService,
     private val authService: AuthService,
-    private val readTracker: DirectMessagesReadTracker
+    private val readTracker: DirectMessagesReadTracker,
+    private val pushNotificationIntentHandler: PushNotificationIntentHandler
 ) : ViewModel() {
 
     val currentAccountId: String
@@ -41,6 +43,13 @@ class ConversationsViewModel(
     init {
         getConversations(refreshing = false)
         observeReadConversations()
+        observePushRefreshSignals()
+    }
+
+    private fun observePushRefreshSignals() {
+        pushNotificationIntentHandler.pushRefreshSignals.onEach {
+            getConversations(refreshing = false)
+        }.launchIn(viewModelScope)
     }
 
     private fun observeReadConversations() {

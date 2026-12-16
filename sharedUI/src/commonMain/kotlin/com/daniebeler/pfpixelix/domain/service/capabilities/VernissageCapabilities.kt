@@ -3,6 +3,7 @@ package com.daniebeler.pfpixelix.domain.service.capabilities
 val VernissageCapabilities = Capabilities(
     general = GeneralCapabilities(
         supportsDMs = true,
+        supportsDMRequests = false,
         supportsPushNotifications = true
     ), post = PostCapabilities(
         showCameraMetadata = true, showLikedBy = false

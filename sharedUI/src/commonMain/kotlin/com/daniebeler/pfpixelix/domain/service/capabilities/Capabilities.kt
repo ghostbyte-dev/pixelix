@@ -13,6 +13,7 @@ data class Capabilities(
 
 data class GeneralCapabilities(
     val supportsDMs: Boolean,
+    val supportsDMRequests: Boolean,
     val supportsPushNotifications: Boolean
 )
 

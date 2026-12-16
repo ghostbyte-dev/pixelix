@@ -4,6 +4,7 @@ import com.daniebeler.pfpixelix.domain.model.Conversation
 import com.daniebeler.pfpixelix.domain.model.NewMessage
 import com.daniebeler.pfpixelix.domain.model.PagePaginatedResponse
 import com.daniebeler.pfpixelix.domain.repository.pixelfed.PixelfedApi
+import com.daniebeler.pfpixelix.domain.service.general.ConversationFilter
 import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesService
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedReadConversationRequest
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedSendMessageRequestDto
@@ -22,17 +23,18 @@ class PixelfedDirectMessagesService(
     private val json: Json
 ): DirectMessagesService {
 
-    private var nextCursor: String? = null
+    private val nextCursors = mutableMapOf<ConversationFilter, String?>()
 
     override fun getConversations(
         page: Int,
-        size: Int
+        size: Int,
+        filter: ConversationFilter
     ): Flow<Resource<PagePaginatedResponse<Conversation>>> = flow {
         emit(Resource.Loading())
         try {
             if (page == 1) {
-                nextCursor = null
-            } else if (nextCursor == null) {
+                nextCursors[filter] = null
+            } else if (nextCursors[filter] == null) {
                 emit(
                     Resource.Success(
                         PagePaginatedResponse(
@@ -46,11 +48,15 @@ class PixelfedDirectMessagesService(
                 return@flow
             }
 
-            val response = api.getConversations(filter = "primary", limit = size, cursor = nextCursor)
-            nextCursor = response.meta?.nextCursor
+            val response = api.getConversations(
+                filter = filter.apiValue,
+                limit = size,
+                cursor = nextCursors[filter]
+            )
+            nextCursors[filter] = response.meta?.nextCursor
 
             val conversations = response.data.map { it.toDomain() }
-            val hasMore = !nextCursor.isNullOrEmpty()
+            val hasMore = !nextCursors[filter].isNullOrEmpty()
             val total = if (hasMore) (page * size) + 1 else (page - 1) * size + conversations.size
 
             emit(
@@ -108,6 +114,11 @@ class PixelfedDirectMessagesService(
             conversationId = conversationId,
             request = if (messageId != null) PixelfedReadConversationRequest(messageId) else null
         )
+        Unit
+    }
+
+    override fun acceptConversationRequest(conversationId: String) = loadResource {
+        api.acceptConversationRequest(conversationId)
         Unit
     }
 }

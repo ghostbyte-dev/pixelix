@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,18 +29,24 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.daniebeler.pfpixelix.domain.model.Conversation
+import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
 import com.daniebeler.pfpixelix.utils.timeAgo
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import pixelix.app.generated.resources.Res
+import pixelix.app.generated.resources.accept
 import pixelix.app.generated.resources.default_avatar
 
 @Composable
 fun ConversationElementComposable(
     conversation: Conversation,
     currentAccountId: String,
-    navController: AppNavigator
+    navController: AppNavigator,
+    isRequest: Boolean = false,
+    isAccepting: Boolean = false,
+    onAccept: (() -> Unit)? = null
 ) {
     val timeAgoText = produceState(initialValue = "", conversation.lastActivityAt) {
         value = if (!conversation.lastActivityAt.isNullOrEmpty()) timeAgo(conversation.lastActivityAt) else ""
@@ -125,6 +134,33 @@ fun ConversationElementComposable(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+
+            if (isRequest && onAccept != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = onAccept,
+                    enabled = !isAccepting,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+                    modifier = Modifier.height(34.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                ) {
+                    if (isAccepting) {
+                        LoadingComposable(
+                            modifier = Modifier.size(18.dp),
+                            size = 18.dp,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(Res.string.accept),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+            }
         }
 
         Spacer(modifier = Modifier.width(8.dp))

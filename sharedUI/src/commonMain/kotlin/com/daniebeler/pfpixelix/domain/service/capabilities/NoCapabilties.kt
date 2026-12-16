@@ -3,6 +3,7 @@ package com.daniebeler.pfpixelix.domain.service.capabilities
 val NoCapabilities = Capabilities(
     general = GeneralCapabilities(
         supportsDMs = false,
+        supportsDMRequests = false,
         supportsPushNotifications = false
     ), post = PostCapabilities(
         showCameraMetadata = false, showLikedBy = false

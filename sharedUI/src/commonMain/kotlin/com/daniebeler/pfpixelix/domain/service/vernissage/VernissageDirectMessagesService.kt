@@ -7,6 +7,7 @@ import com.daniebeler.pfpixelix.domain.model.Message
 import com.daniebeler.pfpixelix.domain.model.NewMessage
 import com.daniebeler.pfpixelix.domain.model.PagePaginatedResponse
 import com.daniebeler.pfpixelix.domain.repository.vernissage.VernissageApi
+import com.daniebeler.pfpixelix.domain.service.general.ConversationFilter
 import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesService
 import com.daniebeler.pfpixelix.domain.service.general.Session
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
@@ -78,8 +79,17 @@ class VernissageDirectMessagesService(
 
     override fun getConversations(
         page: Int,
-        size: Int
+        size: Int,
+        filter: ConversationFilter
     ): Flow<Resource<PagePaginatedResponse<Conversation>>> = loadPagePaginatedListResources {
+        if (filter != ConversationFilter.PRIMARY) {
+            return@loadPagePaginatedListResources VernissagePagePaginatedResponse(
+                data = emptyList(),
+                page = page,
+                size = size,
+                total = 0
+            )
+        }
         val response = api.getConversations(page, size)
         val currentAccountId = session.credentials.value?.accountId
         response.data.forEach { conv ->
@@ -329,6 +339,10 @@ class VernissageDirectMessagesService(
                 body = VernissageReadDirectMessagesRequestDto(statusIds = statusIdsToMark)
             )
         }
+    }
+
+    override fun acceptConversationRequest(conversationId: String) = loadResource<Unit> {
+        throw NotImplementedError("Accepting conversation requests not supported on Vernissage API")
     }
 }
 

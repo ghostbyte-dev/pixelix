@@ -14,8 +14,17 @@ import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
+enum class ConversationFilter(val apiValue: String) {
+    PRIMARY("primary"),
+    REQUESTS("requests")
+}
+
 interface DirectMessagesService {
-    fun getConversations(page: Int = 1, size: Int = 20): Flow<Resource<PagePaginatedResponse<Conversation>>>
+    fun getConversations(
+        page: Int = 1,
+        size: Int = 20,
+        filter: ConversationFilter = ConversationFilter.PRIMARY
+    ): Flow<Resource<PagePaginatedResponse<Conversation>>>
 
     fun getConversation(conversationId: String): Flow<Resource<Conversation>>
 
@@ -30,6 +39,8 @@ interface DirectMessagesService {
     fun deleteMessage(conversationId: String, messageId: String): Flow<Resource<Boolean>>
 
     fun markConversationAsRead(conversationId: String, messageId: String? = null): Flow<Resource<Unit>>
+
+    fun acceptConversationRequest(conversationId: String): Flow<Resource<Unit>>
 }
 
 @Inject
@@ -49,8 +60,9 @@ class DirectMessagesServiceDelegate(
 
     override fun getConversations(
         page: Int,
-        size: Int
-    ): Flow<Resource<PagePaginatedResponse<Conversation>>> = current.getConversations(page, size)
+        size: Int,
+        filter: ConversationFilter
+    ): Flow<Resource<PagePaginatedResponse<Conversation>>> = current.getConversations(page, size, filter)
 
     override fun getConversation(conversationId: String): Flow<Resource<Conversation>> = current.getConversation(conversationId)
 
@@ -65,7 +77,18 @@ class DirectMessagesServiceDelegate(
         page: Int
     ): Flow<Resource<Chat>> = current.getChatMessages(conversationId, maxId, page)
 
-    override fun sendMessage(newMessage: NewMessage): Flow<Resource<Message>> = current.sendMessage(newMessage)
+    override fun sendMessage(newMessage: NewMessage): Flow<Resource<Message>> = flow {
+        var success = false
+        current.sendMessage(newMessage).collect { res ->
+            if (res is Resource.Success) {
+                success = true
+            }
+            emit(res)
+        }
+        if (success) {
+            readTracker.markAccepted(newMessage.conversationId)
+        }
+    }
 
     override fun deleteMessage(conversationId: String, messageId: String): Flow<Resource<Boolean>> =
         current.deleteMessage(conversationId, messageId)
@@ -84,6 +107,19 @@ class DirectMessagesServiceDelegate(
         }
         if (success) {
             readTracker.markRead(conversationId)
+        }
+    }
+
+    override fun acceptConversationRequest(conversationId: String): Flow<Resource<Unit>> = flow {
+        var success = false
+        current.acceptConversationRequest(conversationId).collect { res ->
+            if (res is Resource.Success) {
+                success = true
+            }
+            emit(res)
+        }
+        if (success) {
+            readTracker.markAccepted(conversationId)
         }
     }
 }

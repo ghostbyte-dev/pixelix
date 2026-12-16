@@ -359,6 +359,11 @@ interface PixelfedApi {
         @Body request: PixelfedReadConversationRequest? = null
     ): PixelfedReadConversationResponseDto
 
+    @POST("api/v1.1/direct/conversations/{id}/accept")
+    suspend fun acceptConversationRequest(
+        @Path("id") conversationId: String
+    ): PixelfedReadConversationResponseDto
+
     @GET("api/v1.1/direct/thread")
     suspend fun getChat(
         @Query("pid") accountId: String,

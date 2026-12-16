@@ -59,6 +59,9 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
@@ -121,17 +124,10 @@ fun App(
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    val coroutineScope = rememberCoroutineScope()
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                if (appComponent.systemUrlHandler.isAuthInProgress) {
-                    coroutineScope.launch {
-                        delay(200.milliseconds)
-                        appComponent.systemUrlHandler.cancelWaiting()
-                    }
-                }
                 if (appComponent.authService.getCurrentSession() != null) {
                     appComponent.notificationBadgeRefresher.refresh()
                     appComponent.directMessagesBadgeRefresher.refresh()

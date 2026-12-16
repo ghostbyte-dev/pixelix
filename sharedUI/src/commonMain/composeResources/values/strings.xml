@@ -189,6 +189,7 @@
     <string name="accept">Accept</string>
     <string name="no_conversations">No conversations yet</string>
     <string name="no_message_requests">No message requests</string>
+    <string name="yesterday">Yesterday</string>
     <string name="share_this_collection">Share this collection</string>
     <string name="by">By %1$s</string>
     <string name="new_collection">New Collection</string>

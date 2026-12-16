@@ -19,7 +19,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,12 +32,13 @@ import com.daniebeler.pfpixelix.domain.model.Conversation
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
-import com.daniebeler.pfpixelix.utils.timeAgo
+import com.daniebeler.pfpixelix.utils.formatConversationTimestamp
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.accept
 import pixelix.app.generated.resources.default_avatar
+import pixelix.app.generated.resources.yesterday
 
 @Composable
 fun ConversationElementComposable(
@@ -48,8 +49,9 @@ fun ConversationElementComposable(
     isAccepting: Boolean = false,
     onAccept: (() -> Unit)? = null
 ) {
-    val timeAgoText = produceState(initialValue = "", conversation.lastActivityAt) {
-        value = if (!conversation.lastActivityAt.isNullOrEmpty()) timeAgo(conversation.lastActivityAt) else ""
+    val yesterdayLabel = stringResource(Res.string.yesterday)
+    val formattedTime = remember(conversation.lastActivityAt, yesterdayLabel) {
+        conversation.lastActivityAt?.let { formatConversationTimestamp(it, yesterdayLabel) }.orEmpty()
     }
 
     val isUnread = conversation.unread || conversation.unreadCount > 0
@@ -168,9 +170,9 @@ fun ConversationElementComposable(
         Column(
             horizontalAlignment = Alignment.End
         ) {
-            if (timeAgoText.value.isNotEmpty()) {
+            if (formattedTime.isNotEmpty()) {
                 Text(
-                    text = timeAgoText.value,
+                    text = formattedTime,
                     color = if (isUnread) unreadGreen else MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = if (isUnread) FontWeight.Bold else FontWeight.Normal

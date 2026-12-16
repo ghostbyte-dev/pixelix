@@ -49,6 +49,25 @@ actual fun formatLocalizedOnlyDate(dataDate: String): String {
     }
 }
 
+actual fun formatLocalizedShortDate(dataDate: String): String {
+    if (dataDate.isEmpty()) return ""
+    return try {
+        val instant = Instant.parse(dataDate)
+        val nsDate = NSDate.dateWithTimeIntervalSince1970(
+            instant.toEpochMilliseconds() / 1000.0
+        )
+        val formatter = NSDateFormatter().apply {
+            dateStyle = NSDateFormatterShortStyle
+            timeStyle = NSDateFormatterNoStyle
+            locale = NSLocale.currentLocale
+        }
+        formatter.stringFromDate(nsDate)
+    } catch (e: Throwable) {
+        e.printStackTrace()
+        ""
+    }
+}
+
 actual fun formatLocalizedTime(dataDate: String): String {
     if (dataDate.isEmpty()) return ""
     return try {

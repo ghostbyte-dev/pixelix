@@ -106,6 +106,11 @@ val LocalSnackbarPresenter = compositionLocalOf<(String) -> Unit> {
     error("No LocalSnackbarPresenter provided")
 }
 
+private data class PendingNotificationNavigation(
+    val sessionKey: String?,
+    val nonce: Long
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun App(
@@ -154,6 +159,11 @@ fun App(
         PixelixTheme {
             var activeUser by remember { mutableStateOf<String?>("unknown") }
             var activeUserName by remember { mutableStateOf<String?>(null) }
+            var activeSessionKey by remember { mutableStateOf<String?>(null) }
+            var pendingNotificationNavigation by remember {
+                mutableStateOf<PendingNotificationNavigation?>(null)
+            }
+            var notificationNavNonce by remember { mutableStateOf(0L) }
             LaunchedEffect(Unit) {
                 appComponent.preferences.preload()
                 val authService = appComponent.authService
@@ -164,6 +174,7 @@ fun App(
 
                 launch {
                     authService.activeUser.collect {
+                        activeSessionKey = authService.getCurrentSession()?.key()
                         activeUser = it
                     }
                 }
@@ -179,7 +190,34 @@ fun App(
             // Keep it outside the session key so login/logout does not dispose the active binding.
             BrowserIntegration()
 
-            key(activeUser, activeUserName) {
+            LaunchedEffect(Unit) {
+                appComponent.pushNotificationIntentHandler.pendingNotifications.collect { targetAccountId ->
+                    Logger.d(tag = "pushNotification") {
+                        "navigate to notifications for account: $targetAccountId, activeUser=$activeUser, activeSessionKey=$activeSessionKey"
+                    }
+                    val currentKey = appComponent.authService.getCurrentSession()?.key()
+                    if (!targetAccountId.isNullOrEmpty() && targetAccountId != currentKey) {
+                        val sessions = appComponent.authService.getAvailableSessions()
+                        val targetCreds = sessions.sessions[targetAccountId]
+                            ?: sessions.sessions.values.firstOrNull {
+                                it.key() == targetAccountId || it.accountId == targetAccountId
+                            }
+                        val targetKey = targetCreds?.key()
+
+                        if (targetKey != null && targetKey != currentKey) {
+                            appComponent.authService.openSessionIfExist(targetKey)
+                        }
+                    }
+                    val resolvedKey = appComponent.authService.getCurrentSession()?.key()
+                    notificationNavNonce += 1L
+                    pendingNotificationNavigation = PendingNotificationNavigation(
+                        sessionKey = resolvedKey,
+                        nonce = notificationNavNonce
+                    )
+                }
+            }
+
+            key(activeSessionKey, activeUser, activeUserName) {
                 val scope = rememberCoroutineScope()
                 val drawerState = rememberDrawerState(DrawerValue.Closed)
                 val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -198,34 +236,18 @@ fun App(
                     }
                 }
 
-                LaunchedEffect(Unit) {
-                    appComponent.pushNotificationIntentHandler.pendingNotifications.collect { targetAccountId ->
-                        Logger.d(tag = "pushNotification") {
-                            "navigate to notifications for account: $targetAccountId, activeUser=$activeUser"
-                        }
-                        val currentKey = appComponent.authService.getCurrentSession()?.key()
-                        if (!targetAccountId.isNullOrEmpty() && targetAccountId != currentKey) {
-                            val sessions = appComponent.authService.getAvailableSessions()
-                            val targetCreds = sessions.sessions[targetAccountId]
-                                ?: sessions.sessions.values.firstOrNull {
-                                    it.key() == targetAccountId || it.accountId == targetAccountId
+                LaunchedEffect(pendingNotificationNavigation) {
+                    val pending = pendingNotificationNavigation ?: return@LaunchedEffect
+                    if (pending.sessionKey == activeSessionKey) {
+                        pendingNotificationNavigation = null
+                        if (activeUser != null) {
+                            navController.navigate(Destination.HomeTabNotifications(refresh = true)) {
+                                launchSingleTop = true
+                                restoreState = true
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    inclusive = false
+                                    saveState = true
                                 }
-                            val targetKey = targetCreds?.key()
-
-                            if (targetKey != null && targetKey != currentKey) {
-                                appComponent.authService.openSessionIfExist(targetKey)
-                                if (targetCreds.accountId != activeUser || targetCreds.acct != activeUserName) {
-                                    appComponent.pushNotificationIntentHandler.onNotificationsOpen(targetKey)
-                                    return@collect
-                                }
-                            }
-                        }
-                        navController.navigate(Destination.HomeTabNotifications(refresh = true)) {
-                            launchSingleTop = true
-                            restoreState = true
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                inclusive = false
-                                saveState = true
                             }
                         }
                     }
@@ -236,7 +258,7 @@ fun App(
                 // they'll continue to exist and run for the entire lifetime of the containing
                 // Activity/Fragment because you didn't actually destroy them properly,
                 // you just dropped any access to them
-                LaunchedEffect(activeUser, activeUserName) {
+                LaunchedEffect(activeSessionKey, activeUser, activeUserName) {
                     navController.clearBackStack(Destination.HomeTabFeeds)
                     navController.clearBackStack(Destination.HomeTabSearch)
                     navController.clearBackStack(Destination.HomeTabNewPost())

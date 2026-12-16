@@ -2,6 +2,7 @@ package com.daniebeler.pfpixelix.utils
 
 import coil3.PlatformContext
 import com.daniebeler.pfpixelix.domain.model.request.MediaAttachmentMetadataRequest
+import io.github.vinceglb.filekit.ExperimentalFileKitApi
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.WebFile
 import io.github.vinceglb.filekit.path
@@ -39,10 +40,14 @@ actual fun String.toKmpUri(): KmpUri = WebKmpUri(this)
  * (`blob:…`) so Coil / `<img>` can render it, while keeping the backing [PlatformFile] so the bytes
  * can still be recovered for uploads via [toPlatformFile].
  */
+@OptIn(ExperimentalFileKitApi::class)
 actual fun PlatformFile.toKmpUri(): KmpUri {
     val displayUrl = when (val webFile = webFile) {
         is WebFile.FileWrapper -> URL.createObjectURL(webFile.file)
-        is WebFile.DirectoryWrapper -> path
+        is WebFile.DirectoryWrapper, is WebFile.OriginPrivateDirectory -> path
+        is WebFile.OriginPrivateFile -> error(
+            "An OPFS file must be read asynchronously and converted to a browser Blob before creating a KmpUri"
+        )
     }
     return WebKmpUri(value = displayUrl, file = this)
 }

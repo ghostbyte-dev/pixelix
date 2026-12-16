@@ -135,7 +135,7 @@ kotlin {
             implementation(libs.krop)
 
             //video player
-            implementation(libs.composemediaplayer)
+            implementation(libs.mediamp.all)
         }
 
         webMain.dependencies {
@@ -169,7 +169,7 @@ kotlin {
             //map
             implementation(libs.maplibre.compose)
             implementation(libs.maplibre.compose.material3)
-            runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-vulkan-android:0.20.0")
+            runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-vulkan-android:${libs.versions.maplibreCompose.get()}")
         }
 
         iosMain.dependencies {
@@ -189,13 +189,14 @@ kotlin {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.slf4j.simple)
             implementation(libs.metadata.extractor)
+            runtimeOnly(libs.mediamp.mpv.runtime)
             //blurhash
             implementation(libs.vanniktech.blurhash)
 
             //map
             implementation(libs.maplibre.compose)
             implementation(libs.maplibre.compose.material3)
-            runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-vulkan-linux-x64:0.20.0")
+            runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-vulkan-linux-x64:${libs.versions.maplibreCompose.get()}")
         }
     }
 

@@ -169,7 +169,7 @@ kotlin {
             //map
             implementation(libs.maplibre.compose)
             implementation(libs.maplibre.compose.material3)
-            runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-vulkan-android:0.20.0")
+            runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-vulkan-android:${libs.versions.maplibreCompose.get()}")
         }
 
         iosMain.dependencies {
@@ -196,7 +196,7 @@ kotlin {
             //map
             implementation(libs.maplibre.compose)
             implementation(libs.maplibre.compose.material3)
-            runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-vulkan-linux-x64:0.20.0")
+            runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-vulkan-linux-x64:${libs.versions.maplibreCompose.get()}")
         }
     }
 

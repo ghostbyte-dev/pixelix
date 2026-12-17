@@ -44,11 +44,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.daniebeler.pfpixelix.domain.model.Message
 import com.daniebeler.pfpixelix.domain.service.platform.PlatformFeatures
 import com.daniebeler.pfpixelix.ui.composables.MaxWidthTopBar
 import com.daniebeler.pfpixelix.ui.composables.states.ErrorComposable
@@ -131,20 +133,21 @@ fun ChatComposable(
                                             it.id
                                         }) { index, message ->
                                             val senderId = message.senderId ?: ""
-                                            val isFirstConsecutive = if (index == messages.size - 1) {
-                                                true
-                                            } else {
-                                                val prevMessage = messages[index + 1]
-                                                val prevSenderId = prevMessage.senderId ?: ""
-                                                senderId != prevSenderId
-                                            }
+                                            val prevMessage = messages.getOrNull(index + 1)
+                                            val nextMessage = messages.getOrNull(index - 1)
 
-                                            val showDateHeader = if (index == messages.size - 1) {
-                                                true
-                                            } else {
-                                                val prevMessage = messages[index + 1]
+                                            val showDateHeader = prevMessage == null ||
                                                 !isSameDay(message.timestamp, prevMessage.timestamp)
-                                            }
+                                            val nextShowDateHeader = nextMessage != null &&
+                                                nextMessage.timestamp.isNotEmpty() &&
+                                                !isSameDay(nextMessage.timestamp, message.timestamp)
+
+                                            val hasPrevSameSender = prevMessage != null &&
+                                                !showDateHeader &&
+                                                isSameSender(message, prevMessage)
+                                            val hasNextSameSender = nextMessage != null &&
+                                                !nextShowDateHeader &&
+                                                isSameSender(message, nextMessage)
 
                                             val senderAccount = chat.accounts.firstOrNull { it.id == senderId }
                                             val senderName = message.senderName?.takeIf { it.isNotBlank() }
@@ -185,7 +188,9 @@ fun ChatComposable(
                                                 ChatElementComposable(
                                                     message = message,
                                                     isGroupChat = isGroupChat,
-                                                    showSenderInfo = isGroupChat && !message.isAuthor && isFirstConsecutive,
+                                                    showSenderInfo = isGroupChat && !message.isAuthor && !hasPrevSameSender,
+                                                    hasPrevSameSender = hasPrevSameSender,
+                                                    hasNextSameSender = hasNextSameSender,
                                                     senderName = senderName,
                                                     senderAvatar = senderAvatar,
                                                     deleteMessage = { viewModel.deleteMessage(message.id) },
@@ -248,7 +253,10 @@ fun ChatComposable(
                                 ),
                                 modifier = Modifier.weight(1f).heightIn(max = 200.dp),
                                 shape = CircleShape,
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                                keyboardOptions = KeyboardOptions(
+                                    capitalization = KeyboardCapitalization.Sentences,
+                                    imeAction = ImeAction.Default
+                                ),
                             )
 
                             Spacer(Modifier.width(12.dp))
@@ -469,5 +477,16 @@ private fun isSameDay(timestamp1: String, timestamp2: String): Boolean {
         date1 == date2
     } catch (_: Throwable) {
         false
+    }
+}
+
+private fun isSameSender(first: Message, second: Message): Boolean {
+    if (first.isAuthor != second.isAuthor) return false
+    val firstId = first.senderId.orEmpty()
+    val secondId = second.senderId.orEmpty()
+    return if (firstId.isNotEmpty() && secondId.isNotEmpty()) {
+        firstId == secondId
+    } else {
+        true
     }
 }

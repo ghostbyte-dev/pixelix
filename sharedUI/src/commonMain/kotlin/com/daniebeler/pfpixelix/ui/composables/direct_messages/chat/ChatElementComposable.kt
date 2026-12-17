@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -33,9 +34,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.ceil
+import kotlin.math.max
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
@@ -68,6 +73,8 @@ fun ChatElementComposable(
     message: Message,
     isGroupChat: Boolean = false,
     showSenderInfo: Boolean = false,
+    hasPrevSameSender: Boolean = false,
+    hasNextSameSender: Boolean = false,
     senderName: String = "",
     senderAvatar: String = "",
     deleteMessage: () -> Unit,
@@ -79,9 +86,41 @@ fun ChatElementComposable(
 
     val backgroundColor = if (message.isAuthor) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer
     val textColor = if (message.isAuthor) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-    val alignment = if (message.isAuthor) Alignment.End else Alignment.Start
     val arrangement = if (message.isAuthor) Arrangement.End else Arrangement.Start
     val contentAlignment = if (message.isAuthor) Alignment.TopEnd else Alignment.TopStart
+
+    val hasMedia = message.media != null
+    var isSingleLineBubble by remember(message.id, message.text, hasMedia) { mutableStateOf(!hasMedia) }
+    val isPill = isSingleLineBubble && !hasMedia
+    val normalCorner = if (isPill) CornerSize(50) else CornerSize(20.dp)
+    val groupedCorner = CornerSize(6.dp)
+    val bubbleShape = if (message.isAuthor) {
+        RoundedCornerShape(
+            topStart = normalCorner,
+            topEnd = if (hasPrevSameSender) groupedCorner else normalCorner,
+            bottomEnd = if (hasNextSameSender) groupedCorner else normalCorner,
+            bottomStart = normalCorner
+        )
+    } else {
+        RoundedCornerShape(
+            topStart = if (hasPrevSameSender) groupedCorner else normalCorner,
+            topEnd = normalCorner,
+            bottomEnd = normalCorner,
+            bottomStart = if (hasNextSameSender) groupedCorner else normalCorner
+        )
+    }
+    val horizontalPadding = 14.dp
+    val verticalPadding = 7.dp
+    val topOuterPadding = if (hasPrevSameSender) 1.dp else 4.dp
+    val bottomOuterPadding = if (hasNextSameSender) 1.dp else 4.dp
+
+    val messageTime = remember(message.timestamp, message.timeAgo) {
+        if (message.timestamp.isNotEmpty()) {
+            formatLocalizedTime(message.timestamp).ifEmpty { message.timeAgo }
+        } else {
+            message.timeAgo
+        }
+    }
 
     @Composable
     fun MessageContent() {
@@ -95,30 +134,37 @@ fun ChatElementComposable(
                     onToggleVolume = { volumeOn = !volumeOn },
                     textColor = textColor
                 )
-                if (message.text.isNotBlank()) Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(4.dp))
             }
 
             if (message.text.isNotBlank()) {
-                Text(text = message.text, color = textColor)
-            }
-
-            Row(
-                modifier = Modifier.align(alignment),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val messageTime = if (message.timestamp.isNotEmpty()) {
-                    formatLocalizedTime(message.timestamp).ifEmpty { message.timeAgo }
-                } else {
-                    message.timeAgo
-                }
-                Text(text = messageTime, color = textColor, fontSize = 10.sp)
+                MessageTextWithTime(
+                    text = message.text,
+                    time = messageTime,
+                    textColor = textColor,
+                    hasMedia = hasMedia,
+                    onSingleLineBubbleChanged = { singleLine ->
+                        if (isSingleLineBubble != singleLine) {
+                            isSingleLineBubble = singleLine
+                        }
+                    },
+                    modifier = if (hasMedia) Modifier.fillMaxWidth() else Modifier
+                )
+            } else if (messageTime.isNotEmpty()) {
+                Text(
+                    text = messageTime,
+                    color = textColor.copy(alpha = 0.72f),
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp,
+                    modifier = Modifier.align(Alignment.End)
+                )
             }
         }
     }
 
     Row(
         modifier = Modifier
-            .padding(vertical = 4.dp)
+            .padding(top = topOuterPadding, bottom = bottomOuterPadding)
             .fillMaxWidth(),
         horizontalArrangement = arrangement,
         verticalAlignment = Alignment.Top
@@ -152,7 +198,7 @@ fun ChatElementComposable(
                 }
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(bubbleShape)
                         .background(color = backgroundColor)
                         .combinedClickable(
                             onClick = {},
@@ -162,7 +208,7 @@ fun ChatElementComposable(
                                 }
                             }
                         )
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .padding(horizontal = horizontalPadding, vertical = verticalPadding)
                 ) {
                     MessageContent()
                 }
@@ -200,6 +246,114 @@ fun ChatElementComposable(
 
         showMediaDialog?.let {
             MediaDialogChat(it, volumeOn = volumeOn, onToggleVolume = { volumeOn = !volumeOn }, closeDialog = { showMediaDialog = null })
+        }
+    }
+}
+
+@Composable
+private fun MessageTextWithTime(
+    text: String,
+    time: String,
+    textColor: Color,
+    hasMedia: Boolean,
+    onSingleLineBubbleChanged: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val layoutStateRef = remember(text) {
+        object {
+            var textLayoutResult: TextLayoutResult? = null
+            var maxWidth: Int = Int.MAX_VALUE
+            var timeWidth: Int = 0
+            var horizontalGap: Int = 0
+        }
+    }
+
+    Layout(
+        modifier = modifier,
+        content = {
+            Text(
+                text = text,
+                color = textColor,
+                lineHeight = 20.sp,
+                onTextLayout = { result ->
+                    layoutStateRef.textLayoutResult = result
+                    val lineCount = result.lineCount
+                    val lastIndex = (lineCount - 1).coerceAtLeast(0)
+                    val lastLineWidth = if (lineCount > 0) {
+                        ceil(result.getLineRight(lastIndex) - result.getLineLeft(lastIndex)).toInt()
+                    } else {
+                        0
+                    }
+                    val canFit = layoutStateRef.timeWidth == 0 ||
+                        (lastLineWidth + layoutStateRef.horizontalGap + layoutStateRef.timeWidth <= layoutStateRef.maxWidth)
+                    onSingleLineBubbleChanged(!hasMedia && lineCount <= 1 && canFit)
+                }
+            )
+            if (time.isNotEmpty()) {
+                Text(
+                    text = time,
+                    color = textColor.copy(alpha = 0.72f),
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp
+                )
+            }
+        }
+    ) { measurables, constraints ->
+        val horizontalGap = 8.dp.roundToPx()
+        val timeDrop = 2.dp.roundToPx()
+        val wrapGap = 2.dp.roundToPx()
+
+        val timePlaceable = measurables.getOrNull(1)?.measure(
+            constraints.copy(minWidth = 0, minHeight = 0)
+        )
+        val timeWidth = timePlaceable?.width ?: 0
+        val timeHeight = timePlaceable?.height ?: 0
+
+        layoutStateRef.maxWidth = constraints.maxWidth
+        layoutStateRef.timeWidth = timeWidth
+        layoutStateRef.horizontalGap = horizontalGap
+
+        val textPlaceable = measurables[0].measure(constraints.copy(minWidth = 0))
+        val result = layoutStateRef.textLayoutResult
+        val lineCount = result?.lineCount ?: 1
+        val lastLineWidth = if (result != null && lineCount > 0) {
+            val lastIndex = lineCount - 1
+            ceil(result.getLineRight(lastIndex) - result.getLineLeft(lastIndex)).toInt()
+        } else {
+            textPlaceable.width
+        }
+
+        val canFitOnLastLine = timeWidth == 0 ||
+            (lastLineWidth + horizontalGap + timeWidth <= constraints.maxWidth)
+
+        val contentWidth = if (timePlaceable == null) {
+            textPlaceable.width
+        } else if (canFitOnLastLine) {
+            max(textPlaceable.width, lastLineWidth + horizontalGap + timeWidth)
+        } else {
+            max(textPlaceable.width, timeWidth)
+        }
+        val totalWidth = max(constraints.minWidth, contentWidth)
+
+        val timeY = if (timePlaceable == null) {
+            0
+        } else if (canFitOnLastLine) {
+            max(0, textPlaceable.height - timeHeight + timeDrop)
+        } else {
+            textPlaceable.height + wrapGap
+        }
+
+        val totalHeight = if (timePlaceable == null) {
+            textPlaceable.height
+        } else if (canFitOnLastLine) {
+            max(textPlaceable.height, timeY + timeHeight)
+        } else {
+            timeY + timeHeight
+        }
+
+        layout(totalWidth, totalHeight) {
+            textPlaceable.placeRelative(0, 0)
+            timePlaceable?.placeRelative(totalWidth - timeWidth, timeY)
         }
     }
 }

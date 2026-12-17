@@ -40,7 +40,8 @@ data class VernissagePostDto @OptIn(ExperimentalSerializationApi::class) constru
     @SerialName("commentsDisabled") val commentsDisabled: Boolean = false,
     @SerialName("category") val category: VernissageCategoryDto? = null,
     @SerialName("application") val application: String? = null,
-    @SerialName("pinnedAt") val pinnedAt: String? = null
+    @SerialName("pinnedAt") val pinnedAt: String? = null,
+    @SerialName("deletedAt") val deletedAt: String? = null
 ): DtoMappable<Post> {
     override fun toDomain(): Post {
         val activePost = this.reblog ?: this

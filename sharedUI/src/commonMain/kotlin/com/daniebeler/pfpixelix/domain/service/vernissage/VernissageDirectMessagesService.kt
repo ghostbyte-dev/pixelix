@@ -303,7 +303,8 @@ class VernissageDirectMessagesService(
     }
 
     override fun deleteMessage(conversationId: String, messageId: String) = loadResource<Boolean> {
-        throw NotImplementedError("Delete message not supported on Vernissage API yet")
+        api.deletePost(messageId)
+        true
     }
 
     override fun markConversationAsRead(conversationId: String, messageId: String?) = loadResource<Unit> {

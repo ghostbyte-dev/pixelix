@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -66,6 +67,7 @@ import pixelix.app.generated.resources.default_avatar
 import pixelix.app.generated.resources.delete
 import pixelix.app.generated.resources.delete_message
 import pixelix.app.generated.resources.this_action_cannot_be_undone
+import pixelix.app.generated.resources.this_message_was_deleted_by_the_user
 import pixelix.app.generated.resources.trash
 
 @Composable
@@ -124,40 +126,61 @@ fun ChatElementComposable(
 
     @Composable
     fun MessageContent() {
-        Column {
-            message.media?.let { media ->
-                MessageMedia(
-                    media = media,
-                    type = message.type,
-                    onClick = { showMediaDialog = message },
-                    volumeOn = volumeOn,
-                    onToggleVolume = { volumeOn = !volumeOn },
-                    textColor = textColor
-                )
-                Spacer(Modifier.height(4.dp))
-            }
-
-            if (message.text.isNotBlank()) {
-                MessageTextWithTime(
-                    text = message.text,
-                    time = messageTime,
-                    textColor = textColor,
-                    hasMedia = hasMedia,
-                    onSingleLineBubbleChanged = { singleLine ->
-                        if (isSingleLineBubble != singleLine) {
-                            isSingleLineBubble = singleLine
-                        }
-                    },
-                    modifier = if (hasMedia) Modifier.fillMaxWidth() else Modifier
-                )
-            } else if (messageTime.isNotEmpty()) {
+        if (message.isDeleted) {
+            Column {
                 Text(
-                    text = messageTime,
-                    color = textColor.copy(alpha = 0.72f),
-                    fontSize = 10.sp,
-                    lineHeight = 12.sp,
-                    modifier = Modifier.align(Alignment.End)
+                    text = stringResource(Res.string.this_message_was_deleted_by_the_user),
+                    fontStyle = FontStyle.Italic,
+                    color = textColor.copy(alpha = 0.8f),
+                    style = MaterialTheme.typography.bodyMedium
                 )
+                if (messageTime.isNotEmpty()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = messageTime,
+                        color = textColor.copy(alpha = 0.72f),
+                        fontSize = 10.sp,
+                        lineHeight = 12.sp,
+                        modifier = Modifier.align(Alignment.End)
+                    )
+                }
+            }
+        } else {
+            Column {
+                message.media?.let { media ->
+                    MessageMedia(
+                        media = media,
+                        type = message.type,
+                        onClick = { showMediaDialog = message },
+                        volumeOn = volumeOn,
+                        onToggleVolume = { volumeOn = !volumeOn },
+                        textColor = textColor
+                    )
+                    Spacer(Modifier.height(4.dp))
+                }
+
+                if (message.text.isNotBlank()) {
+                    MessageTextWithTime(
+                        text = message.text,
+                        time = messageTime,
+                        textColor = textColor,
+                        hasMedia = hasMedia,
+                        onSingleLineBubbleChanged = { singleLine ->
+                            if (isSingleLineBubble != singleLine) {
+                                isSingleLineBubble = singleLine
+                            }
+                        },
+                        modifier = if (hasMedia) Modifier.fillMaxWidth() else Modifier
+                    )
+                } else if (messageTime.isNotEmpty()) {
+                    Text(
+                        text = messageTime,
+                        color = textColor.copy(alpha = 0.72f),
+                        fontSize = 10.sp,
+                        lineHeight = 12.sp,
+                        modifier = Modifier.align(Alignment.End)
+                    )
+                }
             }
         }
     }
@@ -203,7 +226,7 @@ fun ChatElementComposable(
                         .combinedClickable(
                             onClick = {},
                             onLongClick = {
-                                if (message.isAuthor) {
+                                if (message.isAuthor && !message.isDeleted) {
                                     showDeleteMessageDialog.value = true
                                 }
                             }

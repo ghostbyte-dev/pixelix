@@ -9,6 +9,7 @@ data class VernissageDirectMessageDto(
     @SerialName("id") val id: String,
     @SerialName("conversationId") val conversationId: String,
     @SerialName("publishedAt") val publishedAt: String? = null,
+    @SerialName("deletedAt") val deletedAt: String? = null,
     @SerialName("author") val author: VernissageAccountDto,
     @SerialName("recipients") val recipients: List<VernissageAccountDto> = emptyList(),
     @SerialName("status") val status: VernissagePostDto? = null
@@ -29,12 +30,14 @@ fun VernissageDirectMessageDto.toDomain(
         ?: this.author.username
 
     val timestamp = this.publishedAt ?: this.status?.createdAt.orEmpty()
+    val statusId = this.status?.id?.takeIf { it.isNotBlank() } ?: this.id
+    val isDeleted = !this.deletedAt.isNullOrBlank() || !this.status?.deletedAt.isNullOrBlank()
 
     return Message(
         hidden = this.status?.sensitive ?: false,
-        id = this.id,
+        id = statusId,
         isAuthor = currentAccountId != null && this.author.id == currentAccountId,
-        reportId = this.status?.id ?: this.id,
+        reportId = statusId,
         seen = false,
         text = text,
         timeAgo = formattedTime,
@@ -43,6 +46,7 @@ fun VernissageDirectMessageDto.toDomain(
         senderId = this.author.id,
         senderName = senderName,
         senderAvatar = this.author.avatar,
-        timestamp = timestamp
+        timestamp = timestamp,
+        isDeleted = isDeleted
     )
 }

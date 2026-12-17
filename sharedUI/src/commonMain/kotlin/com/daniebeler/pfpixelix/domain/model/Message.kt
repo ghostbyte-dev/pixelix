@@ -13,5 +13,6 @@ data class Message(
     val senderId: String? = null,
     val senderName: String? = null,
     val senderAvatar: String? = null,
-    val timestamp: String = ""
+    val timestamp: String = "",
+    val isDeleted: Boolean = false
 )

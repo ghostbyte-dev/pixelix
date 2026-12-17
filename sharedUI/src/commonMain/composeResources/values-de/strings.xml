@@ -241,6 +241,7 @@
     <string name="joined_date">Beigetreten %1$s</string>
     <string name="ago">her</string>
     <string name="delete_message">Nachricht löschen</string>
+    <string name="this_message_was_deleted_by_the_user">Diese Nachricht wurde vom Benutzer gelöscht.</string>
     <string name="video_player_not_supported">Video-Player wird nicht unterstützt</string>
     <plurals name="second">
         <item quantity="one">Sekunde</item>

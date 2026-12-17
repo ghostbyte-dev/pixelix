@@ -81,11 +81,13 @@ import pixelix.app.generated.resources.cancel
 import pixelix.app.generated.resources.confirm
 import pixelix.app.generated.resources.conversations
 import pixelix.app.generated.resources.direct_messages_encryption_description
+import pixelix.app.generated.resources.hidden
 import pixelix.app.generated.resources.help
-import pixelix.app.generated.resources.inbox
+import pixelix.app.generated.resources.primary
 import pixelix.app.generated.resources.mail
 import pixelix.app.generated.resources.new_direct_message
 import pixelix.app.generated.resources.no_conversations
+import pixelix.app.generated.resources.no_hidden_conversations
 import pixelix.app.generated.resources.no_message_requests
 import pixelix.app.generated.resources.requests
 import pixelix.app.generated.resources.select_recipient
@@ -124,7 +126,7 @@ fun ConversationsComposable(
     }
 
     if (supportsRequests) {
-        val pagerState = rememberPagerState(initialPage = 0, pageCount = { 2 })
+        val pagerState = rememberPagerState(initialPage = 0, pageCount = { 3 })
         val scope = rememberCoroutineScope()
 
         Scaffold(
@@ -170,7 +172,7 @@ fun ConversationsComposable(
                         containerColor = MaterialTheme.colorScheme.surfaceContainer
                     ) {
                         Tab(
-                            text = { Text(stringResource(Res.string.inbox)) },
+                            text = { Text(stringResource(Res.string.primary)) },
                             selected = pagerState.currentPage == 0,
                             selectedContentColor = MaterialTheme.colorScheme.primary,
                             unselectedContentColor = MaterialTheme.colorScheme.onBackground,
@@ -210,6 +212,38 @@ fun ConversationsComposable(
                                 scope.launch { pagerState.animateScrollToPage(1) }
                             }
                         )
+
+                        Tab(
+                            text = {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(stringResource(Res.string.hidden))
+                                    val hiddenCount = viewModel.hiddenState.conversations.size
+                                    if (hiddenCount > 0) {
+                                        Badge(
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary
+                                        ) {
+                                            Text(
+                                                text = if (!viewModel.hiddenState.endReached) {
+                                                    "$hiddenCount+"
+                                                } else {
+                                                    hiddenCount.toString()
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            },
+                            selected = pagerState.currentPage == 2,
+                            selectedContentColor = MaterialTheme.colorScheme.primary,
+                            unselectedContentColor = MaterialTheme.colorScheme.onBackground,
+                            onClick = {
+                                scope.launch { pagerState.animateScrollToPage(2) }
+                            }
+                        )
                     }
                 }
 
@@ -241,6 +275,16 @@ fun ConversationsComposable(
                             onAcceptRequest = { viewModel.acceptRequest(it) },
                             onRefresh = { viewModel.refreshRequests() },
                             onLoadMore = { viewModel.getRequestsPaginated() }
+                        )
+
+                        2 -> ConversationsListContent(
+                            state = viewModel.hiddenState,
+                            currentAccountId = viewModel.currentAccountId,
+                            navController = navController,
+                            emptyHeading = stringResource(Res.string.no_hidden_conversations),
+                            topPadding = 4.dp,
+                            onRefresh = { viewModel.refreshHidden() },
+                            onLoadMore = { viewModel.getHiddenPaginated() }
                         )
                     }
                 }

@@ -42,6 +42,7 @@ class ConversationsViewModel(
 
     var conversationsState by mutableStateOf(ConversationsState())
     var requestsState by mutableStateOf(ConversationsState())
+    var hiddenState by mutableStateOf(ConversationsState())
     var acceptingRequestIds by mutableStateOf<Set<String>>(emptySet())
     var acceptRequestError by mutableStateOf("")
     var newConversationUsername by mutableStateOf(TextFieldValue())
@@ -52,6 +53,7 @@ class ConversationsViewModel(
         getConversations(refreshing = false)
         if (capabilities.value.general.supportsDMRequests) {
             getRequests(refreshing = false)
+            getHidden(refreshing = false)
         }
         observeReadConversations()
         observeAcceptedConversations()
@@ -63,6 +65,7 @@ class ConversationsViewModel(
             getConversations(refreshing = false)
             if (capabilities.value.general.supportsDMRequests) {
                 getRequests(refreshing = false)
+                getHidden(refreshing = false)
             }
         }.launchIn(viewModelScope)
     }
@@ -76,6 +79,11 @@ class ConversationsViewModel(
             )
             requestsState = requestsState.copy(
                 conversations = requestsState.conversations.map {
+                    if (it.id == conversationId) it.copy(unread = false, unreadCount = 0) else it
+                }
+            )
+            hiddenState = hiddenState.copy(
+                conversations = hiddenState.conversations.map {
                     if (it.id == conversationId) it.copy(unread = false, unreadCount = 0) else it
                 }
             )
@@ -238,6 +246,75 @@ class ConversationsViewModel(
         }.launchIn(viewModelScope)
     }
 
+    fun getHidden(refreshing: Boolean = false) {
+        val page = 1
+        dmService.getConversations(page = page, filter = ConversationFilter.HIDDEN).onEach { result ->
+            hiddenState = when (result) {
+                is Resource.Success -> {
+                    val newHidden = result.data.data
+                    val endReached = result.data.isEndReached
+                    ConversationsState(
+                        isLoading = false,
+                        isRefreshing = false,
+                        page = page,
+                        conversations = newHidden,
+                        endReached = endReached
+                    )
+                }
+
+                is Resource.Error -> {
+                    ConversationsState(
+                        isLoading = false,
+                        isRefreshing = false,
+                        error = result.message,
+                        conversations = hiddenState.conversations
+                    )
+                }
+
+                is Resource.Loading -> {
+                    hiddenState.copy(
+                        isLoading = true,
+                        isRefreshing = refreshing
+                    )
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun getHiddenPaginated() {
+        if (hiddenState.isLoading || hiddenState.endReached || hiddenState.conversations.isEmpty()) return
+        val nextPage = hiddenState.page + 1
+        dmService.getConversations(page = nextPage, filter = ConversationFilter.HIDDEN).onEach { result ->
+            hiddenState = when (result) {
+                is Resource.Success -> {
+                    val newHidden = result.data.data
+                    val updatedHidden = (hiddenState.conversations + newHidden)
+                        .distinctBy { it.id }
+                    val endReached = result.data.isEndReached
+                    hiddenState.copy(
+                        isLoading = false,
+                        page = nextPage,
+                        conversations = updatedHidden,
+                        endReached = endReached
+                    )
+                }
+
+                is Resource.Error -> {
+                    hiddenState.copy(
+                        isLoading = false,
+                        error = result.message
+                    )
+                }
+
+                is Resource.Loading -> {
+                    hiddenState.copy(
+                        isLoading = true
+                    )
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
     fun acceptRequest(conversationId: String) {
         if (conversationId in acceptingRequestIds) return
         dmService.acceptConversationRequest(conversationId).onEach { result ->
@@ -284,11 +361,23 @@ class ConversationsViewModel(
         getConversations(refreshing = true)
         if (capabilities.value.general.supportsDMRequests) {
             getRequests(refreshing = false)
+            getHidden(refreshing = false)
         }
     }
 
     fun refreshRequests() {
         getRequests(refreshing = true)
         getConversations(refreshing = false)
+        if (capabilities.value.general.supportsDMRequests) {
+            getHidden(refreshing = false)
+        }
+    }
+
+    fun refreshHidden() {
+        getHidden(refreshing = true)
+        getConversations(refreshing = false)
+        if (capabilities.value.general.supportsDMRequests) {
+            getRequests(refreshing = false)
+        }
     }
 }

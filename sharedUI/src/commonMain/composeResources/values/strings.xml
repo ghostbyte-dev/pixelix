@@ -185,10 +185,13 @@
     <string name="developed_by">Developed by</string>
     <string name="conversations">Conversations</string>
     <string name="inbox">Inbox</string>
+    <string name="primary">Primary</string>
     <string name="requests">Requests</string>
+    <string name="hidden">Hidden</string>
     <string name="accept">Accept</string>
     <string name="no_conversations">No conversations yet</string>
     <string name="no_message_requests">No message requests</string>
+    <string name="no_hidden_conversations">No hidden conversations</string>
     <string name="yesterday">Yesterday</string>
     <string name="share_this_collection">Share this collection</string>
     <string name="by">By %1$s</string>

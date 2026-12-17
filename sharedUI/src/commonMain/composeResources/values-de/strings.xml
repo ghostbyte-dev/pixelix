@@ -175,6 +175,9 @@
     <string name="about_pixelix">Über Pixelix</string>
     <string name="developed_by">Entwickelt von</string>
     <string name="conversations">Unterhaltungen</string>
+    <string name="primary">Primär</string>
+    <string name="hidden">Versteckt</string>
+    <string name="no_hidden_conversations">Keine versteckten Unterhaltungen</string>
     <string name="share_this_collection">Sammlung teilen</string>
     <string name="by">Von %1$s</string>
     <string name="new_collection">Neue Sammlung</string>

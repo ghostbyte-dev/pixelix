@@ -16,7 +16,8 @@ import kotlinx.coroutines.flow.flow
 
 enum class ConversationFilter(val apiValue: String) {
     PRIMARY("primary"),
-    REQUESTS("requests")
+    REQUESTS("requests"),
+    HIDDEN("hidden")
 }
 
 interface DirectMessagesService {

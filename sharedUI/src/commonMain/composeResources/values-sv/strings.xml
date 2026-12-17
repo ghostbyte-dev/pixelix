@@ -430,4 +430,11 @@
     <string name="translations_desc">Vill du se Pixelix på ditt språk? Vi förlitar oss på vår fantastiska gemenskap för att göra appen tillgänglig för alla världen runt.</string>
     <string name="translations_btn_title">Hjälp till att översätta</string>
     <string name="translations_btn_desc">Dela dina språkkunskaper med gemenskapen</string>
+    <string name="inbox">Inkorg</string>
+    <string name="requests">Förfrågningar</string>
+    <string name="accept">Acceptera</string>
+    <string name="no_conversations">Inga konversationer än</string>
+    <string name="no_message_requests">Inga meddelandeförfrågningar</string>
+    <string name="yesterday">Igår</string>
+    <string name="notification_settings">Aviseringsinställningar</string>
 </resources>

@@ -42,6 +42,10 @@ interface DirectMessagesService {
     fun markConversationAsRead(conversationId: String, messageId: String? = null): Flow<Resource<Unit>>
 
     fun acceptConversationRequest(conversationId: String): Flow<Resource<Unit>>
+
+    fun hideConversation(conversationId: String): Flow<Resource<Unit>>
+
+    fun unhideConversation(conversationId: String): Flow<Resource<Unit>>
 }
 
 @Inject
@@ -123,4 +127,10 @@ class DirectMessagesServiceDelegate(
             readTracker.markAccepted(conversationId)
         }
     }
+
+    override fun hideConversation(conversationId: String): Flow<Resource<Unit>> =
+        current.hideConversation(conversationId)
+
+    override fun unhideConversation(conversationId: String): Flow<Resource<Unit>> =
+        current.unhideConversation(conversationId)
 }

@@ -12,5 +12,7 @@ data class ChatState(
     val page: Int = 1,
     val endReached: Boolean = false,
     val isRefreshing: Boolean = false,
-    val error: String = ""
+    val error: String = "",
+    val isHidden: Boolean = false,
+    val isHidingOrUnhiding: Boolean = false
 )

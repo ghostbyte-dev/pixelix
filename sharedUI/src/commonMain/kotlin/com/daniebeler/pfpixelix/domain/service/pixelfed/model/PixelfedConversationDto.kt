@@ -93,6 +93,7 @@ fun PixelfedConversationDto.toDomain(): Conversation {
         lastActivityAt = this.lastMessage?.createdAt ?: this.updatedAt,
         isMuted = this.muted ?: false,
         lastPost = this.lastMessage?.toPost(),
-        isRequest = this.state == "request"
+        isRequest = this.state == "request",
+        isHidden = this.hidden ?: false
     )
 }

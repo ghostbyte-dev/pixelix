@@ -12,6 +12,7 @@ import com.daniebeler.pfpixelix.domain.model.Conversation
 import com.daniebeler.pfpixelix.domain.model.NewMessage
 import com.daniebeler.pfpixelix.domain.service.general.AuthService
 import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesService
+import com.daniebeler.pfpixelix.domain.service.general.Session
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.ui.events.PushNotificationIntentHandler
 import dev.zacsweers.metro.ContributesIntoMap
@@ -27,8 +28,11 @@ import kotlinx.coroutines.flow.onEach
 class ChatViewModel(
     private val directMessagesService: DirectMessagesService,
     private val authService: AuthService,
-    pushNotificationIntentHandler: PushNotificationIntentHandler
+    pushNotificationIntentHandler: PushNotificationIntentHandler,
+    session: Session
 ) : ViewModel() {
+
+    val capabilities = session.capabilities
 
     val currentAccountId: String
         get() = authService.getCurrentSession()?.accountId.orEmpty()
@@ -145,7 +149,8 @@ class ChatViewModel(
         chatState = chatState.copy(
             conversationId = conversation.id,
             chat = updatedChat,
-            participantAccountId = otherAccount?.id
+            participantAccountId = otherAccount?.id,
+            isHidden = conversation.isHidden
         )
     }
 
@@ -303,6 +308,42 @@ class ChatViewModel(
 
                 is Resource.Loading -> {
                     Logger.v("is loading")
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun hideConversation(onSuccess: (() -> Unit)? = null) {
+        val conversationId = chatState.conversationId ?: return
+        directMessagesService.hideConversation(conversationId).onEach { result ->
+            when (result) {
+                is Resource.Loading -> {
+                    chatState = chatState.copy(isHidingOrUnhiding = true)
+                }
+                is Resource.Success -> {
+                    chatState = chatState.copy(isHidingOrUnhiding = false, isHidden = true)
+                    onSuccess?.invoke()
+                }
+                is Resource.Error -> {
+                    chatState = chatState.copy(isHidingOrUnhiding = false, error = result.message)
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun unhideConversation(onSuccess: (() -> Unit)? = null) {
+        val conversationId = chatState.conversationId ?: return
+        directMessagesService.unhideConversation(conversationId).onEach { result ->
+            when (result) {
+                is Resource.Loading -> {
+                    chatState = chatState.copy(isHidingOrUnhiding = true)
+                }
+                is Resource.Success -> {
+                    chatState = chatState.copy(isHidingOrUnhiding = false, isHidden = false)
+                    onSuccess?.invoke()
+                }
+                is Resource.Error -> {
+                    chatState = chatState.copy(isHidingOrUnhiding = false, error = result.message)
                 }
             }
         }.launchIn(viewModelScope)

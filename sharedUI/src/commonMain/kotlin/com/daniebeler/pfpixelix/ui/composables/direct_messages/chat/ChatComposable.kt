@@ -29,6 +29,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +41,11 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.daniebeler.pfpixelix.LocalSnackbarPresenter
 import com.daniebeler.pfpixelix.domain.model.Message
 import com.daniebeler.pfpixelix.domain.service.platform.PlatformFeatures
 import com.daniebeler.pfpixelix.ui.composables.MaxWidthTopBar
@@ -71,9 +79,14 @@ import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.arrow_left
 import pixelix.app.generated.resources.beginning_of_chat_note
 import pixelix.app.generated.resources.character_count
+import pixelix.app.generated.resources.conversation_hidden
+import pixelix.app.generated.resources.conversation_unhidden
 import pixelix.app.generated.resources.default_avatar
+import pixelix.app.generated.resources.hide_conversation
 import pixelix.app.generated.resources.message
+import pixelix.app.generated.resources.more_menu
 import pixelix.app.generated.resources.send
+import pixelix.app.generated.resources.unhide_conversation
 
 @Composable
 fun ChatComposable(
@@ -82,6 +95,10 @@ fun ChatComposable(
     accountId: String? = null,
     viewModel: ChatViewModel = metroViewModel(key = "chat-${conversationId.orEmpty()}-${accountId.orEmpty()}")
 ) {
+    val capabilities by viewModel.capabilities.collectAsState()
+    val snackbarPresenter = LocalSnackbarPresenter.current
+    val conversationHiddenMessage = stringResource(Res.string.conversation_hidden)
+    val conversationUnhiddenMessage = stringResource(Res.string.conversation_unhidden)
     val lazyListState = rememberLazyListState()
     LaunchedEffect(conversationId, accountId) {
         viewModel.initializeChat(conversationId = conversationId, accountId = accountId)
@@ -437,6 +454,44 @@ fun ChatComposable(
                             imageVector = vectorResource(Res.drawable.arrow_left),
                             contentDescription = ""
                         )
+                    }
+                }, actions = {
+                    if (capabilities.general.supportsDMRequests && viewModel.chatState.conversationId != null) {
+                        var showMenu by remember { mutableStateOf(false) }
+                        Box {
+                            IconButton(onClick = { showMenu = true }) {
+                                Icon(
+                                    imageVector = vectorResource(Res.drawable.more_menu),
+                                    contentDescription = null
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = showMenu,
+                                onDismissRequest = { showMenu = false }
+                            ) {
+                                if (viewModel.chatState.isHidden) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(Res.string.unhide_conversation)) },
+                                        onClick = {
+                                            showMenu = false
+                                            viewModel.unhideConversation {
+                                                snackbarPresenter(conversationUnhiddenMessage)
+                                            }
+                                        }
+                                    )
+                                } else {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(Res.string.hide_conversation)) },
+                                        onClick = {
+                                            showMenu = false
+                                            viewModel.hideConversation {
+                                                snackbarPresenter(conversationHiddenMessage)
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                        }
                     }
                 }, colors = TopAppBarDefaults.mediumTopAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer

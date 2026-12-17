@@ -214,29 +214,7 @@ fun ConversationsComposable(
                         )
 
                         Tab(
-                            text = {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Text(stringResource(Res.string.hidden))
-                                    val hiddenCount = viewModel.hiddenState.conversations.size
-                                    if (hiddenCount > 0) {
-                                        Badge(
-                                            containerColor = MaterialTheme.colorScheme.primary,
-                                            contentColor = MaterialTheme.colorScheme.onPrimary
-                                        ) {
-                                            Text(
-                                                text = if (!viewModel.hiddenState.endReached) {
-                                                    "$hiddenCount+"
-                                                } else {
-                                                    hiddenCount.toString()
-                                                }
-                                            )
-                                        }
-                                    }
-                                }
-                            },
+                            text = { Text(stringResource(Res.string.hidden)) },
                             selected = pagerState.currentPage == 2,
                             selectedContentColor = MaterialTheme.colorScheme.primary,
                             unselectedContentColor = MaterialTheme.colorScheme.onBackground,

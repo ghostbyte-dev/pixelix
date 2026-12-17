@@ -344,5 +344,13 @@ class VernissageDirectMessagesService(
     override fun acceptConversationRequest(conversationId: String) = loadResource<Unit> {
         throw NotImplementedError("Accepting conversation requests not supported on Vernissage API")
     }
+
+    override fun hideConversation(conversationId: String) = loadResource<Unit> {
+        throw NotImplementedError("Hiding conversations not supported on Vernissage API")
+    }
+
+    override fun unhideConversation(conversationId: String) = loadResource<Unit> {
+        throw NotImplementedError("Unhiding conversations not supported on Vernissage API")
+    }
 }
 

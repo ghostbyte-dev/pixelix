@@ -192,6 +192,10 @@
     <string name="no_conversations">No conversations yet</string>
     <string name="no_message_requests">No message requests</string>
     <string name="no_hidden_conversations">No hidden conversations</string>
+    <string name="hide_conversation">Hide conversation</string>
+    <string name="unhide_conversation">Unhide conversation</string>
+    <string name="conversation_hidden">Conversation hidden</string>
+    <string name="conversation_unhidden">Conversation unhidden</string>
     <string name="yesterday">Yesterday</string>
     <string name="share_this_collection">Share this collection</string>
     <string name="by">By %1$s</string>

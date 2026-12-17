@@ -9,5 +9,6 @@ data class Conversation(
     val lastActivityAt: String? = null,
     val isMuted: Boolean = false,
     val lastPost: Post? = null,
-    val isRequest: Boolean = false
+    val isRequest: Boolean = false,
+    val isHidden: Boolean = false
 ) : Identifiable

@@ -364,6 +364,16 @@ interface PixelfedApi {
         @Path("id") conversationId: String
     ): PixelfedReadConversationResponseDto
 
+    @POST("api/v1.1/direct/conversations/{id}/hide")
+    suspend fun hideConversation(
+        @Path("id") conversationId: String
+    ): PixelfedReadConversationResponseDto
+
+    @POST("api/v1.1/direct/conversations/{id}/unhide")
+    suspend fun unhideConversation(
+        @Path("id") conversationId: String
+    ): PixelfedReadConversationResponseDto
+
     @GET("api/v1.1/direct/thread")
     suspend fun getChat(
         @Query("pid") accountId: String,

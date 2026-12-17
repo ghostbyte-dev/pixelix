@@ -402,4 +402,11 @@
     <string name="trending_account_description">Alajaotuses „Populaarsed profiilid“ on loetletud sinu serveris olevad profiilid, millel on kõige rohkem jälgijaid. Profiilid, mida sa juba jälgid, on peidetud.</string>
     <string name="latest_image_widget_description">vaata oma avalehe ajajoonel olevat uusimat postitust otse avalehel</string>
     <string name="two_icons_info">Kui valid muu ikooni, kui vaikimisi määratud ikoon, kuvatakse sinu rakenduste menüüs kaks ikooni.</string>
+    <string name="inbox">Sisendkaust</string>
+    <string name="requests">Päringud</string>
+    <string name="accept">Nõustu</string>
+    <string name="no_conversations">Vestlusi veel pole</string>
+    <string name="no_message_requests">Sõnumipäringuid pole</string>
+    <string name="yesterday">Eile</string>
+    <string name="notification_settings">Teavituste seadistused</string>
 </resources>

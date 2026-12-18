@@ -14,5 +14,7 @@ data class ChatState(
     val isRefreshing: Boolean = false,
     val error: String = "",
     val isHidden: Boolean = false,
-    val isHidingOrUnhiding: Boolean = false
+    val isMuted: Boolean = false,
+    val isHidingOrUnhiding: Boolean = false,
+    val isMutingOrUnmuting: Boolean = false
 )

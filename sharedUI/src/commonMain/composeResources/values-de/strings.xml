@@ -182,6 +182,10 @@
     <string name="unhide_conversation">Unterhaltung einblenden</string>
     <string name="conversation_hidden">Unterhaltung ausgeblendet</string>
     <string name="conversation_unhidden">Unterhaltung eingeblendet</string>
+    <string name="mute_conversation">Unterhaltung stummschalten</string>
+    <string name="unmute_conversation">Unterhaltung laut schalten</string>
+    <string name="conversation_muted">Unterhaltung stummgeschaltet</string>
+    <string name="conversation_unmuted">Unterhaltung nicht mehr stummgeschaltet</string>
     <string name="share_this_collection">Sammlung teilen</string>
     <string name="by">Von %1$s</string>
     <string name="new_collection">Neue Sammlung</string>

@@ -14,6 +14,7 @@ import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.domain.service.utils.loadPagePaginatedListResources
 import com.daniebeler.pfpixelix.domain.service.utils.loadResource
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissagePagePaginatedResponse
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageMuteDirectMessageRequestDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageReadDirectMessagesRequestDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageSendMessageRequestDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.toDomain
@@ -352,6 +353,22 @@ class VernissageDirectMessagesService(
 
     override fun unhideConversation(conversationId: String) = loadResource<Unit> {
         throw NotImplementedError("Unhiding conversations not supported on Vernissage API")
+    }
+
+    override fun muteConversation(conversationId: String) = loadResource<Unit> {
+        val targetConversationId = realConversationIdMap[conversationId] ?: conversationId
+        api.muteDirectMessage(
+            conversationId = targetConversationId,
+            body = VernissageMuteDirectMessageRequestDto(isMuted = true)
+        )
+    }
+
+    override fun unmuteConversation(conversationId: String) = loadResource<Unit> {
+        val targetConversationId = realConversationIdMap[conversationId] ?: conversationId
+        api.muteDirectMessage(
+            conversationId = targetConversationId,
+            body = VernissageMuteDirectMessageRequestDto(isMuted = false)
+        )
     }
 }
 

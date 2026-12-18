@@ -46,6 +46,10 @@ interface DirectMessagesService {
     fun hideConversation(conversationId: String): Flow<Resource<Unit>>
 
     fun unhideConversation(conversationId: String): Flow<Resource<Unit>>
+
+    fun muteConversation(conversationId: String): Flow<Resource<Unit>>
+
+    fun unmuteConversation(conversationId: String): Flow<Resource<Unit>>
 }
 
 @Inject
@@ -133,4 +137,10 @@ class DirectMessagesServiceDelegate(
 
     override fun unhideConversation(conversationId: String): Flow<Resource<Unit>> =
         current.unhideConversation(conversationId)
+
+    override fun muteConversation(conversationId: String): Flow<Resource<Unit>> =
+        current.muteConversation(conversationId)
+
+    override fun unmuteConversation(conversationId: String): Flow<Resource<Unit>> =
+        current.unmuteConversation(conversationId)
 }

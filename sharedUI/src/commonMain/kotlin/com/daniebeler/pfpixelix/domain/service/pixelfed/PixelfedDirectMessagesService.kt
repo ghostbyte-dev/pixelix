@@ -131,4 +131,14 @@ class PixelfedDirectMessagesService(
         api.unhideConversation(conversationId)
         Unit
     }
+
+    override fun muteConversation(conversationId: String) = loadResource {
+        api.muteConversation(conversationId)
+        Unit
+    }
+
+    override fun unmuteConversation(conversationId: String) = loadResource {
+        api.unmuteConversation(conversationId)
+        Unit
+    }
 }

@@ -80,13 +80,17 @@ import pixelix.app.generated.resources.arrow_left
 import pixelix.app.generated.resources.beginning_of_chat_note
 import pixelix.app.generated.resources.character_count
 import pixelix.app.generated.resources.conversation_hidden
+import pixelix.app.generated.resources.conversation_muted
 import pixelix.app.generated.resources.conversation_unhidden
+import pixelix.app.generated.resources.conversation_unmuted
 import pixelix.app.generated.resources.default_avatar
 import pixelix.app.generated.resources.hide_conversation
 import pixelix.app.generated.resources.message
 import pixelix.app.generated.resources.more_menu
+import pixelix.app.generated.resources.mute_conversation
 import pixelix.app.generated.resources.send
 import pixelix.app.generated.resources.unhide_conversation
+import pixelix.app.generated.resources.unmute_conversation
 
 @Composable
 fun ChatComposable(
@@ -99,6 +103,8 @@ fun ChatComposable(
     val snackbarPresenter = LocalSnackbarPresenter.current
     val conversationHiddenMessage = stringResource(Res.string.conversation_hidden)
     val conversationUnhiddenMessage = stringResource(Res.string.conversation_unhidden)
+    val conversationMutedMessage = stringResource(Res.string.conversation_muted)
+    val conversationUnmutedMessage = stringResource(Res.string.conversation_unmuted)
     val lazyListState = rememberLazyListState()
     LaunchedEffect(conversationId, accountId) {
         viewModel.initializeChat(conversationId = conversationId, accountId = accountId)
@@ -456,7 +462,7 @@ fun ChatComposable(
                         )
                     }
                 }, actions = {
-                    if (capabilities.general.supportsDMRequests && viewModel.chatState.conversationId != null) {
+                    if (viewModel.chatState.conversationId != null) {
                         var showMenu by remember { mutableStateOf(false) }
                         Box {
                             IconButton(onClick = { showMenu = true }) {
@@ -469,26 +475,50 @@ fun ChatComposable(
                                 expanded = showMenu,
                                 onDismissRequest = { showMenu = false }
                             ) {
-                                if (viewModel.chatState.isHidden) {
+                                if (viewModel.chatState.isMuted || viewModel.chatState.chat?.muted == true) {
                                     DropdownMenuItem(
-                                        text = { Text(stringResource(Res.string.unhide_conversation)) },
+                                        text = { Text(stringResource(Res.string.unmute_conversation)) },
                                         onClick = {
                                             showMenu = false
-                                            viewModel.unhideConversation {
-                                                snackbarPresenter(conversationUnhiddenMessage)
+                                            viewModel.unmuteConversation {
+                                                snackbarPresenter(conversationUnmutedMessage)
                                             }
                                         }
                                     )
                                 } else {
                                     DropdownMenuItem(
-                                        text = { Text(stringResource(Res.string.hide_conversation)) },
+                                        text = { Text(stringResource(Res.string.mute_conversation)) },
                                         onClick = {
                                             showMenu = false
-                                            viewModel.hideConversation {
-                                                snackbarPresenter(conversationHiddenMessage)
+                                            viewModel.muteConversation {
+                                                snackbarPresenter(conversationMutedMessage)
                                             }
                                         }
                                     )
+                                }
+
+                                if (capabilities.general.supportsDMRequests) {
+                                    if (viewModel.chatState.isHidden) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(Res.string.unhide_conversation)) },
+                                            onClick = {
+                                                showMenu = false
+                                                viewModel.unhideConversation {
+                                                    snackbarPresenter(conversationUnhiddenMessage)
+                                                }
+                                            }
+                                        )
+                                    } else {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(Res.string.hide_conversation)) },
+                                            onClick = {
+                                                showMenu = false
+                                                viewModel.hideConversation {
+                                                    snackbarPresenter(conversationHiddenMessage)
+                                                }
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }

@@ -29,6 +29,7 @@ import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageUpload
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageVisibilityDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.SubscribePushNotificationRequest
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageMediaAttachmentMetadataRequest
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageMuteDirectMessageRequestDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageReadDirectMessagesRequestDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageReblogRequest
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageSendMessageRequestDto
@@ -471,5 +472,12 @@ interface VernissageApi {
     suspend fun markDirectMessagesAsRead(
         @Path("conversationId") conversationId: String,
         @Body body: VernissageReadDirectMessagesRequestDto
+    )
+
+    @Headers("Content-Type: application/json")
+    @PUT("api/v1/direct-messages/{conversationId}/mute")
+    suspend fun muteDirectMessage(
+        @Path("conversationId") conversationId: String,
+        @Body body: VernissageMuteDirectMessageRequestDto
     )
 }

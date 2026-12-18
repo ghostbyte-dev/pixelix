@@ -150,7 +150,8 @@ class ChatViewModel(
             conversationId = conversation.id,
             chat = updatedChat,
             participantAccountId = otherAccount?.id,
-            isHidden = conversation.isHidden
+            isHidden = conversation.isHidden,
+            isMuted = conversation.isMuted
         )
     }
 
@@ -344,6 +345,44 @@ class ChatViewModel(
                 }
                 is Resource.Error -> {
                     chatState = chatState.copy(isHidingOrUnhiding = false, error = result.message)
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun muteConversation(onSuccess: (() -> Unit)? = null) {
+        val conversationId = chatState.conversationId ?: return
+        directMessagesService.muteConversation(conversationId).onEach { result ->
+            when (result) {
+                is Resource.Loading -> {
+                    chatState = chatState.copy(isMutingOrUnmuting = true)
+                }
+                is Resource.Success -> {
+                    val updatedChat = chatState.chat?.copy(muted = true)
+                    chatState = chatState.copy(isMutingOrUnmuting = false, isMuted = true, chat = updatedChat)
+                    onSuccess?.invoke()
+                }
+                is Resource.Error -> {
+                    chatState = chatState.copy(isMutingOrUnmuting = false, error = result.message)
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun unmuteConversation(onSuccess: (() -> Unit)? = null) {
+        val conversationId = chatState.conversationId ?: return
+        directMessagesService.unmuteConversation(conversationId).onEach { result ->
+            when (result) {
+                is Resource.Loading -> {
+                    chatState = chatState.copy(isMutingOrUnmuting = true)
+                }
+                is Resource.Success -> {
+                    val updatedChat = chatState.chat?.copy(muted = false)
+                    chatState = chatState.copy(isMutingOrUnmuting = false, isMuted = false, chat = updatedChat)
+                    onSuccess?.invoke()
+                }
+                is Resource.Error -> {
+                    chatState = chatState.copy(isMutingOrUnmuting = false, error = result.message)
                 }
             }
         }.launchIn(viewModelScope)

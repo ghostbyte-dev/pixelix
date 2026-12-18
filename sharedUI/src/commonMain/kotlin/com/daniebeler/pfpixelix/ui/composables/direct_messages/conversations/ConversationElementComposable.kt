@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,9 +36,11 @@ import com.daniebeler.pfpixelix.ui.navigation.Destination
 import com.daniebeler.pfpixelix.utils.formatConversationTimestamp
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.vectorResource
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.accept
 import pixelix.app.generated.resources.default_avatar
+import pixelix.app.generated.resources.notification_off
 import pixelix.app.generated.resources.yesterday
 
 @Composable
@@ -173,13 +176,21 @@ fun ConversationElementComposable(
             if (formattedTime.isNotEmpty()) {
                 Text(
                     text = formattedTime,
-                    color = if (isUnread) unreadGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (isUnread && !conversation.isMuted) unreadGreen else MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall,
-                    fontWeight = if (isUnread) FontWeight.Bold else FontWeight.Normal
+                    fontWeight = if (isUnread && !conversation.isMuted) FontWeight.Bold else FontWeight.Normal
                 )
             }
 
-            if (isUnread) {
+            if (conversation.isMuted) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Icon(
+                    imageVector = vectorResource(Res.drawable.notification_off),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else if (isUnread) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Box(
                     modifier = Modifier

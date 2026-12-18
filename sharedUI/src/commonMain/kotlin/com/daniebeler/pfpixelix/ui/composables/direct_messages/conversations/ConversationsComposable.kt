@@ -81,14 +81,14 @@ import pixelix.app.generated.resources.cancel
 import pixelix.app.generated.resources.confirm
 import pixelix.app.generated.resources.conversations
 import pixelix.app.generated.resources.direct_messages_encryption_description
-import pixelix.app.generated.resources.hidden
 import pixelix.app.generated.resources.help
-import pixelix.app.generated.resources.primary
+import pixelix.app.generated.resources.hidden
 import pixelix.app.generated.resources.mail
 import pixelix.app.generated.resources.new_direct_message
 import pixelix.app.generated.resources.no_conversations
 import pixelix.app.generated.resources.no_hidden_conversations
 import pixelix.app.generated.resources.no_message_requests
+import pixelix.app.generated.resources.primary
 import pixelix.app.generated.resources.requests
 import pixelix.app.generated.resources.select_recipient
 import pixelix.app.generated.resources.warning

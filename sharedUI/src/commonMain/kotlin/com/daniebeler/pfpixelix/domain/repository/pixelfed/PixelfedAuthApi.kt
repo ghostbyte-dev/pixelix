@@ -3,6 +3,7 @@ package com.daniebeler.pfpixelix.domain.repository.pixelfed
 import co.touchlab.kermit.Logger
 import com.daniebeler.pfpixelix.domain.model.AuthData
 import com.daniebeler.pfpixelix.domain.model.AuthToken
+import com.daniebeler.pfpixelix.domain.service.general.NetworkProxyPlugin
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedAccountDto
 import de.jensklingenberg.ktorfit.Ktorfit
 import de.jensklingenberg.ktorfit.http.Field
@@ -11,7 +12,6 @@ import de.jensklingenberg.ktorfit.http.GET
 import de.jensklingenberg.ktorfit.http.Header
 import de.jensklingenberg.ktorfit.http.POST
 import de.jensklingenberg.ktorfit.http.Query
-import com.daniebeler.pfpixelix.domain.service.general.NetworkProxyPlugin
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.logging.LogLevel

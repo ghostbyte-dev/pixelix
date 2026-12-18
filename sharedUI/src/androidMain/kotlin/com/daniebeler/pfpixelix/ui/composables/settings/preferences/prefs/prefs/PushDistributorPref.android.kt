@@ -25,13 +25,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.daniebeler.pfpixelix.domain.model.Visibility
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.basic.radioButtonBlock
 import com.daniebeler.pfpixelix.utils.KmpContext
 import org.jetbrains.compose.resources.stringResource
 import org.unifiedpush.android.connector.UnifiedPush
 import pixelix.app.generated.resources.Res
-import pixelix.app.generated.resources.default_license
 import pixelix.app.generated.resources.ok
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

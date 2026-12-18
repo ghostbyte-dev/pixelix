@@ -34,6 +34,7 @@ import com.daniebeler.pfpixelix.domain.service.general.ExploreService
 import com.daniebeler.pfpixelix.domain.service.general.ExploreServiceDelegate
 import com.daniebeler.pfpixelix.domain.service.general.InstanceService
 import com.daniebeler.pfpixelix.domain.service.general.InstanceServiceDelegate
+import com.daniebeler.pfpixelix.domain.service.general.NetworkProxyPlugin
 import com.daniebeler.pfpixelix.domain.service.general.NotificationService
 import com.daniebeler.pfpixelix.domain.service.general.NotificationServiceDelegate
 import com.daniebeler.pfpixelix.domain.service.general.PostEditorService
@@ -43,7 +44,6 @@ import com.daniebeler.pfpixelix.domain.service.general.PostServiceDelegate
 import com.daniebeler.pfpixelix.domain.service.general.PushSubscriptionService
 import com.daniebeler.pfpixelix.domain.service.general.PushSubscriptionServiceDelegate
 import com.daniebeler.pfpixelix.domain.service.general.Session
-import com.daniebeler.pfpixelix.domain.service.general.NetworkProxyPlugin
 import com.daniebeler.pfpixelix.domain.service.general.TimelineService
 import com.daniebeler.pfpixelix.domain.service.general.TimelineServiceDelegate
 import com.daniebeler.pfpixelix.domain.service.general.WidgetService

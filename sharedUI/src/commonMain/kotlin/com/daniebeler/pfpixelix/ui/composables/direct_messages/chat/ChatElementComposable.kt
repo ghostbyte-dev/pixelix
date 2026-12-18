@@ -40,8 +40,6 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.ceil
-import kotlin.math.max
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
@@ -69,6 +67,8 @@ import pixelix.app.generated.resources.delete_message
 import pixelix.app.generated.resources.this_action_cannot_be_undone
 import pixelix.app.generated.resources.this_message_was_deleted_by_the_user
 import pixelix.app.generated.resources.trash
+import kotlin.math.ceil
+import kotlin.math.max
 
 @Composable
 fun ChatElementComposable(

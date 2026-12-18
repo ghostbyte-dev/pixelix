@@ -26,10 +26,6 @@ import org.w3c.dom.url.URL
 import org.w3c.files.Blob
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
-import kotlin.js.ExperimentalWasmJsInterop
-import kotlin.js.JsAny
-import kotlin.js.js
-import kotlin.js.unsafeCast
 
 internal actual suspend fun decodeBlurHash(
     blurHash: String?,

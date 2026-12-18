@@ -1,7 +1,6 @@
 package com.daniebeler.pfpixelix.utils
 
 import android.content.Context
-import co.touchlab.kermit.Logger
 import com.daniebeler.pfpixelix.domain.model.Credentials
 import com.daniebeler.pfpixelix.domain.service.general.PushSubscriptionService
 import org.unifiedpush.android.connector.UnifiedPush

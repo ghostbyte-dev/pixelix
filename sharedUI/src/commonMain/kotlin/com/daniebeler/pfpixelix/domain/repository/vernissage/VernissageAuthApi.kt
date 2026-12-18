@@ -3,6 +3,7 @@ package com.daniebeler.pfpixelix.domain.repository.vernissage
 import co.touchlab.kermit.Logger
 import com.daniebeler.pfpixelix.domain.model.AuthDataVernissage
 import com.daniebeler.pfpixelix.domain.model.AuthTokenVernissage
+import com.daniebeler.pfpixelix.domain.service.general.NetworkProxyPlugin
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageAccountDto
 import de.jensklingenberg.ktorfit.Ktorfit
 import de.jensklingenberg.ktorfit.http.Field
@@ -11,7 +12,6 @@ import de.jensklingenberg.ktorfit.http.GET
 import de.jensklingenberg.ktorfit.http.Header
 import de.jensklingenberg.ktorfit.http.POST
 import de.jensklingenberg.ktorfit.http.Path
-import com.daniebeler.pfpixelix.domain.service.general.NetworkProxyPlugin
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.logging.LogLevel

@@ -200,6 +200,8 @@
     <string name="unmute_conversation">Unmute conversation</string>
     <string name="conversation_muted">Conversation muted</string>
     <string name="conversation_unmuted">Conversation unmuted</string>
+    <string name="group_details">Group details</string>
+    <string name="members">Members</string>
     <string name="yesterday">Yesterday</string>
     <string name="share_this_collection">Share this collection</string>
     <string name="by">By %1$s</string>

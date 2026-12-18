@@ -186,6 +186,8 @@
     <string name="unmute_conversation">Unterhaltung laut schalten</string>
     <string name="conversation_muted">Unterhaltung stummgeschaltet</string>
     <string name="conversation_unmuted">Unterhaltung nicht mehr stummgeschaltet</string>
+    <string name="group_details">Gruppendetails</string>
+    <string name="members">Mitglieder</string>
     <string name="share_this_collection">Sammlung teilen</string>
     <string name="by">Von %1$s</string>
     <string name="new_collection">Neue Sammlung</string>

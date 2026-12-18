@@ -31,14 +31,18 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -50,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
@@ -84,7 +89,9 @@ import pixelix.app.generated.resources.conversation_muted
 import pixelix.app.generated.resources.conversation_unhidden
 import pixelix.app.generated.resources.conversation_unmuted
 import pixelix.app.generated.resources.default_avatar
+import pixelix.app.generated.resources.group_details
 import pixelix.app.generated.resources.hide_conversation
+import pixelix.app.generated.resources.members
 import pixelix.app.generated.resources.message
 import pixelix.app.generated.resources.more_menu
 import pixelix.app.generated.resources.mute_conversation
@@ -92,6 +99,7 @@ import pixelix.app.generated.resources.send
 import pixelix.app.generated.resources.unhide_conversation
 import pixelix.app.generated.resources.unmute_conversation
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatComposable(
     navController: AppNavigator,
@@ -100,6 +108,8 @@ fun ChatComposable(
     viewModel: ChatViewModel = metroViewModel(key = "chat-${conversationId.orEmpty()}-${accountId.orEmpty()}")
 ) {
     val capabilities by viewModel.capabilities.collectAsState()
+    val groupBottomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var showGroupDetailsBottomSheet by remember { mutableStateOf(false) }
     val snackbarPresenter = LocalSnackbarPresenter.current
     val conversationHiddenMessage = stringResource(Res.string.conversation_hidden)
     val conversationUnhiddenMessage = stringResource(Res.string.conversation_unhidden)
@@ -357,7 +367,9 @@ fun ChatComposable(
 
                         Row(
                             modifier = Modifier.clickable {
-                                if (otherAccounts.size == 1) {
+                                if (otherAccounts.size > 1) {
+                                    showGroupDetailsBottomSheet = true
+                                } else if (otherAccounts.size == 1) {
                                     val targetUser = otherAccounts.first()
                                     navController.navigate(
                                         Destination.Profile(
@@ -527,6 +539,110 @@ fun ChatComposable(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer
                 )
             )
+        }
+
+        if (showGroupDetailsBottomSheet && viewModel.chatState.chat != null) {
+            val chat = viewModel.chatState.chat!!
+            val groupAccounts = chat.accounts
+
+            ModalBottomSheet(
+                onDismissRequest = {
+                    showGroupDetailsBottomSheet = false
+                },
+                sheetState = groupBottomSheetState
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 24.dp)
+                ) {
+                    Text(
+                        text = stringResource(Res.string.group_details),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
+                    Text(
+                        text = "${groupAccounts.size} ${stringResource(Res.string.members)}",
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 12.dp)
+                    )
+
+                    HorizontalDivider(modifier = Modifier.padding(bottom = 12.dp))
+
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        itemsIndexed(groupAccounts, key = { _, account -> account.id }) { _, account ->
+                            val isCurrentUser = account.id == viewModel.currentAccountId
+                            val displayName = account.displayname?.takeIf { it.isNotBlank() }
+                                ?: account.username.takeIf { it.isNotBlank() }
+                                ?: account.acct
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        showGroupDetailsBottomSheet = false
+                                        navController.navigate(
+                                            Destination.Profile(
+                                                account.id,
+                                                account.username.ifEmpty { null }
+                                            )
+                                        )
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                AsyncImage(
+                                    model = account.avatar,
+                                    error = painterResource(Res.drawable.default_avatar),
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(CircleShape)
+                                )
+
+                                Spacer(modifier = Modifier.width(12.dp))
+
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = displayName,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 15.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        if (isCurrentUser) {
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = "(You)",
+                                                fontSize = 12.sp,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
+
+                                    if (account.username.isNotEmpty() || account.acct.isNotEmpty()) {
+                                        Text(
+                                            text = "@${account.acct.ifEmpty { account.username }}",
+                                            fontSize = 12.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         InfiniteListHandler(lazyListState = lazyListState) {

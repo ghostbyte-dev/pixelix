@@ -437,4 +437,18 @@
     <string name="no_message_requests">Inga meddelandeförfrågningar</string>
     <string name="yesterday">Igår</string>
     <string name="notification_settings">Aviseringsinställningar</string>
+    <string name="primary">Primär</string>
+    <string name="hidden">Dold</string>
+    <string name="no_hidden_conversations">Inga dolda konversationer</string>
+    <string name="hide_conversation">Dölj konversation</string>
+    <string name="unhide_conversation">Avdölj konversation</string>
+    <string name="conversation_hidden">Konversation dold</string>
+    <string name="conversation_unhidden">Konversation avdold</string>
+    <string name="mute_conversation">Stäng av ljudet för konversation</string>
+    <string name="unmute_conversation">Slå på ljudet för konversation</string>
+    <string name="conversation_muted">Konversation tystad</string>
+    <string name="conversation_unmuted">Konversation har avtystats</string>
+    <string name="group_details">Gruppdetaljer</string>
+    <string name="members">Medlemmar</string>
+    <string name="this_message_was_deleted_by_the_user">Detta meddelande raderades av användaren.</string>
 </resources>

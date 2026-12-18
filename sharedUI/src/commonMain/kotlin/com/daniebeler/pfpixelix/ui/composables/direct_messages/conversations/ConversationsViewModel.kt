@@ -57,6 +57,8 @@ class ConversationsViewModel(
         }
         observeReadConversations()
         observeAcceptedConversations()
+        observeHiddenConversations()
+        observeMutedConversations()
         observePushRefreshSignals()
     }
 
@@ -93,6 +95,73 @@ class ConversationsViewModel(
     private fun observeAcceptedConversations() {
         readTracker.acceptedConversations.onEach { conversationId ->
             moveRequestToPrimary(conversationId)
+        }.launchIn(viewModelScope)
+    }
+
+    private fun observeHiddenConversations() {
+        readTracker.hiddenConversations.onEach { conversationId ->
+            val conversationToHide = conversationsState.conversations.firstOrNull { it.id == conversationId }
+                ?: requestsState.conversations.firstOrNull { it.id == conversationId }
+
+            conversationsState = conversationsState.copy(
+                conversations = conversationsState.conversations.filterNot { it.id == conversationId }
+            )
+            requestsState = requestsState.copy(
+                conversations = requestsState.conversations.filterNot { it.id == conversationId }
+            )
+
+            val hiddenConversation = conversationToHide?.copy(isHidden = true)
+                ?: hiddenState.conversations.firstOrNull { it.id == conversationId }?.copy(isHidden = true)
+
+            if (hiddenConversation != null) {
+                val updatedHidden = (listOf(hiddenConversation) + hiddenState.conversations.filterNot { it.id == conversationId })
+                    .sortedByDescending { it.lastActivityAt.orEmpty() }
+                hiddenState = hiddenState.copy(conversations = updatedHidden)
+            }
+        }.launchIn(viewModelScope)
+
+        readTracker.unhiddenConversations.onEach { conversationId ->
+            val unhiddenConversation = hiddenState.conversations.firstOrNull { it.id == conversationId }
+
+            hiddenState = hiddenState.copy(
+                conversations = hiddenState.conversations.filterNot { it.id == conversationId }
+            )
+
+            val restoredConversation = unhiddenConversation?.copy(isHidden = false)
+                ?: conversationsState.conversations.firstOrNull { it.id == conversationId }?.copy(isHidden = false)
+                ?: requestsState.conversations.firstOrNull { it.id == conversationId }?.copy(isHidden = false)
+
+            if (restoredConversation != null) {
+                if (restoredConversation.isRequest) {
+                    val updatedRequests = (listOf(restoredConversation) + requestsState.conversations.filterNot { it.id == conversationId })
+                        .sortedByDescending { it.lastActivityAt.orEmpty() }
+                    requestsState = requestsState.copy(conversations = updatedRequests)
+                } else {
+                    val updatedPrimary = (listOf(restoredConversation) + conversationsState.conversations.filterNot { it.id == conversationId })
+                        .sortedByDescending { it.lastActivityAt.orEmpty() }
+                    conversationsState = conversationsState.copy(conversations = updatedPrimary)
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    private fun observeMutedConversations() {
+        readTracker.mutedConversations.onEach { [conversationId, isMuted] ->
+            conversationsState = conversationsState.copy(
+                conversations = conversationsState.conversations.map {
+                    if (it.id == conversationId) it.copy(isMuted = isMuted) else it
+                }
+            )
+            requestsState = requestsState.copy(
+                conversations = requestsState.conversations.map {
+                    if (it.id == conversationId) it.copy(isMuted = isMuted) else it
+                }
+            )
+            hiddenState = hiddenState.copy(
+                conversations = hiddenState.conversations.map {
+                    if (it.id == conversationId) it.copy(isMuted = isMuted) else it
+                }
+            )
         }.launchIn(viewModelScope)
     }
 

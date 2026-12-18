@@ -132,15 +132,55 @@ class DirectMessagesServiceDelegate(
         }
     }
 
-    override fun hideConversation(conversationId: String): Flow<Resource<Unit>> =
-        current.hideConversation(conversationId)
+    override fun hideConversation(conversationId: String): Flow<Resource<Unit>> = flow {
+        var success = false
+        current.hideConversation(conversationId).collect { res ->
+            if (res is Resource.Success) {
+                success = true
+            }
+            emit(res)
+        }
+        if (success) {
+            readTracker.markHidden(conversationId)
+        }
+    }
 
-    override fun unhideConversation(conversationId: String): Flow<Resource<Unit>> =
-        current.unhideConversation(conversationId)
+    override fun unhideConversation(conversationId: String): Flow<Resource<Unit>> = flow {
+        var success = false
+        current.unhideConversation(conversationId).collect { res ->
+            if (res is Resource.Success) {
+                success = true
+            }
+            emit(res)
+        }
+        if (success) {
+            readTracker.markUnhidden(conversationId)
+        }
+    }
 
-    override fun muteConversation(conversationId: String): Flow<Resource<Unit>> =
-        current.muteConversation(conversationId)
+    override fun muteConversation(conversationId: String): Flow<Resource<Unit>> = flow {
+        var success = false
+        current.muteConversation(conversationId).collect { res ->
+            if (res is Resource.Success) {
+                success = true
+            }
+            emit(res)
+        }
+        if (success) {
+            readTracker.markMuted(conversationId, isMuted = true)
+        }
+    }
 
-    override fun unmuteConversation(conversationId: String): Flow<Resource<Unit>> =
-        current.unmuteConversation(conversationId)
+    override fun unmuteConversation(conversationId: String): Flow<Resource<Unit>> = flow {
+        var success = false
+        current.unmuteConversation(conversationId).collect { res ->
+            if (res is Resource.Success) {
+                success = true
+            }
+            emit(res)
+        }
+        if (success) {
+            readTracker.markMuted(conversationId, isMuted = false)
+        }
+    }
 }

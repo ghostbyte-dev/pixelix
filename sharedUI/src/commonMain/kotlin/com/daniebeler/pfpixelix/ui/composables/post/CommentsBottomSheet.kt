@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -59,7 +60,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.daniebeler.pfpixelix.domain.model.Instance
 import com.daniebeler.pfpixelix.domain.model.Post
-import com.daniebeler.pfpixelix.domain.model.Visibility
 import com.daniebeler.pfpixelix.domain.service.general.ReplyChildrenState
 import com.daniebeler.pfpixelix.domain.service.general.ReplyNode
 import com.daniebeler.pfpixelix.ui.composables.hashtagMentionText.HashtagsMentionsTextView
@@ -78,187 +78,190 @@ import pixelix.app.generated.resources.delete
 import pixelix.app.generated.resources.delete_reply
 import pixelix.app.generated.resources.edit
 import pixelix.app.generated.resources.heart
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SheetState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import pixelix.app.generated.resources.heart_filled
 import pixelix.app.generated.resources.no_comments_yet
 import pixelix.app.generated.resources.reply
 import pixelix.app.generated.resources.send
 import pixelix.app.generated.resources.this_action_cannot_be_undone
 import pixelix.app.generated.resources.trash
+import kotlin.math.roundToInt
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CommentsBottomSheet(
-    post: Post, navController: AppNavigator, viewModel: PostViewModel
+    post: Post,
+    navController: AppNavigator,
+    viewModel: PostViewModel,
+    sheetState: SheetState? = null
 ) {
     val suggestionsState by viewModel.hashtagMentionsSuggestionsManager.suggestionsState.collectAsStateWithLifecycle()
 
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
-    Box {
-        Column(Modifier.fillMaxWidth().align(Alignment.TopStart)) {
-            LazyColumn(
-                modifier = Modifier.weight(1f, fill = false).padding(horizontal = 12.dp)
-            ) {
-                item {
-                    if (post.content.isNotEmpty()) {
-                        val ownDescription = Post(
-                            "0",
-                            content = post.content,
-                            mentions = post.mentions,
-                            account = post.account,
-                            createdAt = post.createdAt,
-                            replyCount = post.replyCount,
-                            likedBy = post.likedBy,
-                            mediaAttachments = emptyList(),
-                            favouritesCount = 0,
-                            tags = emptyList(),
-                            url = "",
-                            reblogged = false,
-                            sensitive = false,
-                            bookmarked = false,
-                            favourited = false,
-                            visibility = Visibility.PUBLIC,
-                            spoilerText = "",
-                            place = null,
-                            inReplyToId = null,
-                            emojis = emptyList(),
-                            reblogCount = 0,
-                            commentsDisabled = false,
-                            category = null
-                        )
-                        ReplyElement(
-                            reply = ReplyNode(
-                                post = ownDescription,
-                                knownReplyCount = 0,
-                                childrenState = ReplyChildrenState.NotLoaded
-                            ),
-                            true,
-                            navController = navController,
-                            {},
-                            viewModel.myAccountId,
-                            { url -> viewModel.openUrl(url) },
-                            instance = viewModel.instance,
-                            viewModel = viewModel
-                        )
-                    }
 
+    val density = LocalDensity.current
+    val sheetOffsetPx by remember(sheetState) {
+        derivedStateOf {
+            if (sheetState != null) {
+                runCatching { sheetState.requireOffset() }.getOrDefault(0f)
+            } else {
+                0f
+            }
+        }
+    }
+
+    val sheetOffsetDp = with(density) { sheetOffsetPx.toDp() }
+    val sheetOffsetInt = sheetOffsetPx.roundToInt()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+    ) {
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp)
+        ) {
+            items(viewModel.repliesState.replies, key = {
+                it.post.id
+            }) { node ->
+                ReplyElement(
+                    reply = node,
+                    navController = navController,
+                    deleteReply = { viewModel.deleteReply(node.post.id) },
+                    myAccountId = viewModel.myAccountId,
+                    openUrl = { url -> viewModel.openUrl(url) },
+                    instance = viewModel.instance,
+                    viewModel = viewModel
+                )
+            }
+
+            if (viewModel.repliesState.isLoading) {
+                item {
+                    LoadingComposable()
+                }
+            }
+
+            if (!viewModel.repliesState.isLoading && viewModel.repliesState.error.isBlank() && viewModel.repliesState.replies.isEmpty()) {
+                item {
                     Row(
-                        verticalAlignment = Alignment.Bottom,
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        modifier = Modifier.padding(vertical = 32.dp).fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center
                     ) {
-                        MaxLengthTextField(
-                            value = viewModel.replyText,
-                            onValueChange = { viewModel.updateReplyText(it) },
-                            textFieldModifier = Modifier.fillMaxWidth()
-                                .onFocusChanged { focusState ->
-                                    viewModel.hashtagMentionsSuggestionsManager.onFocusChanged(
-                                        focusState.isFocused
-                                    )
-                                },
-                            modifier = Modifier.weight(1f),
-                            label = Res.string.reply,
-                            imeAction = ImeAction.Default,
-                            maxLength = viewModel.instance?.configuration?.statusConfig?.maxCharacters,
-                            submit = { text ->
+                        Text(text = stringResource(Res.string.no_comments_yet))
+                    }
+                }
+            }
+
+            if (!viewModel.repliesState.isLoading && viewModel.repliesState.error.isNotBlank() && viewModel.repliesState.replies.isEmpty()) {
+                item {
+                    ErrorComposable(viewModel.repliesState.error)
+                }
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(12.dp + sheetOffsetDp))
+            }
+        }
+
+        if (viewModel.hashtagMentionsSuggestionsManager.suggestionsOpen) {
+            SuggestionsBar(
+                state = suggestionsState,
+                bottomBarPadding = false,
+                onSelected = { selected ->
+                    viewModel.replyText =
+                        viewModel.hashtagMentionsSuggestionsManager.selectSuggestion(
+                            selected, viewModel.replyText
+                        )
+                }
+            )
+        }
+
+        HorizontalDivider(
+            modifier = Modifier.offset { IntOffset(0, -sheetOffsetInt) }
+        )
+
+        Surface(
+            color = BottomSheetDefaults.ContainerColor,
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset { IntOffset(0, -sheetOffsetInt) }
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    MaxLengthTextField(
+                        value = viewModel.replyText,
+                        onValueChange = { viewModel.updateReplyText(it) },
+                        textFieldModifier = Modifier.fillMaxWidth()
+                            .onFocusChanged { focusState ->
+                                viewModel.hashtagMentionsSuggestionsManager.onFocusChanged(
+                                    focusState.isFocused
+                                )
+                            },
+                        modifier = Modifier.weight(1f),
+                        label = Res.string.reply,
+                        imeAction = ImeAction.Default,
+                        maxLength = viewModel.instance?.configuration?.statusConfig?.maxCharacters,
+                        submit = { text ->
+                            focusManager.clearFocus()
+                            keyboardController?.hide()
+
+                            viewModel.replyText = TextFieldValue()
+                            viewModel.createReply(
+                                post.id, text
+                            )
+                        },
+                    )
+                    Button(
+                        onClick = {
+                            if (!viewModel.ownReplyState.isLoading) {
                                 focusManager.clearFocus()
                                 keyboardController?.hide()
 
-                                viewModel.replyText = TextFieldValue()
-                                viewModel.createReply(
-                                    post.id, text
-                                )
-                            },
-                        )
-                        Button(
-                            onClick = {
-                                if (!viewModel.ownReplyState.isLoading) {
-                                    focusManager.clearFocus()
-                                    keyboardController?.hide()
-
-                                    viewModel.createReply(post.id, viewModel.replyText.text)
-                                    viewModel.replyText = viewModel.replyText.copy(text = "")
-                                }
-                            },
-                            Modifier.height(56.dp).width(56.dp).padding(0.dp, 0.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            contentPadding = PaddingValues(12.dp),
-                            enabled = viewModel.replyText.text.length < (viewModel.instance?.configuration?.statusConfig?.maxCharacters
-                                ?: Int.MAX_VALUE)
-                        ) {
-                            if (viewModel.ownReplyState.isLoading) {
-                                LoadingComposable(
-                                    modifier = Modifier.size(24.dp),
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = vectorResource(Res.drawable.send),
-                                    contentDescription = "submit",
-                                    Modifier.fillMaxSize().fillMaxWidth()
-                                )
+                                viewModel.createReply(post.id, viewModel.replyText.text)
+                                viewModel.replyText = viewModel.replyText.copy(text = "")
                             }
-
-                        }
-
-                    }
-
-                    HorizontalDivider(Modifier.padding(12.dp))
-                }
-
-                items(viewModel.repliesState.replies, key = {
-                    it.post.id
-                }) { node ->
-                    ReplyElement(
-                        reply = node,
-                        false,
-                        navController = navController,
-                        { viewModel.deleteReply(node.post.id) },
-                        viewModel.myAccountId,
-                        { url -> viewModel.openUrl(url) },
-                        instance = viewModel.instance,
-                        viewModel = viewModel
-                    )
-                }
-
-                if (viewModel.repliesState.isLoading) {
-                    item {
-                        LoadingComposable()
-                    }
-                }
-
-                if (!viewModel.repliesState.isLoading && viewModel.repliesState.error.isBlank() && viewModel.repliesState.replies.isEmpty()) {
-                    item {
-                        Row(
-                            modifier = Modifier.padding(vertical = 32.dp).fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Text(text = stringResource(Res.string.no_comments_yet))
-                        }
-                    }
-                }
-
-                if (!viewModel.repliesState.isLoading && viewModel.repliesState.error.isNotBlank() && viewModel.repliesState.replies.isEmpty()) {
-                    item {
-                        ErrorComposable(viewModel.repliesState.error)
-                    }
-                }
-
-                item {
-                    Spacer(modifier = Modifier.height(18.dp))
-                    Spacer(
-                        Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)
-                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                    )
-                }
-            }
-            if (viewModel.hashtagMentionsSuggestionsManager.suggestionsOpen) {
-                SuggestionsBar(
-                    state = suggestionsState, bottomBarPadding = false, onSelected = { selected ->
-                        viewModel.replyText =
-                            viewModel.hashtagMentionsSuggestionsManager.selectSuggestion(
-                                selected, viewModel.replyText
+                        },
+                        Modifier.height(56.dp).width(56.dp).padding(0.dp, 0.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        contentPadding = PaddingValues(12.dp),
+                        enabled = viewModel.replyText.text.length < (viewModel.instance?.configuration?.statusConfig?.maxCharacters
+                            ?: Int.MAX_VALUE)
+                    ) {
+                        if (viewModel.ownReplyState.isLoading) {
+                            LoadingComposable(
+                                modifier = Modifier.size(24.dp),
+                                color = MaterialTheme.colorScheme.onPrimary
                             )
-                    })
+                        } else {
+                            Icon(
+                                imageVector = vectorResource(Res.drawable.send),
+                                contentDescription = "submit",
+                                Modifier.fillMaxSize().fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+
+                Spacer(
+                    Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)
+                )
             }
         }
     }
@@ -268,7 +271,6 @@ fun CommentsBottomSheet(
 @Composable
 private fun ReplyElement(
     reply: ReplyNode,
-    postDescription: Boolean,
     navController: AppNavigator,
     deleteReply: () -> Unit,
     myAccountId: String?,
@@ -337,83 +339,81 @@ private fun ReplyElement(
             }
         }
 
-        if (!postDescription) {
-            Row(Modifier.padding(54.dp, 0.dp, 0.dp, 0.dp)) {
-                if (reply.post.account.id == myAccountId) {
-                    IconButton(onClick = { showDeleteReplyDialog.value = true }) {
-                        Icon(
-                            imageVector = vectorResource(Res.drawable.trash),
-                            contentDescription = "",
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                    }
+        Row(Modifier.padding(54.dp, 0.dp, 0.dp, 0.dp)) {
+            if (reply.post.account.id == myAccountId) {
+                IconButton(onClick = { showDeleteReplyDialog.value = true }) {
+                    Icon(
+                        imageVector = vectorResource(Res.drawable.trash),
+                        contentDescription = "",
+                        tint = MaterialTheme.colorScheme.error
+                    )
                 }
-                TextButton(onClick = { openAddReplyDialog.value = true }) {
+            }
+            TextButton(onClick = { openAddReplyDialog.value = true }) {
+                Text(
+                    text = stringResource(Res.string.reply),
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
+
+            if (reply.post.favourited) {
+                IconButton(onClick = {
+                    viewModel.unlikeReply(reply.post.id)
+                }) {
+                    Icon(
+                        imageVector = vectorResource(Res.drawable.heart_filled),
+                        contentDescription = "",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            } else {
+                IconButton(onClick = {
+                    viewModel.likeReply(reply.post.id)
+                }) {
+                    Icon(
+                        imageVector = vectorResource(Res.drawable.heart),
+                        contentDescription = ""
+                    )
+                }
+            }
+        }
+
+        if (reply.childrenState is ReplyChildrenState.NotLoaded && replyCount > 0) {
+            Box(modifier = Modifier.padding(54.dp, 0.dp, 0.dp, 0.dp)) {
+                TextButton(onClick = { viewModel.loadReplies(reply.post.id) }) {
                     Text(
-                        text = stringResource(Res.string.reply),
-                        color = MaterialTheme.colorScheme.onBackground
+                        text = if (replyCount == 1) {
+                            "view $replyCount reply"
+                        } else {
+                            "view $replyCount replies"
+                        }, fontSize = 12.sp
                     )
                 }
-
-                if (reply.post.favourited) {
-                    IconButton(onClick = {
-                        viewModel.unlikeReply(reply.post.id)
-                    }) {
-                        Icon(
-                            imageVector = vectorResource(Res.drawable.heart_filled),
-                            contentDescription = "",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                } else {
-                    IconButton(onClick = {
-                        viewModel.likeReply(reply.post.id)
-                    }) {
-                        Icon(
-                            imageVector = vectorResource(Res.drawable.heart),
-                            contentDescription = ""
-                        )
-                    }
-                }
             }
-
-            if (reply.childrenState is ReplyChildrenState.NotLoaded && replyCount > 0) {
-                Box(modifier = Modifier.padding(54.dp, 0.dp, 0.dp, 0.dp)) {
-                    TextButton(onClick = { viewModel.loadReplies(reply.post.id) }) {
-                        Text(
-                            text = if (replyCount == 1) {
-                                "view $replyCount reply"
-                            } else {
-                                "view $replyCount replies"
-                            }, fontSize = 12.sp
-                        )
-                    }
-                }
+        }
+        if (reply.childrenState is ReplyChildrenState.Loading) {
+            Box(modifier = Modifier.padding(54.dp, 0.dp, 0.dp, 0.dp)) {
+                LoadingComposable(Modifier.fillMaxWidth().padding(vertical = 50.dp))
             }
-            if (reply.childrenState is ReplyChildrenState.Loading) {
-                Box(modifier = Modifier.padding(54.dp, 0.dp, 0.dp, 0.dp)) {
-                    LoadingComposable(Modifier.fillMaxWidth().padding(vertical = 50.dp))
-                }
-            } else if (reply.childrenState is ReplyChildrenState.Error) {
-                Box(modifier = Modifier.padding(54.dp, 0.dp, 0.dp, 0.dp)) {
-                    ErrorComposable(
-                        reply.childrenState.message,
-                        Modifier.fillMaxWidth().padding(vertical = 50.dp)
-                    )
-                }
-            } else if (reply.childrenState is ReplyChildrenState.Loaded) {
-                Box(Modifier.padding(20.dp, 0.dp, 0.dp, 0.dp)) {
-                    val childrenState = reply.childrenState
-                    Column {
-                        childrenState.nodes.forEach {
-                            ReplyElement(
-                                reply = it, false, navController = navController, {
-                                    viewModel.deleteReply(it.post.id)
-                                    replyCount--
-                                }, myAccountId, openUrl, instance = viewModel.instance,
-                                viewModel = viewModel
-                            )
-                        }
+        } else if (reply.childrenState is ReplyChildrenState.Error) {
+            Box(modifier = Modifier.padding(54.dp, 0.dp, 0.dp, 0.dp)) {
+                ErrorComposable(
+                    reply.childrenState.message,
+                    Modifier.fillMaxWidth().padding(vertical = 50.dp)
+                )
+            }
+        } else if (reply.childrenState is ReplyChildrenState.Loaded) {
+            Box(Modifier.padding(20.dp, 0.dp, 0.dp, 0.dp)) {
+                val childrenState = reply.childrenState
+                Column {
+                    childrenState.nodes.forEach {
+                        ReplyElement(
+                            reply = it, navController = navController, deleteReply = {
+                                viewModel.deleteReply(it.post.id)
+                                replyCount--
+                            }, myAccountId = myAccountId, openUrl = openUrl, instance = viewModel.instance,
+                            viewModel = viewModel
+                        )
                     }
                 }
             }

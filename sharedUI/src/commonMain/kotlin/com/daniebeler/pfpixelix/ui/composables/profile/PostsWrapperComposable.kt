@@ -296,7 +296,7 @@ private fun LazyStaggeredGridScope.postsListInScope(
             val zIndex = remember {
                 mutableFloatStateOf(1f)
             }
-            Box(modifier = Modifier.zIndex(zIndex.floatValue).padding(horizontal = 8.dp)) {
+            Box(modifier = Modifier.zIndex(zIndex.floatValue).fillMaxWidth()) {
                 PostComposable(
                     post = post,
                     postGetsDeleted = postGetsDeleted,

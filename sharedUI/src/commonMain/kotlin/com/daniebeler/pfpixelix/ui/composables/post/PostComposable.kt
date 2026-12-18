@@ -118,6 +118,7 @@ import pixelix.app.generated.resources.license
 import pixelix.app.generated.resources.liked_by
 import pixelix.app.generated.resources.location
 import pixelix.app.generated.resources.media_description
+import pixelix.app.generated.resources.menu_two
 import pixelix.app.generated.resources.more_menu
 import pixelix.app.generated.resources.ok
 import pixelix.app.generated.resources.others
@@ -204,8 +205,8 @@ fun PostComposable(
     val currentPost = viewModel.post ?: post
 
     Column(
-        modifier = modifier.clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+        modifier = modifier
+            .fillMaxWidth()
             .padding(top = 12.dp, bottom = 12.dp)
     ) {
         PostHeader(
@@ -214,23 +215,19 @@ fun PostComposable(
             navController = navController,
             onMenuClick = { activeSheet = BottomSheetType.Menu })
 
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Column(Modifier.padding(start = 12.dp, end = 12.dp)) {
-            PostMediaSection(
-                post = currentPost,
-                viewModel = viewModel,
-                pagerState = pagerState,
-                postId = postId,
-                setZindex = setZindex,
-                isMasonry = false,
-                roundedCornerShape = RoundedCornerShape(16.dp),
-                onLikeAnimation = { animateHeart = true },
-                updatePost = updatePost,
-                fullQuality = fullQuality,
-                navController = navController
-            )
-        }
+        PostMediaSection(
+            post = currentPost,
+            viewModel = viewModel,
+            pagerState = pagerState,
+            postId = postId,
+            setZindex = setZindex,
+            isMasonry = false,
+            roundedCornerShape = RoundedCornerShape(0.dp),
+            onLikeAnimation = { animateHeart = true },
+            updatePost = updatePost,
+            fullQuality = fullQuality,
+            navController = navController
+        )
 
         PostActionBar(
             post = currentPost,
@@ -326,13 +323,16 @@ private fun PostHeader(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(start = 16.dp, end = 12.dp).clickable {
-                navController.navigate(
-                    Destination.Profile(
-                        reblogAccount.id, reblogAccount.username
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    navController.navigate(
+                        Destination.Profile(
+                            reblogAccount.id, reblogAccount.username
+                        )
                     )
-                )
-            }) {
+                }
+                .padding(start = 16.dp, end = 12.dp, bottom = 4.dp)) {
             Icon(
                 vectorResource(Res.drawable.repost),
                 contentDescription = null,
@@ -348,14 +348,17 @@ private fun PostHeader(
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(start = 16.dp, end = 12.dp).clickable {
-            navController.navigate(Destination.Profile(post.account.id, post.account.acct))
-        }) {
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable {
+                navController.navigate(Destination.Profile(post.account.id, post.account.acct))
+            }
+            .padding(start = 16.dp, end = 6.dp, bottom = 8.dp)) {
         AsyncImage(
             model = post.account.avatar,
             error = painterResource(Res.drawable.default_avatar),
             contentDescription = null,
-            modifier = Modifier.height(40.dp).width(40.dp).clip(CircleShape)
+            modifier = Modifier.height(36.dp).width(36.dp).clip(CircleShape)
         )
         Column(modifier = Modifier.padding(start = 8.dp).weight(1f)) {
             Text(
@@ -378,7 +381,7 @@ private fun PostHeader(
 
         IconButton(onClick = onMenuClick) {
             Icon(
-                imageVector = vectorResource(Res.drawable.more_menu), contentDescription = null
+                imageVector = vectorResource(Res.drawable.menu_two), contentDescription = null
             )
         }
     }
@@ -405,7 +408,12 @@ private fun PostMediaSection(
                 Modifier.fillMaxWidth().aspectRatio(post.mediaAttachments.postMediaAspectRatio())
             ) {
                 if (post.sensitive && !viewModel.showPost && viewModel.blurSensitiveContent) {
-                    PostSensitiveOverlay(post = post, viewModel = viewModel, isMasonry = isMasonry)
+                    PostSensitiveOverlay(
+                        post = post,
+                        viewModel = viewModel,
+                        isMasonry = isMasonry,
+                        roundedCornerShape = roundedCornerShape
+                    )
                 } else {
                     PostMediaContent(
                         post = post,
@@ -475,10 +483,15 @@ private fun List<MediaAttachment>.postMediaAspectRatio(): Float =
     } ?: 1f
 
 @Composable
-private fun PostSensitiveOverlay(post: Post, viewModel: PostViewModel, isMasonry: Boolean) {
+private fun PostSensitiveOverlay(
+    post: Post,
+    viewModel: PostViewModel,
+    isMasonry: Boolean,
+    roundedCornerShape: RoundedCornerShape
+) {
     Box(
         modifier = Modifier.fillMaxSize().zIndex(80f)
-            .clip(RoundedCornerShape(if (isMasonry) 8.dp else 16.dp))
+            .clip(roundedCornerShape)
     ) {
         val blurHashBitmap = rememberBlurHashBitmap(post.mediaAttachments[0].blurHash)
         if (blurHashBitmap != null) {

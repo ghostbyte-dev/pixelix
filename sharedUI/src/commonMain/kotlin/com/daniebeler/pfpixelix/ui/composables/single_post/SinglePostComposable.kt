@@ -115,8 +115,8 @@ fun SinglePostComposable(
 
 
                     Column(
-                        modifier = Modifier.verticalScroll(scrollState).widthIn(max = 800.dp)
-                            .padding(top = 28.dp, start = 4.dp, end = 4.dp, bottom = 28.dp)
+                        modifier = Modifier.verticalScroll(scrollState).fillMaxWidth().widthIn(max = 800.dp)
+                            .padding(top = 28.dp, bottom = 28.dp)
                     ) {
                         if (viewModel.postState.post != null) {
                             PostComposable(

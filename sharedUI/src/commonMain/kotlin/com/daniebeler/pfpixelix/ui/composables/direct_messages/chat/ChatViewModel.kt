@@ -3,6 +3,7 @@ package com.daniebeler.pfpixelix.ui.composables.direct_messages.chat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
@@ -13,6 +14,7 @@ import com.daniebeler.pfpixelix.domain.model.NewMessage
 import com.daniebeler.pfpixelix.domain.service.general.AuthService
 import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesService
 import com.daniebeler.pfpixelix.domain.service.general.Session
+import com.daniebeler.pfpixelix.domain.service.suggestions.HashtagMentionsSuggestionsManager
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.ui.events.PushNotificationIntentHandler
 import dev.zacsweers.metro.ContributesIntoMap
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.onEach
 class ChatViewModel(
     private val directMessagesService: DirectMessagesService,
     private val authService: AuthService,
+    val hashtagMentionsSuggestionsManager: HashtagMentionsSuggestionsManager,
     pushNotificationIntentHandler: PushNotificationIntentHandler,
     session: Session
 ) : ViewModel() {
@@ -38,7 +41,7 @@ class ChatViewModel(
         get() = authService.getCurrentSession()?.accountId.orEmpty()
 
     var chatState by mutableStateOf(ChatState())
-    var newMessage by mutableStateOf("")
+    var newMessage by mutableStateOf(TextFieldValue())
     var newMessageState by mutableStateOf(NewMessageState())
 
     init {
@@ -48,6 +51,11 @@ class ChatViewModel(
                 getChatMessages(resolvedConversationId, refreshing = false)
             }
         }.launchIn(viewModelScope)
+    }
+
+    fun changeNewMessageText(value: TextFieldValue) {
+        newMessage = value
+        hashtagMentionsSuggestionsManager.changeText(value, viewModelScope)
     }
 
     fun initializeChat(conversationId: String?, accountId: String?) {
@@ -251,13 +259,13 @@ class ChatViewModel(
 
     fun sendMessage() {
         val conversationId = chatState.conversationId ?: return
-        if (newMessage.length > 500) return
+        if (newMessage.text.length > 500) return
         val newMsg = NewMessage(
             conversationId = conversationId,
-            message = newMessage,
+            message = newMessage.text,
             type = "text"
         )
-        newMessage = ""
+        newMessage = TextFieldValue()
         directMessagesService.sendMessage(newMsg).onEach { result ->
             newMessageState = when (result) {
                 is Resource.Success -> {

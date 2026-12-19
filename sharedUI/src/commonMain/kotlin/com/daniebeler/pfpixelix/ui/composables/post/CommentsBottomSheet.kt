@@ -191,20 +191,6 @@ fun CommentsBottomSheet(
                 .onSizeChanged { footerHeightPx = it.height }
                 .offset { IntOffset(0, -clampedOffsetPx()) }
         ) {
-            if (viewModel.hashtagMentionsSuggestionsManager.suggestionsOpen) {
-                SuggestionsBar(
-                    state = suggestionsState,
-                    bottomBarPadding = false,
-                    onSelected = { selected ->
-                        viewModel.replyText =
-                            viewModel.hashtagMentionsSuggestionsManager.selectSuggestion(
-                                selected, viewModel.replyText
-                            )
-                    }
-                )
-            }
-
-            HorizontalDivider()
 
             Surface(
                 color = BottomSheetDefaults.ContainerColor,
@@ -313,6 +299,19 @@ fun CommentsBottomSheet(
                     )
                 }
             }
+            if (viewModel.hashtagMentionsSuggestionsManager.suggestionsOpen) {
+                SuggestionsBar(
+                    state = suggestionsState,
+                    bottomBarPadding = false,
+                    onSelected = { selected ->
+                        viewModel.replyText =
+                            viewModel.hashtagMentionsSuggestionsManager.selectSuggestion(
+                                selected, viewModel.replyText
+                            )
+                    }
+                )
+            }
+
         }
     }
 }

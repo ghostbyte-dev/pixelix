@@ -1,5 +1,6 @@
 package com.daniebeler.pfpixelix.ui.composables.direct_messages.chat
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -62,6 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.daniebeler.pfpixelix.LocalSnackbarPresenter
 import com.daniebeler.pfpixelix.domain.model.Message
@@ -72,6 +74,7 @@ import com.daniebeler.pfpixelix.ui.composables.states.ErrorComposableDialog
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
 import com.daniebeler.pfpixelix.ui.composables.widgets.CustomPullToRefreshBox
 import com.daniebeler.pfpixelix.ui.composables.widgets.InfiniteListHandler
+import com.daniebeler.pfpixelix.ui.composables.widgets.SuggestionsBar
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
 import com.daniebeler.pfpixelix.utils.formatLocalizedOnlyDate
@@ -108,6 +111,7 @@ fun ChatComposable(
     accountId: String? = null,
     viewModel: ChatViewModel = metroViewModel(key = "chat-${conversationId.orEmpty()}-${accountId.orEmpty()}")
 ) {
+    val suggestionsState by viewModel.hashtagMentionsSuggestionsManager.suggestionsState.collectAsStateWithLifecycle()
     val capabilities by viewModel.capabilities.collectAsState()
     val groupBottomSheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
@@ -269,7 +273,8 @@ fun ChatComposable(
                     }
                     Column(
                         modifier = Modifier.fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .padding(bottom = if (viewModel.hashtagMentionsSuggestionsManager.suggestionsOpen && suggestionsState.suggestions.isNotEmpty()) 30.dp else 0.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Row(
@@ -278,7 +283,7 @@ fun ChatComposable(
                         ) {
                             OutlinedTextField(
                                 value = viewModel.newMessage,
-                                onValueChange = { viewModel.newMessage = it },
+                                onValueChange = { viewModel.changeNewMessageText(it) },
                                 placeholder = { Text(stringResource(Res.string.message)) },
                                 singleLine = false,
                                 colors = OutlinedTextFieldDefaults.colors(
@@ -313,7 +318,7 @@ fun ChatComposable(
                                     onClick = {
                                         viewModel.sendMessage()
                                     },
-                                    enabled = viewModel.chatState.conversationId != null && viewModel.newMessage.length <= 500,
+                                    enabled = viewModel.chatState.conversationId != null && viewModel.newMessage.text.length <= 500,
                                     modifier = Modifier.height(56.dp).width(56.dp),
                                     shape = CircleShape,
                                     contentPadding = PaddingValues(12.dp)
@@ -326,13 +331,13 @@ fun ChatComposable(
                                 }
                             }
                         }
-                        if (viewModel.newMessage.length > 470) {
+                        if (viewModel.newMessage.text.length > 470) {
                             Text(
                                 text = stringResource(
-                                    Res.string.character_count, viewModel.newMessage.length, 500
+                                    Res.string.character_count, viewModel.newMessage.text.length, 500
                                 ),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (viewModel.newMessage.length > 500) MaterialTheme.colorScheme.error
+                                color = if (viewModel.newMessage.text.length > 500) MaterialTheme.colorScheme.error
                                 else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(
                                     top = 4.dp, start = 4.dp, bottom = 4.dp
@@ -341,6 +346,22 @@ fun ChatComposable(
                         }
                     }
                     ErrorComposable(message = viewModel.chatState.error)
+                }
+                if (viewModel.hashtagMentionsSuggestionsManager.suggestionsOpen) {
+                    Box(
+                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    ) {
+                        SuggestionsBar(
+                            state = suggestionsState,
+                            bottomBarPadding = false,
+                            onSelected = { selected ->
+                                viewModel.newMessage =
+                                    viewModel.hashtagMentionsSuggestionsManager.selectSuggestion(
+                                        selected, viewModel.newMessage
+                                    )
+                            })
+                    }
                 }
             }
         }

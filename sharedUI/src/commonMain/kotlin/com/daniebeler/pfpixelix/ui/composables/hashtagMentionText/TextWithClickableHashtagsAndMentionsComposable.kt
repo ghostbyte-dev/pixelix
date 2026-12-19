@@ -26,6 +26,8 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
@@ -51,15 +53,14 @@ fun HashtagsMentionsTextView(
     textSize: TextUnit? = null,
     maximumLines: Int = Int.MAX_VALUE,
     emojis: List<Emoji> = emptyList(),
-    viewModel: TextWithClickableHashtagsAndMentionsViewModel = metroViewModel(key = "hashtags-mentions-tv$text")
+    onTextLayoutChange: ((TextLayoutResult) -> Unit)? = null,
+    textStyle: SpanStyle = SpanStyle(color = MaterialTheme.colorScheme.onBackground),
+    primaryStyle: SpanStyle = SpanStyle(color = MaterialTheme.colorScheme.primary),
+    lineHeight: TextUnit = TextUnit.Unspecified,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val maxLines = if (expanded) Int.MAX_VALUE else maximumLines
     var showReadMoreButtonState by remember { mutableStateOf(false) }
-
-    val colorScheme = MaterialTheme.colorScheme
-    val textStyle = SpanStyle(color = colorScheme.onBackground)
-    val primaryStyle = SpanStyle(color = colorScheme.primary)
 
     var regexString =
         "(?=[^\\w!])[@#][\\u4e00-\\u9fa5\\w']+(?:@[\\w']+)?(?:\\.\\w+)*(?:\\/\\w+)*|https?:\\/\\/\\S+"
@@ -157,7 +158,11 @@ fun HashtagsMentionsTextView(
                                                 )
                                             )
                                         } else {
-                                            navController.navigate(Destination.ProfileByUsername(value))
+                                            navController.navigate(
+                                                Destination.ProfileByUsername(
+                                                    value
+                                                )
+                                            )
                                         }
                                     }
                                 }
@@ -219,12 +224,14 @@ fun HashtagsMentionsTextView(
                     MaterialTheme.typography.bodyMedium
                 },
                 overflow = TextOverflow.Ellipsis,
+                lineHeight = lineHeight,
                 maxLines = maxLines,
                 onTextLayout = { textLayoutResult: TextLayoutResult ->
                     if (textLayoutResult.lineCount > maxLines - 1) {
                         if (textLayoutResult.isLineEllipsized(maxLines - 1)) showReadMoreButtonState =
                             true
                     }
+                    onTextLayoutChange?.let { it(textLayoutResult) }
                 },
                 modifier = modifier,
                 inlineContent = inlineContentMap

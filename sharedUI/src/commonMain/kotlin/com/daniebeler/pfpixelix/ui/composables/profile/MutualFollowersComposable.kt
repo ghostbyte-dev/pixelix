@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.ClickableText
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
@@ -30,13 +29,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.daniebeler.pfpixelix.domain.model.Account
 import com.daniebeler.pfpixelix.ui.composables.custom_account.AccountListItem
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
@@ -55,11 +59,21 @@ fun MutualFollowersComposable(
 ) {
 
     val normalStyle = SpanStyle(color = MaterialTheme.colorScheme.onBackground)
-    val boldStyle =
+    // Without explicit styles, Text underlines links
+    val linkStyles = TextLinkStyles(
         SpanStyle(color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold)
+    )
 
     var showBottomSheet by remember { mutableStateOf(false) }
     val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+
+    fun AnnotatedString.Builder.appendAccount(account: Account) {
+        withLink(LinkAnnotation.Clickable("account", linkStyles) {
+            navController.navigate(Destination.Profile(account.id, account.username))
+        }) {
+            append(account.username)
+        }
+    }
 
     if (mutualFollowersState.mutualFollowers.isNotEmpty()) {
 
@@ -69,79 +83,41 @@ fun MutualFollowersComposable(
             withStyle(style = normalStyle) {
                 append(stringResource(Res.string.followed_by) + " ")
                 val firstFollower = mutualFollowersState.mutualFollowers.first()
-                withStyle(style = boldStyle) {
-                    pushStringAnnotation(
-                        tag = "account",
-                        annotation = "${firstFollower.id}|${firstFollower.username}"
-                    )
-                    append(firstFollower.username)
-                    pop()
-                }
+                appendAccount(firstFollower)
 
                 if (listSize == 2) {
                     val secondFollower = mutualFollowersState.mutualFollowers[1]
 
                     append(" " + stringResource(Res.string.and) + " ")
-                    withStyle(style = boldStyle) {
-                        pushStringAnnotation(
-                            tag = "account",
-                            annotation = "${secondFollower.id}|${secondFollower.username}"
-                        )
-                        append(secondFollower.username)
-                        pop()
-                    }
+                    appendAccount(secondFollower)
                 }
                 if (listSize > 2) {
                     val secondFollower = mutualFollowersState.mutualFollowers[1]
 
                     append(", ")
-                    withStyle(style = boldStyle) {
-                        pushStringAnnotation(
-                            tag = "account",
-                            annotation = "${secondFollower.id}|${secondFollower.username}"
-                        )
-                        append(secondFollower.username)
-                        pop()
-                    }
+                    appendAccount(secondFollower)
                 }
 
                 if (listSize == 3) {
                     val thirdFollower = mutualFollowersState.mutualFollowers[2]
 
                     append(" " + stringResource(Res.string.and) + " ")
-                    withStyle(style = boldStyle) {
-                        pushStringAnnotation(
-                            tag = "account",
-                            annotation = "${thirdFollower.id}|${thirdFollower.username}"
-                        )
-                        append(thirdFollower.username)
-                        pop()
-                    }
+                    appendAccount(thirdFollower)
                 }
                 if (listSize > 3) {
                     val thirdFollower = mutualFollowersState.mutualFollowers[2]
 
                     append(", ")
-                    withStyle(style = boldStyle) {
-                        pushStringAnnotation(
-                            tag = "account",
-                            annotation = "${thirdFollower.id}|${thirdFollower.username}"
-                        )
-                        append(thirdFollower.username)
-                        pop()
-                    }
+                    appendAccount(thirdFollower)
                     append(" " + stringResource(Res.string.and) + " ")
 
-                    withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
-                        pushStringAnnotation(tag = "others", annotation = "others")
+                    withLink(LinkAnnotation.Clickable("others", linkStyles) { showBottomSheet = true }) {
                         append((listSize - 3).toString())
                         if (listSize == 4) {
                             append(" " + stringResource(Res.string.other))
                         } else {
                             append(" " + stringResource(Res.string.others))
                         }
-
-                        pop()
                     }
                 }
 
@@ -194,22 +170,7 @@ fun MutualFollowersComposable(
 
             Spacer(modifier = Modifier.width(10.dp))
 
-            ClickableText(
-                text = annotatedString, style = MaterialTheme.typography.bodyMedium, onClick = {
-                    annotatedString.getStringAnnotations("others", it, it).firstOrNull()?.let {
-                        showBottomSheet = true
-                    }
-
-                    annotatedString.getStringAnnotations("account", it, it).firstOrNull()
-                        ?.let { annotation ->
-                            val parts = annotation.item.split("|")
-                            if (parts.size == 2) {
-                                val accountId = parts[0]
-                                val username = parts[1]
-                                navController.navigate(Destination.Profile(accountId, username))
-                            }
-                        }
-                })
+            Text(text = annotatedString, style = MaterialTheme.typography.bodyMedium)
         }
 
         if (showBottomSheet) {

@@ -39,10 +39,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -108,7 +109,10 @@ fun ChatComposable(
     viewModel: ChatViewModel = metroViewModel(key = "chat-${conversationId.orEmpty()}-${accountId.orEmpty()}")
 ) {
     val capabilities by viewModel.capabilities.collectAsState()
-    val groupBottomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val groupBottomSheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+    )
     var showGroupDetailsBottomSheet by remember { mutableStateOf(false) }
     val snackbarPresenter = LocalSnackbarPresenter.current
     val conversationHiddenMessage = stringResource(Res.string.conversation_hidden)
@@ -535,7 +539,7 @@ fun ChatComposable(
                             }
                         }
                     }
-                }, colors = TopAppBarDefaults.mediumTopAppBarColors(
+                }, colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer
                 )
             )

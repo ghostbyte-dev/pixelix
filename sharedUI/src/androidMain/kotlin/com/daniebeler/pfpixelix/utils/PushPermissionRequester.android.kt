@@ -14,11 +14,11 @@ actual fun PushPermissionRequester(onRequested: () -> Unit) {
         ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
-            Logger.d("PushNotifications") {
+            Logger.d(tag = "PushNotifications") {
                 "granted"
             }
         } else {
-            Logger.d("PushNotifications") {
+            Logger.d(tag = "PushNotifications") {
                 "not granted"
             }
         }

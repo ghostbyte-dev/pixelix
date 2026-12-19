@@ -14,11 +14,11 @@ class BackToTopTrigger {
     val event = _event.asSharedFlow()
 
     fun scrollToTop() {
-        Logger.d("BackToTop") {
+        Logger.d(tag = "BackToTop") {
             "emitting"
         }
         _event.tryEmit(Unit)
-        Logger.d("BackToTop") {
+        Logger.d(tag = "BackToTop") {
             "emitted"
         }
     }

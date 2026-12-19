@@ -41,7 +41,6 @@ fun DefaultVisibilityPref(capabilities: Capabilities) {
         Visibility.UNLISTED -> stringResource(Res.string.unlisted)
         Visibility.PRIVATE -> stringResource(Res.string.followers_only)
         Visibility.DIRECT -> stringResource(Res.string.mentioned_only)
-        else -> ""
     }
 
     val openCount = if (capabilities.newPost.includeDirectVisibility) {7} else {6}

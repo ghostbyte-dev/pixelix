@@ -81,7 +81,7 @@ fun PlaceComposable(
                             contentDescription = ""
                         )
                     }
-                }, colors = TopAppBarDefaults.mediumTopAppBarColors(
+                }, colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer
                 )
             )

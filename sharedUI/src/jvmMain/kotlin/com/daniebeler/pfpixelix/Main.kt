@@ -107,11 +107,13 @@ private fun startLinkListener(onNewLink: (String) -> Unit) {
     thread(isDaemon = true) {
         val serverSocket = ServerSocket(49152, 50, InetAddress.getLoopbackAddress())
         while (true) {
-            runCatching {
+            try {
                 serverSocket.accept().use { client ->
                     client.getInputStream().bufferedReader().readLine()
                         ?.takeIf { it.startsWith("dev.ghostbyte.pixelix://") }?.let(onNewLink)
                 }
+            } catch (_: Throwable) {
+                // Keep listening even if a single connection fails
             }
         }
     }

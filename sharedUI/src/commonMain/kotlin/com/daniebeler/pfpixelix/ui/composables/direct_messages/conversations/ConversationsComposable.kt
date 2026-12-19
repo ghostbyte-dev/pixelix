@@ -33,12 +33,13 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -102,7 +103,10 @@ fun ConversationsComposable(
     val capabilities by viewModel.capabilities.collectAsState()
     val supportsRequests = capabilities.general.supportsDMRequests
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+    )
     var showBottomSheet by remember { mutableStateOf(false) }
     val showNewChatDialog = remember { mutableStateOf(false) }
 
@@ -431,7 +435,7 @@ private fun CreateNewConversation(
                     Column(
                         modifier = Modifier.padding(12.dp)
                     ) {
-                        viewModel.newConversationState.suggestions.map {
+                        viewModel.newConversationState.suggestions.forEach {
                             Box(
                                 modifier = Modifier.fillMaxWidth().padding(8.dp).clickable {
                                     viewModel.newConversationUsername = TextFieldValue(

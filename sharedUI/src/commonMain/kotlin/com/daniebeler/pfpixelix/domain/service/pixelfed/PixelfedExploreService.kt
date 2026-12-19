@@ -112,8 +112,8 @@ class PixelfedExploreService(
         loadPagePaginatedListResources<Camera> {
             VernissagePagePaginatedResponse(
                 data = emptyList(),
-                page = page ?: 1,
-                size = size ?: 10,
+                page = page,
+                size = size,
                 total = 0
             )
         }
@@ -122,8 +122,8 @@ class PixelfedExploreService(
         loadPagePaginatedListResources<Lens> {
             VernissagePagePaginatedResponse(
                 data = emptyList(),
-                page = page ?: 1,
-                size = size ?: 10,
+                page = page,
+                size = size,
                 total = 0
             )
         }
@@ -132,8 +132,8 @@ class PixelfedExploreService(
         loadPagePaginatedListResources<Film> {
             VernissagePagePaginatedResponse(
                 data = emptyList(),
-                page = page ?: 1,
-                size = size ?: 10,
+                page = page,
+                size = size,
                 total = 0
             )
         }

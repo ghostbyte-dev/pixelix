@@ -136,7 +136,7 @@ fun NotificationsComposable(
                                 )
                             }
                         }
-                    }, colors = TopAppBarDefaults.mediumTopAppBarColors(
+                    }, colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainer
                     )
                 )

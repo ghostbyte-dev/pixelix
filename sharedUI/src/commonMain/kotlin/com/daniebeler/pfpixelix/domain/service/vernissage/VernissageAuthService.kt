@@ -34,6 +34,8 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 
+private val jwtJson = Json { ignoreUnknownKeys = true }
+
 @Inject
 @SingleIn(AppScope::class)
 class VernissageAuthService(
@@ -232,7 +234,7 @@ class VernissageAuthService(
 
             val decoded = Base64.decode(payload).decodeToString()
 
-            Json { ignoreUnknownKeys = true }.decodeFromString<JwtClaims>(decoded)
+            jwtJson.decodeFromString<JwtClaims>(decoded)
         } catch (e: Throwable) {
             null
         }

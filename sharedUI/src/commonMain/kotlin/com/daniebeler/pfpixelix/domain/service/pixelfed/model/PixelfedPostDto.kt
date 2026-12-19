@@ -8,8 +8,9 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNames
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class PixelfedPostDto @OptIn(ExperimentalSerializationApi::class) constructor(
+data class PixelfedPostDto(
     @SerialName("id") val id: String = "",
     @SerialName("account") val account: PixelfedAccountDto?,
     @Serializable(with = HtmlAsTextSerializer::class) @SerialName("content") val content: String?,

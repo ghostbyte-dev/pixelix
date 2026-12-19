@@ -87,7 +87,7 @@ actual class Platform actual constructor(
 
     actual suspend fun hasPushNotificationPermission(): Boolean {
         val test = NotificationManagerCompat.from(context).areNotificationsEnabled()
-        Logger.d("notificationSettings") {
+        Logger.d(tag = "notificationSettings") {
             "permission: $test"
         }
         return test

@@ -202,7 +202,7 @@ fun EditProfileComposable(
                                 }
                             }
                         }
-                    }, colors = TopAppBarDefaults.mediumTopAppBarColors(
+                    }, colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainer
                     )
                 )
@@ -692,7 +692,7 @@ private fun ImageCropperFullscreenDialog(
                             ) {
                                 Icon(vectorResource(Res.drawable.confirm), null)
                             }
-                        }, colors = TopAppBarDefaults.mediumTopAppBarColors(
+                        }, colors = TopAppBarDefaults.topAppBarColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainer
                         )
                     )

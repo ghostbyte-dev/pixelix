@@ -192,7 +192,7 @@ actual suspend fun registerPushNotifications(
     val accountKey = credentials.key()
     val keys = WebPushKeyProviderHolder.provider.loadOrCreate(accountKey)
     if (keys == null) {
-        Logger.d("pushNotifications") { "push notifications key generation failed for $accountKey" }
+        Logger.d(tag = "pushNotifications") { "push notifications key generation failed for $accountKey" }
         return
     }
 
@@ -206,7 +206,7 @@ actual suspend fun registerPushNotifications(
     }
 
     if (!requestPushPermission()) {
-        Logger.d("pushNotifications") { "push permission denied" }
+        Logger.d(tag = "pushNotifications") { "push permission denied" }
         return
     }
 

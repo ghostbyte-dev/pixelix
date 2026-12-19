@@ -24,6 +24,12 @@ object NetworkProxy {
 // still see the original URL. Includes redirects and retries without double wrapping.
 val NetworkProxyPlugin = createClientPlugin("NetworkProxy") {
     on(SendingRequest) { request, _ ->
-        request.url.takeFrom(NetworkProxy.url(request.url.buildString()))
+        val originalUrl = request.url.buildString()
+        val proxiedUrl = NetworkProxy.url(originalUrl)
+        if (proxiedUrl != originalUrl) {
+            // takeFrom adds to the existing query parameters instead of replacing them
+            request.url.encodedParameters.clear()
+            request.url.takeFrom(proxiedUrl)
+        }
     }
 }

@@ -3,7 +3,6 @@ package com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -40,9 +39,8 @@ import pixelix.app.generated.resources.theme_light
 import pixelix.app.generated.resources.theme_system
 import pixelix.app.generated.resources.use_dynamic_colors
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ThemePref() {
+fun ThemePref(isFirst: Boolean) {
     val pref = LocalAppComponent.current.preferences
     val appTheme by pref.appThemeModeFlow.collectAsState(pref.appThemeMode)
     val useDynamicColors = remember { mutableStateOf(pref.useDynamicColors) }
@@ -58,7 +56,7 @@ fun ThemePref() {
     ExpandOptionsPref(
         leadingIcon = Res.drawable.theme,
         title = stringResource(Res.string.app_theme),
-        index = 1,
+        index = if (isFirst) 0 else 1,
         count = 5
     ) {
         ValueOption(

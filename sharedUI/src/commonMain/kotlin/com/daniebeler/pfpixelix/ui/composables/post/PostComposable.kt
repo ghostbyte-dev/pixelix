@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -201,9 +203,7 @@ fun PostComposable(
     val currentPost = viewModel.post ?: post
 
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 12.dp, bottom = 12.dp)
+        modifier = modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp)
     ) {
         PostHeader(
             post = currentPost,
@@ -318,16 +318,14 @@ private fun PostHeader(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable {
-                    navController.navigate(
-                        Destination.Profile(
-                            reblogAccount.id, reblogAccount.username
-                        )
+            modifier = Modifier.fillMaxWidth().clickable {
+                navController.navigate(
+                    Destination.Profile(
+                        reblogAccount.id, reblogAccount.username
                     )
-                }
-                .padding(start = 16.dp, end = 12.dp, bottom = 4.dp)) {
+                )
+            }.padding(start = 16.dp, end = 12.dp, bottom = 4.dp)
+        ) {
             Icon(
                 vectorResource(Res.drawable.repost),
                 contentDescription = null,
@@ -343,12 +341,10 @@ private fun PostHeader(
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable {
-                navController.navigate(Destination.Profile(post.account.id, post.account.acct))
-            }
-            .padding(start = 16.dp, end = 6.dp, bottom = 8.dp)) {
+        modifier = Modifier.fillMaxWidth().clickable {
+            navController.navigate(Destination.Profile(post.account.id, post.account.acct))
+        }.padding(start = 16.dp, end = 6.dp, bottom = 8.dp)
+    ) {
         AsyncImage(
             model = post.account.avatar,
             error = painterResource(Res.drawable.default_avatar),
@@ -471,22 +467,17 @@ private fun PostMediaSection(
     }
 }
 
-private fun List<MediaAttachment>.postMediaAspectRatio(): Float =
-    minOfOrNull { attachment ->
-        attachment.aspectRatio?.toFloat()?.takeIf { it.isFinite() && it > 0f }
-            ?: if (attachment.type == "video") 16f / 9f else 1f
-    } ?: 1f
+private fun List<MediaAttachment>.postMediaAspectRatio(): Float = minOfOrNull { attachment ->
+    attachment.aspectRatio?.toFloat()?.takeIf { it.isFinite() && it > 0f }
+        ?: if (attachment.type == "video") 16f / 9f else 1f
+} ?: 1f
 
 @Composable
 private fun PostSensitiveOverlay(
-    post: Post,
-    viewModel: PostViewModel,
-    isMasonry: Boolean,
-    roundedCornerShape: RoundedCornerShape
+    post: Post, viewModel: PostViewModel, isMasonry: Boolean, roundedCornerShape: RoundedCornerShape
 ) {
     Box(
-        modifier = Modifier.fillMaxSize().zIndex(80f)
-            .clip(roundedCornerShape)
+        modifier = Modifier.fillMaxSize().zIndex(80f).clip(roundedCornerShape)
     ) {
         val blurHashBitmap = rememberBlurHashBitmap(post.mediaAttachments[0].blurHash)
         if (blurHashBitmap != null) {
@@ -962,9 +953,18 @@ private fun PostBottomSheet(
     val skipPartiallyExpanded = activeSheet != BottomSheetType.Comments
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = skipPartiallyExpanded)
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, contentWindowInsets = {
+        if (activeSheet == BottomSheetType.Comments) {
+            WindowInsets(0, 0, 0, 0)
+        } else {
+            WindowInsets.navigationBars
+        }
+    }) {
         when (activeSheet) {
-            BottomSheetType.Comments -> CommentsBottomSheet(post, navController, viewModel, sheetState)
+            BottomSheetType.Comments -> CommentsBottomSheet(
+                post, navController, viewModel, sheetState
+            )
+
             BottomSheetType.Menu -> {
                 val isMyPost =
                     viewModel.myAccountId != null && post.account.id == viewModel.myAccountId
@@ -1071,26 +1071,28 @@ fun PostImage(
             showAltTextIcon.value = true
         }
 
-        Box(modifier = Modifier.fillMaxSize().zIndex(2f).snapBackZoomable(zoomState).pointerInput(Unit) {
-            detectTapGestures(
-                onDoubleTap = if (viewModel.isDoubleTapEnabled) {
-                {
-                    CoroutineScope(Dispatchers.Default).launch {
-                        viewModel.likePost(postId, updatePost)
-                        like()
-                        showHeart = true
-                    }
-                }
-            } else null, onTap = {
-                if (isMasonry) {
-                    navController.navigate(Destination.Post(postId))
-                } else {
-                    if (mediaAttachment.type != "video") {
-                        showMediaDialog = mediaAttachment
-                    }
-                }
-            })
-        }) {
+        Box(
+            modifier = Modifier.fillMaxSize().zIndex(2f).snapBackZoomable(zoomState)
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onDoubleTap = if (viewModel.isDoubleTapEnabled) {
+                        {
+                            CoroutineScope(Dispatchers.Default).launch {
+                                viewModel.likePost(postId, updatePost)
+                                like()
+                                showHeart = true
+                            }
+                        }
+                    } else null, onTap = {
+                        if (isMasonry) {
+                            navController.navigate(Destination.Post(postId))
+                        } else {
+                            if (mediaAttachment.type != "video") {
+                                showMediaDialog = mediaAttachment
+                            }
+                        }
+                    })
+                }) {
             if (mediaAttachment.type != "video") {
                 ImageWrapper(
                     mediaAttachment,
@@ -1098,10 +1100,14 @@ fun PostImage(
                     { zoomState.setContentSize(it.painter.intrinsicSize) },
                     { imageLoaded = true },
                     loadOriginalSize = loadOriginalSize,
-                    modifier = Modifier.fillMaxSize())
+                    modifier = Modifier.fillMaxSize()
+                )
             } else {
                 VideoAttachment(
-                    mediaAttachment, viewModel, { imageLoaded = true }, isMasonry,
+                    mediaAttachment,
+                    viewModel,
+                    { imageLoaded = true },
+                    isMasonry,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -1181,15 +1187,12 @@ private fun ImageWrapper(
         mediaAttachment.previewUrl ?: mediaAttachment.url
     }
     val imageRequest = remember(context, imageUrl, originalSize) {
-        ImageRequest.Builder(context)
-            .data(imageUrl)
-            .apply {
-                if (originalSize) {
-                    size(Size.ORIGINAL)
-                    precision(Precision.EXACT)
-                }
+        ImageRequest.Builder(context).data(imageUrl).apply {
+            if (originalSize) {
+                size(Size.ORIGINAL)
+                precision(Precision.EXACT)
             }
-            .build()
+        }.build()
     }
 
     AsyncImage(

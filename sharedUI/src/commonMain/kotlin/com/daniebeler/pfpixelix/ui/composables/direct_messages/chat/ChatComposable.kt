@@ -92,8 +92,8 @@ import pixelix.app.generated.resources.default_avatar
 import pixelix.app.generated.resources.group_details
 import pixelix.app.generated.resources.hide_conversation
 import pixelix.app.generated.resources.members
+import pixelix.app.generated.resources.menu_two
 import pixelix.app.generated.resources.message
-import pixelix.app.generated.resources.more_menu
 import pixelix.app.generated.resources.mute_conversation
 import pixelix.app.generated.resources.send
 import pixelix.app.generated.resources.unhide_conversation
@@ -479,7 +479,7 @@ fun ChatComposable(
                         Box {
                             IconButton(onClick = { showMenu = true }) {
                                 Icon(
-                                    imageVector = vectorResource(Res.drawable.more_menu),
+                                    imageVector = vectorResource(Res.drawable.menu_two),
                                     contentDescription = null
                                 )
                             }

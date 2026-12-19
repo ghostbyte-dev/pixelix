@@ -91,8 +91,8 @@ import pixelix.app.generated.resources.browser
 import pixelix.app.generated.resources.cancel
 import pixelix.app.generated.resources.default_avatar
 import pixelix.app.generated.resources.follow
+import pixelix.app.generated.resources.menu_two
 import pixelix.app.generated.resources.message
-import pixelix.app.generated.resources.more_menu
 import pixelix.app.generated.resources.mute_this_profile
 import pixelix.app.generated.resources.muted
 import pixelix.app.generated.resources.open_in_browser
@@ -173,7 +173,7 @@ fun OtherProfileComposable(
                             showBottomSheet = true
                         }) {
                             Icon(
-                                imageVector = vectorResource(Res.drawable.more_menu),
+                                imageVector = vectorResource(Res.drawable.menu_two),
                                 contentDescription = ""
                             )
                         }

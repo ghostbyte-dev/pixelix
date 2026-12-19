@@ -58,7 +58,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.edit_profile
-import pixelix.app.generated.resources.more_menu
+import pixelix.app.generated.resources.menu_two
 import pixelix.app.generated.resources.user_switch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -114,7 +114,7 @@ fun OwnProfileComposable(
                             showBottomSheet = 1
                         }) {
                             Icon(
-                                imageVector = vectorResource(Res.drawable.more_menu),
+                                imageVector = vectorResource(Res.drawable.menu_two),
                                 contentDescription = "preferences"
                             )
                         }

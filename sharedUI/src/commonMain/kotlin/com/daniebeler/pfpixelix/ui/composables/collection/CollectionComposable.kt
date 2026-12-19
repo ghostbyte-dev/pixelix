@@ -64,7 +64,7 @@ import pixelix.app.generated.resources.delete_collection
 import pixelix.app.generated.resources.delete_collection_confirmation
 import pixelix.app.generated.resources.edit
 import pixelix.app.generated.resources.heart
-import pixelix.app.generated.resources.more_menu
+import pixelix.app.generated.resources.menu_two
 import pixelix.app.generated.resources.open
 import pixelix.app.generated.resources.open_in_browser
 import pixelix.app.generated.resources.share
@@ -343,7 +343,7 @@ fun CollectionComposable(
                             showBottomSheet = true
                         }) {
                             Icon(
-                                imageVector = vectorResource(Res.drawable.more_menu),
+                                imageVector = vectorResource(Res.drawable.menu_two),
                                 contentDescription = ""
                             )
                         }

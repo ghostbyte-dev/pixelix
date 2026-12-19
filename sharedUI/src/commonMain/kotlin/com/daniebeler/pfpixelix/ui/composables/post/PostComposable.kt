@@ -119,7 +119,6 @@ import pixelix.app.generated.resources.liked_by
 import pixelix.app.generated.resources.location
 import pixelix.app.generated.resources.media_description
 import pixelix.app.generated.resources.menu_two
-import pixelix.app.generated.resources.more_menu
 import pixelix.app.generated.resources.ok
 import pixelix.app.generated.resources.others
 import pixelix.app.generated.resources.pin

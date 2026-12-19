@@ -31,11 +31,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
 import coil3.compose.AsyncImage
 import com.daniebeler.pfpixelix.domain.model.Account
 import com.daniebeler.pfpixelix.domain.model.Relationship
@@ -74,6 +79,8 @@ fun ProfileTopSection(
     openUrl: (url: String) -> Unit
 ) {
     var isMuteInfoAlertOpen by remember { mutableStateOf(false) }
+    var isAvatarOpen by remember { mutableStateOf(false) }
+    var avatarBounds by remember { mutableStateOf(Rect.Zero) }
 
     if (account != null) {
         Column {
@@ -93,7 +100,14 @@ fun ProfileTopSection(
                         model = account.avatar,
                         error = painterResource(Res.drawable.default_avatar),
                         contentDescription = "",
-                        modifier = Modifier.height(76.dp).width(76.dp).clip(CircleShape)
+                        modifier = Modifier
+                            .height(76.dp)
+                            .width(76.dp)
+                            .clip(CircleShape)
+                            .onGloballyPositioned {
+                                avatarBounds = Rect(it.positionOnScreen(), it.size.toSize())
+                            }
+                            .clickable { isAvatarOpen = true }
                     )
 
                     Row(
@@ -340,6 +354,15 @@ fun ProfileTopSection(
                 Text(stringResource(Res.string.ok))
             }
         })
+    }
+
+    if (isAvatarOpen && account != null) {
+        ProfileImageOverlay(
+            model = account.avatar,
+            errorPainter = painterResource(Res.drawable.default_avatar),
+            sourceBounds = avatarBounds,
+            onDismissed = { isAvatarOpen = false }
+        )
     }
 }
 

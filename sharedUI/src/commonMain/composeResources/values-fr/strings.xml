@@ -169,7 +169,7 @@
     <string name="select_recipient">Sélectionner un destinataire</string>
     <string name="new_direct_message">Nouveau Message Privé</string>
     <string name="warning">Avertissement</string>
-    <string name="direct_messages_encryption_description">"Les messages privés sur Pixelfed ne sont pas chiffrés de bout en bout. Soyez prudent·e·s lorsque vous partagez des données sensibles."</string>
+    <string name="direct_messages_encryption_description">Les messages privés sur Pixelfed ne sont pas chiffrés de bout en bout. Soyez prudent·e·s lorsque vous partagez des données sensibles.</string>
     <string name="confirm">Confirmer</string>
     <string name="beginning_of_chat_note">Ceci est le début de votre conversation avec cet·te utilisateur·rice. N’oubliez pas d’être respectueux.</string>
     <string name="rate_us">Évaluez-nous</string>

@@ -522,8 +522,11 @@ private fun BottomBarFloating(
                     }
                 }
                 if (tab == HomeTab.Notifications && unreadCount > 0) {
+                    // Inverted on the selected tab, whose button already has the primary color
                     Badge(
-                        modifier = Modifier.align(Alignment.TopEnd).offset(x = (-4).dp, y = 4.dp)
+                        modifier = Modifier.align(Alignment.TopEnd).offset(x = (-4).dp, y = 4.dp),
+                        containerColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                        contentColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary
                     ) {
                         Text(if (unreadCount > 99) "99+" else unreadCount.toString())
                     }

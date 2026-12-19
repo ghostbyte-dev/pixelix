@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -49,6 +50,7 @@ import coil3.request.ImageRequest
 import coil3.size.Precision
 import coil3.size.Size
 import com.daniebeler.pfpixelix.domain.model.Message
+import com.daniebeler.pfpixelix.ui.composables.hashtagMentionText.HashtagsMentionsTextView
 import com.daniebeler.pfpixelix.ui.composables.post.VideoPlayerContent
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
@@ -88,6 +90,7 @@ fun ChatElementComposable(
 
     val backgroundColor = if (message.isAuthor) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer
     val textColor = if (message.isAuthor) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    val linkColor = if (message.isAuthor) MaterialTheme.colorScheme.inversePrimary else MaterialTheme.colorScheme.primary
     val arrangement = if (message.isAuthor) Arrangement.End else Arrangement.Start
     val contentAlignment = if (message.isAuthor) Alignment.TopEnd else Alignment.TopStart
 
@@ -121,67 +124,6 @@ fun ChatElementComposable(
             formatLocalizedTime(message.timestamp).ifEmpty { message.timeAgo }
         } else {
             message.timeAgo
-        }
-    }
-
-    @Composable
-    fun MessageContent() {
-        if (message.isDeleted) {
-            Column {
-                Text(
-                    text = stringResource(Res.string.this_message_was_deleted_by_the_user),
-                    fontStyle = FontStyle.Italic,
-                    color = textColor.copy(alpha = 0.8f),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                if (messageTime.isNotEmpty()) {
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = messageTime,
-                        color = textColor.copy(alpha = 0.72f),
-                        fontSize = 10.sp,
-                        lineHeight = 12.sp,
-                        modifier = Modifier.align(Alignment.End)
-                    )
-                }
-            }
-        } else {
-            Column {
-                message.media?.let { media ->
-                    MessageMedia(
-                        media = media,
-                        type = message.type,
-                        onClick = { showMediaDialog = message },
-                        volumeOn = volumeOn,
-                        onToggleVolume = { volumeOn = !volumeOn },
-                        textColor = textColor
-                    )
-                    Spacer(Modifier.height(4.dp))
-                }
-
-                if (message.text.isNotBlank()) {
-                    MessageTextWithTime(
-                        text = message.text,
-                        time = messageTime,
-                        textColor = textColor,
-                        hasMedia = hasMedia,
-                        onSingleLineBubbleChanged = { singleLine ->
-                            if (isSingleLineBubble != singleLine) {
-                                isSingleLineBubble = singleLine
-                            }
-                        },
-                        modifier = if (hasMedia) Modifier.fillMaxWidth() else Modifier
-                    )
-                } else if (messageTime.isNotEmpty()) {
-                    Text(
-                        text = messageTime,
-                        color = textColor.copy(alpha = 0.72f),
-                        fontSize = 10.sp,
-                        lineHeight = 12.sp,
-                        modifier = Modifier.align(Alignment.End)
-                    )
-                }
-            }
         }
     }
 
@@ -233,7 +175,66 @@ fun ChatElementComposable(
                         )
                         .padding(horizontal = horizontalPadding, vertical = verticalPadding)
                 ) {
-                    MessageContent()
+                    if (message.isDeleted) {
+                        Column {
+                            Text(
+                                text = stringResource(Res.string.this_message_was_deleted_by_the_user),
+                                fontStyle = FontStyle.Italic,
+                                color = textColor.copy(alpha = 0.8f),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            if (messageTime.isNotEmpty()) {
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = messageTime,
+                                    color = textColor.copy(alpha = 0.72f),
+                                    fontSize = 10.sp,
+                                    lineHeight = 12.sp,
+                                    modifier = Modifier.align(Alignment.End)
+                                )
+                            }
+                        }
+                    } else {
+                        Column {
+                            message.media?.let { media ->
+                                MessageMedia(
+                                    media = media,
+                                    type = message.type,
+                                    onClick = { showMediaDialog = message },
+                                    volumeOn = volumeOn,
+                                    onToggleVolume = { volumeOn = !volumeOn },
+                                    textColor = textColor
+                                )
+                                Spacer(Modifier.height(4.dp))
+                            }
+
+                            if (message.text.isNotBlank()) {
+                                MessageTextWithTime(
+                                    text = message.text,
+                                    time = messageTime,
+                                    textColor = textColor,
+                                    linkColor = linkColor,
+                                    hasMedia = hasMedia,
+                                    onSingleLineBubbleChanged = { singleLine ->
+                                        if (isSingleLineBubble != singleLine) {
+                                            isSingleLineBubble = singleLine
+                                        }
+                                    },
+                                    onOpenUrl = {},
+                                    modifier = if (hasMedia) Modifier.fillMaxWidth() else Modifier,
+                                    navController = navController
+                                )
+                            } else if (messageTime.isNotEmpty()) {
+                                Text(
+                                    text = messageTime,
+                                    color = textColor.copy(alpha = 0.72f),
+                                    fontSize = 10.sp,
+                                    lineHeight = 12.sp,
+                                    modifier = Modifier.align(Alignment.End)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -278,9 +279,12 @@ private fun MessageTextWithTime(
     text: String,
     time: String,
     textColor: Color,
+    linkColor: Color,
     hasMedia: Boolean,
     onSingleLineBubbleChanged: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    onOpenUrl: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    navController: AppNavigator
 ) {
     val layoutStateRef = remember(text) {
         object {
@@ -294,11 +298,12 @@ private fun MessageTextWithTime(
     Layout(
         modifier = modifier,
         content = {
-            Text(
+            HashtagsMentionsTextView(
                 text = text,
-                color = textColor,
-                lineHeight = 20.sp,
-                onTextLayout = { result ->
+                mentions = null,
+                navController = navController,
+                openUrl = { url -> onOpenUrl(url) },
+                onTextLayoutChange = { result ->
                     layoutStateRef.textLayoutResult = result
                     val lineCount = result.lineCount
                     val lastIndex = (lineCount - 1).coerceAtLeast(0)
@@ -308,9 +313,11 @@ private fun MessageTextWithTime(
                         0
                     }
                     val canFit = layoutStateRef.timeWidth == 0 ||
-                        (lastLineWidth + layoutStateRef.horizontalGap + layoutStateRef.timeWidth <= layoutStateRef.maxWidth)
+                            (lastLineWidth + layoutStateRef.horizontalGap + layoutStateRef.timeWidth <= layoutStateRef.maxWidth)
                     onSingleLineBubbleChanged(!hasMedia && lineCount <= 1 && canFit)
-                }
+                },
+                textStyle = SpanStyle(color = textColor),
+                primaryStyle = SpanStyle(color = linkColor, fontWeight = FontWeight.Bold)
             )
             if (time.isNotEmpty()) {
                 Text(

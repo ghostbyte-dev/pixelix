@@ -969,7 +969,7 @@ private fun PostBottomSheet(
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         when (activeSheet) {
-            BottomSheetType.Comments -> CommentsBottomSheet(post, navController, viewModel)
+            BottomSheetType.Comments -> CommentsBottomSheet(post, navController, viewModel, sheetState)
             BottomSheetType.Menu -> {
                 val isMyPost =
                     viewModel.myAccountId != null && post.account.id == viewModel.myAccountId

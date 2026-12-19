@@ -82,6 +82,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetState
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import pixelix.app.generated.resources.heart_filled
@@ -106,6 +107,9 @@ fun CommentsBottomSheet(
     val keyboardController = LocalSoftwareKeyboardController.current
 
     val density = LocalDensity.current
+    var containerHeightPx by remember { mutableIntStateOf(0) }
+    var footerHeightPx by remember { mutableIntStateOf(0) }
+
     val sheetOffsetPx by remember(sheetState) {
         derivedStateOf {
             if (sheetState != null) {
@@ -116,13 +120,16 @@ fun CommentsBottomSheet(
         }
     }
 
-    val sheetOffsetDp = with(density) { sheetOffsetPx.toDp() }
-    val sheetOffsetInt = sheetOffsetPx.roundToInt()
+    val clampedOffsetPx: () -> Int = {
+        val maxOffset = (containerHeightPx - footerHeightPx).coerceAtLeast(0)
+        sheetOffsetPx.roundToInt().coerceIn(0, maxOffset)
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .imePadding()
+            .onSizeChanged { containerHeightPx = it.height }
     ) {
         LazyColumn(
             modifier = Modifier
@@ -168,100 +175,104 @@ fun CommentsBottomSheet(
             }
 
             item {
+                val sheetOffsetDp = with(density) { clampedOffsetPx().toDp() }
                 Spacer(modifier = Modifier.height(12.dp + sheetOffsetDp))
             }
         }
 
-        if (viewModel.hashtagMentionsSuggestionsManager.suggestionsOpen) {
-            SuggestionsBar(
-                state = suggestionsState,
-                bottomBarPadding = false,
-                onSelected = { selected ->
-                    viewModel.replyText =
-                        viewModel.hashtagMentionsSuggestionsManager.selectSuggestion(
-                            selected, viewModel.replyText
-                        )
-                }
-            )
-        }
-
-        HorizontalDivider(
-            modifier = Modifier.offset { IntOffset(0, -sheetOffsetInt) }
-        )
-
-        Surface(
-            color = BottomSheetDefaults.ContainerColor,
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .offset { IntOffset(0, -sheetOffsetInt) }
+                .onSizeChanged { footerHeightPx = it.height }
+                .offset { IntOffset(0, -clampedOffsetPx()) }
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.Bottom,
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    MaxLengthTextField(
-                        value = viewModel.replyText,
-                        onValueChange = { viewModel.updateReplyText(it) },
-                        textFieldModifier = Modifier.fillMaxWidth()
-                            .onFocusChanged { focusState ->
-                                viewModel.hashtagMentionsSuggestionsManager.onFocusChanged(
-                                    focusState.isFocused
-                                )
-                            },
-                        modifier = Modifier.weight(1f),
-                        label = Res.string.reply,
-                        imeAction = ImeAction.Default,
-                        maxLength = viewModel.instance?.configuration?.statusConfig?.maxCharacters,
-                        submit = { text ->
-                            focusManager.clearFocus()
-                            keyboardController?.hide()
-
-                            viewModel.replyText = TextFieldValue()
-                            viewModel.createReply(
-                                post.id, text
+            if (viewModel.hashtagMentionsSuggestionsManager.suggestionsOpen) {
+                SuggestionsBar(
+                    state = suggestionsState,
+                    bottomBarPadding = false,
+                    onSelected = { selected ->
+                        viewModel.replyText =
+                            viewModel.hashtagMentionsSuggestionsManager.selectSuggestion(
+                                selected, viewModel.replyText
                             )
-                        },
-                    )
-                    Button(
-                        onClick = {
-                            if (!viewModel.ownReplyState.isLoading) {
+                    }
+                )
+            }
+
+            HorizontalDivider()
+
+            Surface(
+                color = BottomSheetDefaults.ContainerColor,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        MaxLengthTextField(
+                            value = viewModel.replyText,
+                            onValueChange = { viewModel.updateReplyText(it) },
+                            textFieldModifier = Modifier.fillMaxWidth()
+                                .onFocusChanged { focusState ->
+                                    viewModel.hashtagMentionsSuggestionsManager.onFocusChanged(
+                                        focusState.isFocused
+                                    )
+                                },
+                            modifier = Modifier.weight(1f),
+                            label = Res.string.reply,
+                            imeAction = ImeAction.Default,
+                            maxLength = viewModel.instance?.configuration?.statusConfig?.maxCharacters,
+                            submit = { text ->
                                 focusManager.clearFocus()
                                 keyboardController?.hide()
 
-                                viewModel.createReply(post.id, viewModel.replyText.text)
-                                viewModel.replyText = viewModel.replyText.copy(text = "")
+                                viewModel.replyText = TextFieldValue()
+                                viewModel.createReply(
+                                    post.id, text
+                                )
+                            },
+                        )
+                        Button(
+                            onClick = {
+                                if (!viewModel.ownReplyState.isLoading) {
+                                    focusManager.clearFocus()
+                                    keyboardController?.hide()
+
+                                    viewModel.createReply(post.id, viewModel.replyText.text)
+                                    viewModel.replyText = viewModel.replyText.copy(text = "")
+                                }
+                            },
+                            Modifier.height(56.dp).width(56.dp).padding(0.dp, 0.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            contentPadding = PaddingValues(12.dp),
+                            enabled = viewModel.replyText.text.length < (viewModel.instance?.configuration?.statusConfig?.maxCharacters
+                                ?: Int.MAX_VALUE)
+                        ) {
+                            if (viewModel.ownReplyState.isLoading) {
+                                LoadingComposable(
+                                    modifier = Modifier.size(24.dp),
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = vectorResource(Res.drawable.send),
+                                    contentDescription = "submit",
+                                    Modifier.fillMaxSize().fillMaxWidth()
+                                )
                             }
-                        },
-                        Modifier.height(56.dp).width(56.dp).padding(0.dp, 0.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        contentPadding = PaddingValues(12.dp),
-                        enabled = viewModel.replyText.text.length < (viewModel.instance?.configuration?.statusConfig?.maxCharacters
-                            ?: Int.MAX_VALUE)
-                    ) {
-                        if (viewModel.ownReplyState.isLoading) {
-                            LoadingComposable(
-                                modifier = Modifier.size(24.dp),
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                        } else {
-                            Icon(
-                                imageVector = vectorResource(Res.drawable.send),
-                                contentDescription = "submit",
-                                Modifier.fillMaxSize().fillMaxWidth()
-                            )
                         }
                     }
-                }
 
-                Spacer(
-                    Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)
-                )
+                    Spacer(
+                        Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)
+                    )
+                }
             }
         }
     }

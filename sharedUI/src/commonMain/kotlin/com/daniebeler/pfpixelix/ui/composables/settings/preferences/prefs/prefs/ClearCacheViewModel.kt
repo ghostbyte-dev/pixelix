@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.service.file.FileService
+import com.daniebeler.pfpixelix.domain.service.general.FediseaCache
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
@@ -17,7 +18,8 @@ import kotlinx.coroutines.launch
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding<ViewModel>())
 class ClearCacheViewModel(
-    private val fileService: FileService
+    private val fileService: FileService,
+    private val fediseaCache: FediseaCache
 ) : ViewModel() {
 
     private val cacheSizeState = MutableStateFlow(0L)
@@ -36,6 +38,7 @@ class ClearCacheViewModel(
     fun cleanCache() {
         viewModelScope.launch {
             fileService.cleanCache()
+            fediseaCache.clearCache()
             cacheSizeState.value = fileService.getCacheSizeInBytes()
         }
     }

@@ -166,7 +166,7 @@
     <string name="select_recipient">Vybrat příjemce</string>
     <string name="new_direct_message">Nová zpráva</string>
     <string name="warning">Varování</string>
-    <string name="direct_messages_encryption_description">"Přímé zprávy na Pixelfed nejsou end-to-end šifrovány. Při sdílení citlivých dat buďte opatrní."</string>
+    <string name="direct_messages_encryption_description">Přímé zprávy na Pixelfed nejsou end-to-end šifrovány. Při sdílení citlivých dat buďte opatrní.</string>
     <string name="confirm">Potvrdit</string>
     <string name="beginning_of_chat_note">Toto je začátek vašeho chatu s tímto uživatelem. Nezapomeňte na slušnost.</string>
     <string name="rate_us">Ohodnoťte nás</string>

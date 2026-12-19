@@ -409,4 +409,18 @@
     <string name="no_message_requests">Sõnumipäringuid pole</string>
     <string name="yesterday">Eile</string>
     <string name="notification_settings">Teavituste seadistused</string>
+    <string name="primary">Esmane</string>
+    <string name="hidden">Peidetud</string>
+    <string name="no_hidden_conversations">Peidetud vestlusi pole</string>
+    <string name="hide_conversation">Peida vestlus</string>
+    <string name="unhide_conversation">Lõpeta vestluse peitmine</string>
+    <string name="conversation_hidden">Vestlus on peidetud</string>
+    <string name="conversation_unhidden">Vestluse peitmine on lõppenud</string>
+    <string name="mute_conversation">Summuta vestlus</string>
+    <string name="unmute_conversation">Lõpeta vestluse summutamine</string>
+    <string name="conversation_muted">Vestlus on summutatud</string>
+    <string name="conversation_unmuted">Vestluse summutamine on lõppenud</string>
+    <string name="group_details">Grupi andmed</string>
+    <string name="members">Liikmed</string>
+    <string name="this_message_was_deleted_by_the_user">Kasutaja on selle sõnumi kustutanud.</string>
 </resources>

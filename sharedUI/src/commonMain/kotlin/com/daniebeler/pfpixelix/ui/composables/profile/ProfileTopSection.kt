@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -81,6 +82,7 @@ fun ProfileTopSection(
     var isMuteInfoAlertOpen by remember { mutableStateOf(false) }
     var isAvatarOpen by remember { mutableStateOf(false) }
     var avatarBounds by remember { mutableStateOf(Rect.Zero) }
+    var isAvatarHidden by remember { mutableStateOf(false) }
 
     if (account != null) {
         Column {
@@ -107,6 +109,7 @@ fun ProfileTopSection(
                             .onGloballyPositioned {
                                 avatarBounds = Rect(it.positionOnScreen(), it.size.toSize())
                             }
+                            .alpha(if (isAvatarHidden) 0f else 1f)
                             .clickable { isAvatarOpen = true }
                     )
 
@@ -361,7 +364,11 @@ fun ProfileTopSection(
             model = account.avatar,
             errorPainter = painterResource(Res.drawable.default_avatar),
             sourceBounds = avatarBounds,
-            onDismissed = { isAvatarOpen = false }
+            onSourceHidden = { isAvatarHidden = it },
+            onDismissed = {
+                isAvatarHidden = false
+                isAvatarOpen = false
+            }
         )
     }
 }

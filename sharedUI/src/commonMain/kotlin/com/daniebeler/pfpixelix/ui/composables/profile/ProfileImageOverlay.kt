@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -49,7 +50,11 @@ import kotlin.math.min
  */
 @Composable
 fun ProfileImageOverlay(
-    model: Any?, errorPainter: Painter?, sourceBounds: Rect, onDismissed: () -> Unit
+    model: Any?,
+    errorPainter: Painter?,
+    sourceBounds: Rect,
+    onSourceHidden: (Boolean) -> Unit,
+    onDismissed: () -> Unit
 ) {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
@@ -67,12 +72,22 @@ fun ProfileImageOverlay(
         progress.animateTo(1f, tween(durationMillis = 320, easing = FastOutSlowInEasing))
     }
 
+    val isMeasured = containerBounds != Rect.Zero
+    LaunchedEffect(isMeasured) {
+        if (isMeasured) {
+            repeat(2) { withFrameNanos { } }
+            onSourceHidden(true)
+        }
+    }
+
     fun close() {
         if (isClosing) return
         isClosing = true
         scope.launch {
             launch { drag.animateTo(Offset.Zero, tween(280, easing = FastOutSlowInEasing)) }
             progress.animateTo(0f, tween(280, easing = FastOutSlowInEasing))
+            onSourceHidden(false)
+            repeat(2) { withFrameNanos { } }
             onDismissed()
         }
     }

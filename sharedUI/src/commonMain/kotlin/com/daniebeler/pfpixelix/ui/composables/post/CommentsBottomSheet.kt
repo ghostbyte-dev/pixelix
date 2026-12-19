@@ -16,14 +16,15 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
@@ -32,6 +33,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -56,6 +59,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -81,6 +85,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.cancel
+import pixelix.app.generated.resources.character_count
 import pixelix.app.generated.resources.delete
 import pixelix.app.generated.resources.delete_reply
 import pixelix.app.generated.resources.edit
@@ -208,65 +213,99 @@ fun CommentsBottomSheet(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Row(
-                        verticalAlignment = Alignment.Bottom,
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
+                        verticalAlignment = Alignment.Bottom
                     ) {
-                        MaxLengthTextField(
+                        OutlinedTextField(
                             value = viewModel.replyText,
                             onValueChange = { viewModel.updateReplyText(it) },
-                            textFieldModifier = Modifier.fillMaxWidth()
+                            placeholder = { Text(stringResource(Res.string.reply)) },
+                            singleLine = false,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                unfocusedBorderColor = Color.Transparent,
+                                focusedBorderColor = Color.Transparent
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(max = 200.dp)
                                 .onFocusChanged { focusState ->
                                     viewModel.hashtagMentionsSuggestionsManager.onFocusChanged(
                                         focusState.isFocused
                                     )
                                 },
-                            modifier = Modifier.weight(1f),
-                            label = Res.string.reply,
-                            imeAction = ImeAction.Default,
-                            maxLength = viewModel.instance?.configuration?.statusConfig?.maxCharacters,
-                            submit = { text ->
-                                focusManager.clearFocus()
-                                keyboardController?.hide()
-
-                                viewModel.replyText = TextFieldValue()
-                                viewModel.createReply(
-                                    post.id, text
-                                )
-                            },
+                            shape = CircleShape,
+                            keyboardOptions = KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Sentences,
+                                imeAction = ImeAction.Default
+                            ),
                         )
-                        Button(
-                            onClick = {
-                                if (!viewModel.ownReplyState.isLoading) {
-                                    focusManager.clearFocus()
-                                    keyboardController?.hide()
 
-                                    viewModel.createReply(post.id, viewModel.replyText.text)
-                                    viewModel.replyText = viewModel.replyText.copy(text = "")
-                                }
-                            },
-                            Modifier.height(56.dp).width(56.dp).padding(0.dp, 0.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            contentPadding = PaddingValues(12.dp),
-                            enabled = viewModel.replyText.text.length < (viewModel.instance?.configuration?.statusConfig?.maxCharacters
-                                ?: Int.MAX_VALUE)
-                        ) {
-                            if (viewModel.ownReplyState.isLoading) {
+                        Spacer(Modifier.width(12.dp))
+
+                        val maxCharacters = viewModel.instance?.configuration?.statusConfig?.maxCharacters ?: Int.MAX_VALUE
+
+                        if (viewModel.ownReplyState.isLoading) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .height(56.dp)
+                                    .width(56.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary)
+                            ) {
                                 LoadingComposable(
-                                    modifier = Modifier.size(24.dp),
-                                    color = MaterialTheme.colorScheme.onPrimary
+                                    size = 48.dp, color = MaterialTheme.colorScheme.onPrimary
                                 )
-                            } else {
+                            }
+                        } else {
+                            Button(
+                                onClick = {
+                                    if (!viewModel.ownReplyState.isLoading) {
+                                        focusManager.clearFocus()
+                                        keyboardController?.hide()
+
+                                        viewModel.createReply(post.id, viewModel.replyText.text)
+                                        viewModel.replyText = TextFieldValue()
+                                    }
+                                },
+                                enabled = viewModel.replyText.text.isNotBlank() && viewModel.replyText.text.length <= maxCharacters,
+                                modifier = Modifier
+                                    .height(56.dp)
+                                    .width(56.dp),
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(12.dp)
+                            ) {
                                 Icon(
                                     imageVector = vectorResource(Res.drawable.send),
                                     contentDescription = "submit",
-                                    Modifier.fillMaxSize().fillMaxWidth()
+                                    modifier = Modifier.fillMaxSize()
                                 )
                             }
                         }
+                    }
+
+                    val maxCharacters = viewModel.instance?.configuration?.statusConfig?.maxCharacters
+                    val maxCharsLimit = maxCharacters ?: 500
+                    val threshold = if (maxCharacters != null) maxCharacters - 30 else 470
+                    if (viewModel.replyText.text.length > threshold) {
+                        Text(
+                            text = stringResource(
+                                Res.string.character_count, viewModel.replyText.text.length, maxCharsLimit
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (viewModel.replyText.text.length > maxCharsLimit) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(
+                                top = 4.dp, start = 4.dp, bottom = 4.dp
+                            )
+                        )
                     }
 
                     Spacer(

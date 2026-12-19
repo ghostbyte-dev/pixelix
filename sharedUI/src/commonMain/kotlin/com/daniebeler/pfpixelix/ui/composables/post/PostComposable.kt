@@ -615,31 +615,33 @@ private fun PostActionBar(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 // Like button with count
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clip(RoundedCornerShape(percent = 50))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable {
-                            if (post.favourited) {
-                                viewModel.unlikePost(postId, updatePost)
-                            } else {
-                                animateHeart()
-                                viewModel.likePost(postId, updatePost)
-                            }
-                        }.padding(horizontal = 10.dp).height(32.dp),
+                    modifier = Modifier.clip(RoundedCornerShape(percent = 50)).clickable {
+                        if (post.favourited) {
+                            viewModel.unlikePost(postId, updatePost)
+                        } else {
+                            animateHeart()
+                            viewModel.likePost(postId, updatePost)
+                        }
+                    }.padding(horizontal = 6.dp).height(32.dp),
                 ) {
                     if (post.favourited) {
                         Icon(
                             imageVector = vectorResource(Res.drawable.heart_filled),
-                            modifier = Modifier.size(22.dp).scale(heartScale),
+                            modifier = Modifier.size(24.dp).scale(heartScale),
                             contentDescription = "unlike post",
                             tint = HeartRedColor
                         )
                     } else {
                         Icon(
                             imageVector = vectorResource(Res.drawable.heart),
-                            modifier = Modifier.size(22.dp),
+                            modifier = Modifier.size(24.dp),
                             contentDescription = "like post"
                         )
                     }
@@ -647,53 +649,47 @@ private fun PostActionBar(
                         Spacer(Modifier.width(4.dp))
                         Text(
                             text = post.favouritesCount.toString(),
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium
                         )
                     }
 
                 }
 
-                Spacer(Modifier.width(16.dp))
-
                 if (!post.commentsDisabled) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.clip(RoundedCornerShape(percent = 50))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                            .clickable(onClick = onCommentsClick).padding(horizontal = 10.dp)
+                            .clickable(onClick = onCommentsClick).padding(horizontal = 6.dp)
                             .height(32.dp)
                     ) {
                         Icon(
                             imageVector = vectorResource(Res.drawable.chatbubble),
-                            modifier = Modifier.size(22.dp),
+                            modifier = Modifier.size(24.dp),
                             contentDescription = "open comments"
                         )
                         if (post.replyCount > 0) {
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 text = post.replyCount.toString(),
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium
                             )
                         }
 
                     }
                 }
-            }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clip(RoundedCornerShape(percent = 50))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable {
-                            animateBoost()
-                            if (post.reblogged) {
-                                viewModel.unreblogPost(postId, updatePost)
-                            } else {
-                                viewModel.reblogPost(postId, updatePost)
-                            }
-                        }.padding(horizontal = 10.dp).height(32.dp)
+                    modifier = Modifier.clip(RoundedCornerShape(percent = 50)).clickable {
+                        animateBoost()
+                        if (post.reblogged) {
+                            viewModel.unreblogPost(postId, updatePost)
+                        } else {
+                            viewModel.reblogPost(postId, updatePost)
+                        }
+                    }.padding(horizontal = 6.dp).height(32.dp)
                 ) {
                     Icon(
                         imageVector = if (post.reblogged) {
@@ -704,20 +700,20 @@ private fun PostActionBar(
                             MaterialTheme.colorScheme.primary
                         } else {
                             MaterialTheme.colorScheme.onSurface
-                        }, modifier = Modifier.rotate(boostRotation).size(22.dp)
+                        }, modifier = Modifier.rotate(boostRotation).size(24.dp)
                     )
                     if (post.reblogCount > 0) {
                         Spacer(Modifier.width(4.dp))
                         Text(
                             text = post.reblogCount.toString(),
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium
                         )
                     }
                 }
+            }
 
-                Spacer(Modifier.width(14.dp))
-
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 // Bookmark button
                 if (post.bookmarked) {
                     IconButton(onClick = { viewModel.unBookmarkPost(postId, updatePost) }) {

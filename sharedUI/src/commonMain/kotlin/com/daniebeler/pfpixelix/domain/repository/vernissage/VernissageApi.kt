@@ -447,6 +447,11 @@ interface VernissageApi {
         @Query("size") size: Int = 20
     ): VernissagePagePaginatedResponse<VernissageConversationDto>
 
+    @GET("api/v1/direct-messages/{conversationId}")
+    suspend fun getConversation(
+        @Path("conversationId") conversationId: String
+    ): VernissageConversationDto
+
     @GET("api/v1/direct-messages/{conversationId}/statuses")
     suspend fun getChat(
         @Path("conversationId") conversationId: String,

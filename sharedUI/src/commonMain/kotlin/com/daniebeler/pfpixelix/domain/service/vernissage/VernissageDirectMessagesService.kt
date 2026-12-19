@@ -41,7 +41,22 @@ class VernissageDirectMessagesService(
         conversationParticipants[targetConversationId]?.let { if (it.isNotEmpty()) return it }
         conversationParticipants[conversationId]?.let { if (it.isNotEmpty()) return it }
 
-        // 1. Try fetching chat messages page 1
+        // 1. Try fetching conversation directly
+        try {
+            val conv = api.getConversation(targetConversationId)
+            val currentAccountId = session.credentials.value?.accountId
+            val recipientIds = conv.participants
+                .map { it.id }
+                .distinct()
+                .filter { it != currentAccountId }
+            if (recipientIds.isNotEmpty()) {
+                conversationParticipants[targetConversationId] = recipientIds
+                conversationParticipants[conversationId] = recipientIds
+                return recipientIds
+            }
+        } catch (_: Throwable) {}
+
+        // 2. Try fetching chat messages page 1
         try {
             val response = api.getChat(conversationId = targetConversationId, page = 1, size = 1)
             val currentAccountId = session.credentials.value?.accountId
@@ -57,7 +72,7 @@ class VernissageDirectMessagesService(
             }
         } catch (_: Throwable) {}
 
-        // 2. Try fetching conversations
+        // 3. Try fetching conversations
         try {
             val response = api.getConversations(page = 1, size = 20)
             val currentAccountId = session.credentials.value?.accountId
@@ -74,7 +89,7 @@ class VernissageDirectMessagesService(
             conversationParticipants[conversationId]?.let { if (it.isNotEmpty()) return it }
         } catch (_: Throwable) {}
 
-        // 3. Fallback: treat conversationId as the recipient ID itself
+        // 4. Fallback: treat conversationId as the recipient ID itself
         return listOf(conversationId)
     }
 
@@ -128,7 +143,47 @@ class VernissageDirectMessagesService(
     }
 
     override fun getConversation(conversationId: String) = loadResource<Conversation> {
-        throw NotImplementedError("Conversation not supported on Vernissage API yet")
+        val targetConversationId = realConversationIdMap[conversationId] ?: conversationId
+        val dto = try {
+            api.getConversation(targetConversationId)
+        } catch (e: Throwable) {
+            if (targetConversationId != conversationId) {
+                api.getConversation(conversationId)
+            } else {
+                throw e
+            }
+        }
+
+        existingConversationIds.add(dto.id)
+        existingConversationIds.add(conversationId)
+        realConversationIdMap[conversationId] = dto.id
+
+        dto.lastStatusId?.let { statusId ->
+            if (statusId.isNotBlank()) {
+                conversationStatusIdsMap.getOrPut(dto.id) { mutableSetOf() }.add(statusId)
+                conversationStatusIdsMap.getOrPut(conversationId) { mutableSetOf() }.add(statusId)
+            }
+        }
+
+        val currentAccountId = session.credentials.value?.accountId
+        val recipientIds = dto.participants
+            .map { it.id }
+            .distinct()
+            .filter { it != currentAccountId }
+        if (recipientIds.isNotEmpty()) {
+            conversationParticipants[dto.id] = recipientIds
+            conversationParticipants[conversationId] = recipientIds
+            recipientIds.forEach { recipientId ->
+                realConversationIdMap[recipientId] = dto.id
+            }
+        }
+
+        dto.participants.forEach { participantDto ->
+            val account = participantDto.toDomain()
+            recipientAccounts[account.id] = account
+        }
+
+        dto.toDomain()
     }
 
     override fun startConversation(recipientIds: List<String>) = loadResource<Conversation> {

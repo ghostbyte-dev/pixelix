@@ -137,7 +137,6 @@ private val HeartRedColor = Color(0xFFDD2E44)
 
 private enum class BottomSheetType { None, Comments, Menu, Likes }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PostComposable(
     post: Post,
@@ -145,14 +144,12 @@ fun PostComposable(
     postGetsDeleted: (postId: String) -> Unit,
     setZindex: (zIndex: Float) -> Unit,
     openReplies: Boolean = false,
-    showReplies: Boolean = true,
     modifier: Modifier = Modifier,
     updatePost: (post: Post) -> Unit = {},
     fullQuality: Boolean,
     viewModel: PostViewModel = metroViewModel(key = "post" + post.id)
 ) {
     var postId by remember { mutableStateOf(post.id) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var activeSheet by remember {
         mutableStateOf(if (openReplies) BottomSheetType.Comments else BottomSheetType.None)
     }
@@ -255,7 +252,6 @@ fun PostComposable(
 
     PostBottomSheet(
         activeSheet = activeSheet,
-        sheetState = sheetState,
         post = currentPost,
         viewModel = viewModel,
         pagerState = pagerState,
@@ -959,7 +955,6 @@ private fun PostLikedByRow(
 @Composable
 private fun PostBottomSheet(
     activeSheet: BottomSheetType,
-    sheetState: androidx.compose.material3.SheetState,
     post: Post,
     viewModel: PostViewModel,
     pagerState: PagerState,
@@ -969,9 +964,12 @@ private fun PostBottomSheet(
 ) {
     if (activeSheet == BottomSheetType.None) return
 
+    val skipPartiallyExpanded = activeSheet != BottomSheetType.Comments
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = skipPartiallyExpanded)
+
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         when (activeSheet) {
-            BottomSheetType.Comments -> CommentsBottomSheet(post, navController, viewModel, sheetState)
+            BottomSheetType.Comments -> CommentsBottomSheet(post, navController, viewModel)
             BottomSheetType.Menu -> {
                 val isMyPost =
                     viewModel.myAccountId != null && post.account.id == viewModel.myAccountId

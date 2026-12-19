@@ -118,7 +118,6 @@ fun MentionComposable(
                             },
                             setZindex = { },
                             openReplies = false,
-                            showReplies = false,
                             fullQuality = false
                         )
                     }
@@ -157,7 +156,6 @@ private fun SubPosts(posts: List<Post>, navController: AppNavigator) {
                     },
                     setZindex = { },
                     openReplies = false,
-                    showReplies = false,
                     modifier = Modifier.clickable {
                         navController.navigate(Destination.Mention(ancestor.id))
                     },

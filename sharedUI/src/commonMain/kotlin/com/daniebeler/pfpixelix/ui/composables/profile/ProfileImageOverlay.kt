@@ -38,8 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
+import com.daniebeler.pfpixelix.EdgeToEdgeDialogProperties
 import kotlinx.coroutines.launch
 import kotlin.math.min
 
@@ -93,9 +93,7 @@ fun ProfileImageOverlay(
     }
 
     Dialog(
-        onDismissRequest = ::close, properties = DialogProperties(
-            usePlatformDefaultWidth = false, dismissOnClickOutside = false
-        )
+        onDismissRequest = ::close, properties = EdgeToEdgeDialogProperties()
     ) {
         DisableDialogWindowEffects()
 

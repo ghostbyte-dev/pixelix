@@ -17,6 +17,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -248,10 +249,13 @@ fun TimelineControls(playerState: MediampPlayer) {
     val progress = durationMillis?.let {
         (positionMillis.toDouble() / it).toFloat().coerceIn(0f, 1f)
     } ?: 0f
+    val sliderState = remember(playerState) { SliderState(progress) }
+    // Follow the playback position, except while the user is dragging
+    sliderState.value = dragProgress ?: progress
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Slider(
+            state = sliderState,
             modifier = Modifier.weight(1f),
-            value = dragProgress ?: progress,
             enabled = durationMillis != null,
             onValueChange = { dragProgress = it },
             onValueChangeFinished = {
@@ -261,7 +265,6 @@ fun TimelineControls(playerState: MediampPlayer) {
                 }
                 dragProgress = null
             },
-            valueRange = 0f..1f,
             colors = SliderDefaults.colors(
                 thumbColor = MaterialTheme.colorScheme.primary,
                 activeTrackColor = MaterialTheme.colorScheme.primary,

@@ -137,11 +137,13 @@ fun PreferencesComposable(
                 CustomizeAppIconPref(navController, closePreferencesDrawer, icon.value)
             }
 
-            if (viewModel.capabilities.value.general.supportsPushNotifications) {
+            val showNotificationSettings = PlatformFeatures.supportsPushNotifications &&
+                viewModel.capabilities.value.general.supportsPushNotifications
+            if (showNotificationSettings) {
                 NotificationSettingsPref(navController, closePreferencesDrawer)
             }
 
-            ThemePref()
+            ThemePref(isFirst = !PlatformFeatures.customAppIcon && !showNotificationSettings)
             DefaultHomeTab()
 
             if (PlatformFeatures.inAppBrowser) {

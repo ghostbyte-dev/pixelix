@@ -10,4 +10,5 @@ actual object PlatformFeatures {
     actual val supportsSponsorship = false
     actual val supportsPullToRefresh = true
     actual val pushDistributorSelector = false
+    actual val supportsPushNotifications = true
 }

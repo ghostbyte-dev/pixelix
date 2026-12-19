@@ -13,6 +13,9 @@ class AppNavigator internal constructor(
     val reselectEvents = _reselectEvents.asSharedFlow()
     val graph = NavigationGraph()
 
+    val currentDestination: Destination
+        get() = state.currentDestination
+
     fun navigate(
         destination: Destination,
         options: NavigationOptions.() -> Unit = {},

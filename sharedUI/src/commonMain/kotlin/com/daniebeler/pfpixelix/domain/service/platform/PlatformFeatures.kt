@@ -10,4 +10,5 @@ expect object PlatformFeatures {
     val supportsSponsorship: Boolean
     val supportsPullToRefresh: Boolean
     val pushDistributorSelector: Boolean
+    val supportsPushNotifications: Boolean
 }

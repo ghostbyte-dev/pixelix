@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,9 +29,12 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material3.ExpandedDockedSearchBar
+import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -38,21 +42,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
@@ -97,126 +96,163 @@ fun ExploreComposable(
     initialPage: Int = 0,
     viewModel: ExploreViewModel = metroViewModel(key = "search-viewmodel-key")
 ) {
-    val focusRequester = remember { FocusRequester() }
     val textFieldState = rememberTextFieldState()
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    val searchBarState = rememberSearchBarState()
+    val scope = rememberCoroutineScope()
+    val isExpanded = searchBarState.targetValue == SearchBarValue.Expanded
+
+    fun collapse() {
+        scope.launch { searchBarState.animateToCollapsed() }
+    }
 
     val appComponent = LocalAppComponent.current
     LaunchedEffect(Unit) {
         appComponent.searchFieldFocus.events.collect {
-            focusRequester.requestFocus()
+            // The expanded search bar focuses its input field on its own
+            scope.launch { searchBarState.animateToExpanded() }
         }
     }
 
-    Box(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)
-            .semantics { isTraversalGroup = true }) {
-        SearchBar(
-            modifier = Modifier.align(Alignment.TopCenter).semantics { traversalIndex = 0f },
-            colors = SearchBarDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-            ),
-            inputField = {
-                SearchBarDefaults.InputField(
-                    query = textFieldState.text.toString(),
-                    onQueryChange = {
-                        textFieldState.setTextAndPlaceCursorAtEnd(it)
-                        viewModel.textInputChange(textFieldState.text.toString())
-                    },
-                    onSearch = {
-                        expanded = false
-                        viewModel.onSearch(it, isRefreshing = false)
-                        viewModel.saveSearch(it)
-                    },
-                    expanded = expanded,
-                    onExpandedChange = { expanded = it },
-                    placeholder = { Text(stringResource(Res.string.explore)) },
-                    modifier = Modifier.focusRequester(focusRequester),
-                    leadingIcon = {
-                        if (!expanded) {
-                            Icon(vectorResource(Res.drawable.search), contentDescription = null)
-                        } else {
-                            Icon(
-                                vectorResource(Res.drawable.chevron_left),
-                                contentDescription = null,
-                                modifier = Modifier.clickable {
-                                    expanded = false
-                                    textFieldState.clearText()
-                                    viewModel.searchState = SearchState()
-                                })
-                        }
-                    },
-                    trailingIcon = {
-                        AnimatedVisibility(
-                            visible = textFieldState.text.isNotBlank(),
-                            enter = fadeIn(),
-                            exit = fadeOut()
-                        ) {
-                            Icon(
-                                vectorResource(Res.drawable.close),
-                                contentDescription = "clear search query",
-                                modifier = Modifier.clickable {
-                                    textFieldState.clearText()
-                                    viewModel.clear()
-                                })
-                        }
-                    })
+    val searchBarColors = SearchBarDefaults.colors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    )
+
+    val inputField = @Composable {
+        SearchBarDefaults.InputField(
+            textFieldState = textFieldState,
+            searchBarState = searchBarState,
+            onSearch = {
+                collapse()
+                viewModel.onSearch(it, isRefreshing = false)
+                viewModel.saveSearch(it)
             },
-            expanded = expanded,
-            onExpandedChange = { expanded = it },
-        ) {
-            if (textFieldState.text.isBlank() && viewModel.savedSearches.isNotEmpty()) {
-                LazyColumn(
-                    modifier = Modifier.imePadding(),
-                    contentPadding = PaddingValues(bottom = 60.dp),
+            // Only runs for edits made by the user, so setting the text of a past search
+            // doesn't replace its full results with suggestions
+            inputTransformation = InputTransformation {
+                if (changes.changeCount > 0) {
+                    viewModel.textInputChange(asCharSequence().toString())
+                }
+            },
+            placeholder = { Text(stringResource(Res.string.explore)) },
+            leadingIcon = {
+                if (!isExpanded) {
+                    Icon(vectorResource(Res.drawable.search), contentDescription = null)
+                } else {
+                    Icon(
+                        vectorResource(Res.drawable.chevron_left),
+                        contentDescription = null,
+                        modifier = Modifier.clickable {
+                            collapse()
+                            textFieldState.clearText()
+                            viewModel.clear()
+                        })
+                }
+            },
+            trailingIcon = {
+                AnimatedVisibility(
+                    visible = textFieldState.text.isNotBlank(),
+                    enter = fadeIn(),
+                    exit = fadeOut()
                 ) {
-                    items(viewModel.savedSearches.reversed()) {
-                        if (it.savedSearchType == SavedSearchType.Account) {
-                            Row {
-                                CustomAccount(
-                                    account = it.account!!.toDomain(),
-                                    relationship = null,
-                                    navController = navController,
-                                    removeSavedSearch = { viewModel.deleteSavedSearch(it) })
-                            }
-                        } else {
-                            PastSearchItem(item = it, navController, { text ->
-                                expanded = false
-                                textFieldState.setTextAndPlaceCursorAtEnd(text)
-                                viewModel.onSearch(text, isRefreshing = false)
-                            }, { viewModel.deleteSavedSearch(it) })
+                    Icon(
+                        vectorResource(Res.drawable.close),
+                        contentDescription = "clear search query",
+                        modifier = Modifier.clickable {
+                            textFieldState.clearText()
+                            viewModel.clear()
+                        })
+                }
+            })
+    }
+
+    val searchContent: @Composable ColumnScope.() -> Unit = {
+        if (textFieldState.text.isBlank() && viewModel.savedSearches.isNotEmpty()) {
+            LazyColumn(
+                modifier = Modifier.imePadding(),
+                contentPadding = PaddingValues(bottom = 60.dp),
+            ) {
+                items(viewModel.savedSearches.reversed()) {
+                    if (it.savedSearchType == SavedSearchType.Account) {
+                        Row {
+                            CustomAccount(
+                                account = it.account!!.toDomain(),
+                                relationship = null,
+                                navController = navController,
+                                removeSavedSearch = { viewModel.deleteSavedSearch(it) })
                         }
+                    } else {
+                        PastSearchItem(item = it, navController, { text ->
+                            collapse()
+                            textFieldState.setTextAndPlaceCursorAtEnd(text)
+                            viewModel.onSearch(text, isRefreshing = false)
+                        }, { viewModel.deleteSavedSearch(it) })
                     }
                 }
             }
-            viewModel.searchState.searchResult?.let { searchResult ->
-                LazyColumn(
-                    modifier = Modifier.imePadding(),
-                    contentPadding = PaddingValues(bottom = 60.dp),
-                    content = {
-                        items(searchResult.accounts.take(5)) {
-                            CustomAccount(
-                                account = it,
-                                relationship = null,
-                                onClick = { viewModel.saveAccount(it.username, it) },
-                                navController = navController
-                            )
-                        }
-                        item { HorizontalDivider(Modifier.padding(12.dp)) }
-                        items(searchResult.tags.take(5)) {
-                            CustomHashtag(
-                                hashtag = it,
-                                onClick = { viewModel.saveHashtag(it.name) },
-                                navController = navController
-                            )
-                        }
-                    })
-            }
+        }
+        viewModel.searchState.searchResult?.let { searchResult ->
+            LazyColumn(
+                modifier = Modifier.imePadding(),
+                contentPadding = PaddingValues(bottom = 60.dp),
+                content = {
+                    items(searchResult.accounts.take(5)) {
+                        CustomAccount(
+                            account = it,
+                            relationship = null,
+                            onClick = { viewModel.saveAccount(it.username, it) },
+                            navController = navController
+                        )
+                    }
+                    item { HorizontalDivider(Modifier.padding(12.dp)) }
+                    items(searchResult.tags.take(5)) {
+                        CustomHashtag(
+                            hashtag = it,
+                            onClick = { viewModel.saveHashtag(it.name) },
+                            navController = navController
+                        )
+                    }
+                })
+        }
 
-            if (viewModel.searchState.isLoading) {
-                LoadingComposable()
+        if (viewModel.searchState.isLoading) {
+            LoadingComposable()
+        }
+    }
+
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)
+            .semantics { isTraversalGroup = true }) {
+        SearchBar(
+            state = searchBarState,
+            inputField = inputField,
+            modifier = Modifier.align(Alignment.TopCenter)
+                .windowInsetsPadding(SearchBarDefaults.windowInsets)
+                .padding(vertical = 8.dp)
+                .semantics { traversalIndex = 0f },
+            colors = searchBarColors,
+        )
+
+        // The expanded search bar is a separate window above the whole app. Hide it as soon as
+        // another screen is opened, otherwise it would cover that screen during the transition.
+        val currentDestination = navController.currentDestination
+        if (currentDestination is Destination.Search || currentDestination == Destination.HomeTabSearch) {
+            if (maxWidth < 600.dp) {
+                ExpandedFullScreenSearchBar(
+                    state = searchBarState,
+                    inputField = inputField,
+                    colors = searchBarColors,
+                    content = searchContent
+                )
+            } else {
+                ExpandedDockedSearchBar(
+                    state = searchBarState,
+                    inputField = inputField,
+                    colors = searchBarColors,
+                    content = searchContent
+                )
             }
         }
+
         Box(
             Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))
                 .semantics { traversalIndex = 1f }.padding(top = 80.dp),

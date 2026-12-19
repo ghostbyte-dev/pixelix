@@ -7,12 +7,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
@@ -29,17 +27,14 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -50,6 +45,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
@@ -59,13 +56,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.daniebeler.pfpixelix.domain.service.platform.PlatformFeatures
 import com.daniebeler.pfpixelix.ui.composables.MaxWidthTopBar
-import com.daniebeler.pfpixelix.ui.composables.SheetItem
 import com.daniebeler.pfpixelix.ui.composables.states.EmptyState
 import com.daniebeler.pfpixelix.ui.composables.states.EmptyStateComposable
 import com.daniebeler.pfpixelix.ui.composables.states.EndOfListComposable
 import com.daniebeler.pfpixelix.ui.composables.states.ErrorComposable
 import com.daniebeler.pfpixelix.ui.composables.states.ErrorComposableDialog
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
+import com.daniebeler.pfpixelix.ui.composables.timelines.TimelineHelpCard
 import com.daniebeler.pfpixelix.ui.composables.widgets.CustomPullToRefreshBox
 import com.daniebeler.pfpixelix.ui.composables.widgets.InfiniteListHandler
 import com.daniebeler.pfpixelix.ui.composables.widgets.ScreenScaffold
@@ -82,7 +79,6 @@ import pixelix.app.generated.resources.cancel
 import pixelix.app.generated.resources.confirm
 import pixelix.app.generated.resources.conversations
 import pixelix.app.generated.resources.direct_messages_encryption_description
-import pixelix.app.generated.resources.help
 import pixelix.app.generated.resources.hidden
 import pixelix.app.generated.resources.mail
 import pixelix.app.generated.resources.new_direct_message
@@ -103,11 +99,6 @@ fun ConversationsComposable(
     val capabilities by viewModel.capabilities.collectAsState()
     val supportsRequests = capabilities.general.supportsDMRequests
 
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-    )
-    var showBottomSheet by remember { mutableStateOf(false) }
     val showNewChatDialog = remember { mutableStateOf(false) }
 
     val topBarActions: @Composable () -> Unit = {
@@ -115,14 +106,6 @@ fun ConversationsComposable(
             IconButton(onClick = { showNewChatDialog.value = true }) {
                 Icon(
                     imageVector = vectorResource(Res.drawable.add),
-                    contentDescription = null
-                )
-            }
-
-            IconButton(onClick = { showBottomSheet = true }) {
-                Icon(
-                    imageVector = vectorResource(Res.drawable.help),
-                    tint = MaterialTheme.colorScheme.error,
                     contentDescription = null
                 )
             }
@@ -241,6 +224,8 @@ fun ConversationsComposable(
                             currentAccountId = viewModel.currentAccountId,
                             navController = navController,
                             emptyHeading = stringResource(Res.string.no_conversations),
+                            showEncryptionWarning = viewModel.showEncryptionWarning,
+                            onDiscardEncryptionWarning = { viewModel.discardEncryptionWarning() },
                             topPadding = 4.dp,
                             onRefresh = { viewModel.refresh() },
                             onLoadMore = { viewModel.getConversationsPaginated() }
@@ -283,6 +268,8 @@ fun ConversationsComposable(
                 currentAccountId = viewModel.currentAccountId,
                 navController = navController,
                 emptyHeading = stringResource(Res.string.no_conversations),
+                showEncryptionWarning = viewModel.showEncryptionWarning,
+                onDiscardEncryptionWarning = { viewModel.discardEncryptionWarning() },
                 topPadding = 28.dp,
                 onRefresh = { viewModel.refresh() },
                 onLoadMore = { viewModel.getConversationsPaginated() }
@@ -294,29 +281,6 @@ fun ConversationsComposable(
         errorMessage = viewModel.acceptRequestError,
         onDismiss = { viewModel.acceptRequestError = "" }
     )
-
-    if (showBottomSheet) {
-        ModalBottomSheet(
-            onDismissRequest = {
-                showBottomSheet = false
-            }, sheetState = sheetState
-        ) {
-            Box(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
-            ) {
-                Column {
-                    Spacer(modifier = Modifier.height(18.dp))
-
-                    SheetItem(
-                        header = stringResource(Res.string.warning),
-                        description = stringResource(Res.string.direct_messages_encryption_description)
-                    )
-
-                    Spacer(modifier = Modifier.height(18.dp))
-                }
-            }
-        }
-    }
 
     if (showNewChatDialog.value) {
         CreateNewConversation(
@@ -338,6 +302,8 @@ private fun ConversationsListContent(
     emptyHeading: String,
     topPadding: Dp,
     isRequestsTab: Boolean = false,
+    showEncryptionWarning: Boolean = false,
+    onDiscardEncryptionWarning: () -> Unit = {},
     acceptingRequestIds: Set<String> = emptySet(),
     onAcceptRequest: ((String) -> Unit)? = null,
     onRefresh: () -> Unit,
@@ -358,6 +324,25 @@ private fun ConversationsListContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             contentPadding = PaddingValues(top = topPadding, bottom = 60.dp),
         ) {
+            if (showEncryptionWarning) {
+                item(key = "encryption-warning") {
+                    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                    Box(
+                        modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()
+                            .padding(vertical = 8.dp)
+                    ) {
+                        TimelineHelpCard(
+                            title = stringResource(Res.string.warning),
+                            description = stringResource(Res.string.direct_messages_encryption_description).trim(),
+                            icon = Res.drawable.warning,
+                            containerColor = if (isDark) Color(0xFFAD5700) else Color(0xFFFFBE70),
+                            textColor = if (isDark) Color(0xFFFFF3E6) else Color(0xFF2B1700),
+                            onDiscard = onDiscardEncryptionWarning
+                        )
+                    }
+                }
+            }
+
             if (state.conversations.isNotEmpty()) {
                 items(state.conversations, key = { it.id }) { conversation ->
                     Box(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {

@@ -14,6 +14,7 @@ import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesReadTracker
 import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesService
 import com.daniebeler.pfpixelix.domain.service.general.ExploreService
 import com.daniebeler.pfpixelix.domain.service.general.Session
+import com.daniebeler.pfpixelix.domain.service.preferences.UserPreferences
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.ui.events.PushNotificationIntentHandler
 import dev.zacsweers.metro.ContributesIntoMap
@@ -32,6 +33,7 @@ class ConversationsViewModel(
     private val authService: AuthService,
     private val readTracker: DirectMessagesReadTracker,
     private val pushNotificationIntentHandler: PushNotificationIntentHandler,
+    private val prefs: UserPreferences,
     session: Session
 ) : ViewModel() {
 
@@ -49,7 +51,12 @@ class ConversationsViewModel(
     var newConversationState by mutableStateOf(NewConversationState())
     var newConversationSelectedAccount by mutableStateOf<Account?>(null)
 
+    var showEncryptionWarning by mutableStateOf(prefs.showDirectMessagesWarning)
+        private set
+
     init {
+        prefs.showDirectMessagesWarningFlow.onEach { showEncryptionWarning = it }
+            .launchIn(viewModelScope)
         getConversations(refreshing = false)
         if (capabilities.value.general.supportsDMRequests) {
             getRequests(refreshing = false)
@@ -60,6 +67,11 @@ class ConversationsViewModel(
         observeHiddenConversations()
         observeMutedConversations()
         observePushRefreshSignals()
+    }
+
+    fun discardEncryptionWarning() {
+        showEncryptionWarning = false
+        prefs.showDirectMessagesWarning = false
     }
 
     private fun observePushRefreshSignals() {

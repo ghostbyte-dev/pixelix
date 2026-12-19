@@ -109,6 +109,9 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
     var showEditorsChoiceAccountsHelp by boolean("k_show_editors_choice_accounts_help", true)
     val showEditorsChoiceAccountsHelpFlow = booleanFlow("k_show_editors_choice_accounts_help", true)
 
+    var showDirectMessagesWarning by boolean("k_show_direct_messages_warning", true)
+    val showDirectMessagesWarningFlow = booleanFlow("k_show_direct_messages_warning", true)
+
     var captionTemplate by string("k_caption_template", "")
     val captionTemplateFlow = stringFlow("k_caption_template", "")
 

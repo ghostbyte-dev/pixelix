@@ -18,17 +18,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.vectorResource
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.close
 import pixelix.app.generated.resources.help
 
 @Composable
-fun TimelineHelpCard(title: String, description: String, onDiscard: () -> Unit) {
+fun TimelineHelpCard(
+    title: String,
+    description: String,
+    icon: DrawableResource = Res.drawable.help,
+    containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
+    textColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    onDiscard: () -> Unit
+) {
     val shape: Shape = MaterialTheme.shapes.medium
-    val textColor: Color = MaterialTheme.colorScheme.onPrimaryContainer
     val cardColors = CardDefaults.cardColors(
-        containerColor = MaterialTheme.colorScheme.primaryContainer
+        containerColor = containerColor,
+        contentColor = textColor
     )
 
     Card(
@@ -41,8 +49,8 @@ fun TimelineHelpCard(title: String, description: String, onDiscard: () -> Unit) 
         ) {
             Box(Modifier.padding(start = 16.dp)) {
                 Icon(
-                    imageVector = vectorResource(Res.drawable.help),
-                    contentDescription = "help",
+                    imageVector = vectorResource(icon),
+                    contentDescription = null,
                     Modifier.size(32.dp)
                 )
             }

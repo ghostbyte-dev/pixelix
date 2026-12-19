@@ -777,7 +777,7 @@ private fun PostActionBar(
                 loc.name.isNullOrBlank() && loc.country?.name.isNullOrBlank() -> null
                 loc.name.isNullOrBlank() -> loc.country?.name
                 loc.country?.name.isNullOrBlank() -> loc.name
-                else -> "${loc.name}, ${loc.country?.name}"
+                else -> "${loc.name}, ${loc.country.name}"
             }
 
             if (label != null) {

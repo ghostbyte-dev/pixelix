@@ -53,7 +53,7 @@ class HashtagTimelineViewModel(
         exploreService.getHashtag(hashtag).onEach { result ->
             hashtagState = when (result) {
                 is Resource.Success -> HashtagState(hashtag = result.data)
-                is Resource.Error -> HashtagState(error = result.message ?: "An unexpected error occurred")
+                is Resource.Error -> HashtagState(error = result.message)
                 is Resource.Loading -> HashtagState(isLoading = true)
             }
         }.launchIn(viewModelScope)
@@ -64,7 +64,7 @@ class HashtagTimelineViewModel(
         exploreService.followHashtag(hashtag).onEach { result ->
             hashtagState = when (result) {
                 is Resource.Success -> HashtagState(hashtag = result.data.copy(following = true), isLoading = false)
-                is Resource.Error -> HashtagState(error = result.message ?: "An unexpected error occurred", hashtag = hashtagState.hashtag)
+                is Resource.Error -> HashtagState(error = result.message, hashtag = hashtagState.hashtag)
                 is Resource.Loading -> HashtagState(isLoading = true, hashtag = hashtagState.hashtag)
             }
         }.launchIn(viewModelScope)

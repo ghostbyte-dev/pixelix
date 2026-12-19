@@ -36,7 +36,7 @@ class CustomAccountViewModel(
 
                 is Resource.Error -> {
                     gotUpdatedRelationship = true
-                    RelationshipState(error = result.message ?: "An unexpected error occurred")
+                    RelationshipState(error = result.message)
                 }
 
                 is Resource.Loading -> {
@@ -59,7 +59,7 @@ class CustomAccountViewModel(
 
                 is Resource.Error -> {
                     gotUpdatedRelationship = true
-                    RelationshipState(error = result.message ?: "An unexpected error occurred")
+                    RelationshipState(error = result.message)
                 }
 
                 is Resource.Loading -> {

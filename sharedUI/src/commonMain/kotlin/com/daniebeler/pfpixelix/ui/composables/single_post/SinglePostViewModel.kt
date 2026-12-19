@@ -32,7 +32,7 @@ class SinglePostViewModel(
                 }
 
                 is Resource.Error -> {
-                    SinglePostState(error = result.message ?: "An unexpected error occurred")
+                    SinglePostState(error = result.message)
                 }
 
                 is Resource.Loading -> {

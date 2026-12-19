@@ -77,7 +77,7 @@ class CollectionViewModel(
 
                     is Resource.Error -> {
                         CollectionState(
-                            error = result.message ?: "An unexpected error occurred",
+                            error = result.message,
                             id = collectionState.id
                         )
                     }
@@ -109,7 +109,7 @@ class CollectionViewModel(
 
                     is Resource.Error -> {
                         collectionPostsState = CollectionPostsState(
-                            error = result.message ?: "An unexpected error occurred"
+                            error = result.message
                         )
                     }
 
@@ -150,7 +150,7 @@ class CollectionViewModel(
 
                     is Resource.Error -> {
                         CollectionPostsState(
-                            error = result.message ?: "An unexpected error occurred"
+                            error = result.message
                         )
                     }
 

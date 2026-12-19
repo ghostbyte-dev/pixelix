@@ -46,7 +46,7 @@ class AboutInstanceViewModel(
                 }
 
                 is Resource.Error -> {
-                    InstanceState(error = result.message ?: "An unexpected error occurred")
+                    InstanceState(error = result.message)
                 }
 
                 is Resource.Loading -> {

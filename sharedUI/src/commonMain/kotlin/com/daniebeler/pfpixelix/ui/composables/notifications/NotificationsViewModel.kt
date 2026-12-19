@@ -46,7 +46,7 @@ class NotificationsViewModel(
         notificationService.getNotifications().onEach { result ->
             notificationsState = when (result) {
                 is Resource.Success -> {
-                    val endReached = (result.data.data.size ?: 0) == 0
+                    val endReached = result.data.data.isEmpty()
                     if (isVisiting) {
                         onNotificationsLoaded(result.data.data)
                     }

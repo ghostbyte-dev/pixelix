@@ -35,11 +35,11 @@ class BlockedAccountsViewModel(
         accountService.getBlockedAccounts().onEach { result ->
             blockedAccountsState = when (result) {
                 is Resource.Success -> {
-                    BlockedAccountsState(blockedAccounts = result.data ?: emptyList())
+                    BlockedAccountsState(blockedAccounts = result.data)
                 }
 
                 is Resource.Error -> {
-                    BlockedAccountsState(error = result.message ?: "An unexpected error occurred")
+                    BlockedAccountsState(error = result.message)
                 }
 
                 is Resource.Loading -> {
@@ -63,7 +63,7 @@ class BlockedAccountsViewModel(
                 }
 
                 is Resource.Error -> {
-                    blockedAccountsState.copy(error = result.message ?: "An unexpected error occurred")
+                    blockedAccountsState.copy(error = result.message)
                 }
 
                 is Resource.Loading -> {

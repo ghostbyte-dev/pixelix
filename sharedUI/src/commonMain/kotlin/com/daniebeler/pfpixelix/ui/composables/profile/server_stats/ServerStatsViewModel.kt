@@ -46,7 +46,7 @@ class ServerStatsViewModel(
 
                 is Resource.Error -> {
                     statsState = DomainSoftwareState(
-                        error = result.message ?: "An unexpected error occurred",
+                        error = result.message,
                         fediServer = statsState.fediServer,
                         fediSoftware = statsState.fediSoftware
                     )
@@ -78,7 +78,7 @@ class ServerStatsViewModel(
 
                 is Resource.Error -> {
                     DomainSoftwareState(
-                        error = result.message ?: "An unexpected error occurred",
+                        error = result.message,
                         fediServer = statsState.fediServer,
                         fediSoftware = statsState.fediSoftware
                     )

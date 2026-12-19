@@ -10,12 +10,13 @@ import coil3.annotation.ExperimentalCoilApi
 import coil3.memory.MemoryCache
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.request.CachePolicy
-import com.daniebeler.pfpixelix.domain.model.FediseaCacheData
 import com.daniebeler.pfpixelix.domain.model.SavedSearches
 import com.daniebeler.pfpixelix.domain.model.SessionStorage
+import com.daniebeler.pfpixelix.domain.repository.database.CacheDatabase
+import com.daniebeler.pfpixelix.domain.repository.database.FediseaDao
+import com.daniebeler.pfpixelix.domain.repository.database.createCacheDatabase
 import com.daniebeler.pfpixelix.domain.repository.pixelfed.PixelfedApi
 import com.daniebeler.pfpixelix.domain.repository.pixelfed.createPixelfedApi
-import com.daniebeler.pfpixelix.domain.repository.serializers.FediseaCacheSerializer
 import com.daniebeler.pfpixelix.domain.repository.serializers.SavedSearchesSerializer
 import com.daniebeler.pfpixelix.domain.repository.serializers.SessionStorageSerializer
 import com.daniebeler.pfpixelix.domain.repository.vernissage.VernissageApi
@@ -345,8 +346,10 @@ abstract class AppComponent : ViewModelGraph {
 
     @Provides
     @SingleIn(AppScope::class)
-    fun provideFediseaCacheDataStore(): DataStore<FediseaCacheData> =
-        FileService.createDataStore("fedisea_cache.json", FediseaCacheSerializer)
+    fun provideCacheDatabase(context: KmpContext): CacheDatabase = createCacheDatabase(context)
+
+    @Provides
+    fun provideFediseaDao(database: CacheDatabase): FediseaDao = database.fediseaDao()
 
     @Provides
     @SingleIn(AppScope::class)

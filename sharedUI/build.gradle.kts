@@ -108,6 +108,9 @@ kotlin {
             //datastore
             implementation(libs.androidx.datastore.preferences)
 
+            //database
+            implementation(libs.androidx.room.runtime)
+
             //file picker
             implementation(libs.filekit.compose)
 
@@ -138,8 +141,14 @@ kotlin {
             implementation(libs.mediamp.all)
         }
 
+        nonWebMain.dependencies {
+            implementation(libs.androidx.sqlite.bundled)
+        }
+
         webMain.dependencies {
             implementation(libs.navigation3.browser)
+            implementation(libs.androidx.sqlite.web)
+            npm("@sqlite.org/sqlite-wasm", libs.versions.sqliteWasm.get())
         }
 
         androidMain.dependencies {
@@ -275,6 +284,10 @@ compose.resources {
 
 dependencies {
     androidRuntimeClasspath(libs.ui.tooling)
+
+    listOf("kspAndroid", "kspJvm", "kspIosArm64", "kspIosSimulatorArm64", "kspWasmJs").forEach {
+        add(it, libs.androidx.room.compiler)
+    }
 }
 
 tasks.configureEach {

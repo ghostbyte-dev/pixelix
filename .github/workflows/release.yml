@@ -85,18 +85,6 @@ jobs:
           echo "${{ secrets.MATCH_GIT_SSH_KEY }}" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -H github.com >> ~/.ssh/known_hosts
-      - name: Generate iOS Info.plist
-        run: ./gradlew :sharedUI:generateIosInfoPlist --no-daemon --console=plain
-      - name: Build and embed ComposeApp framework
-        env:
-          CONFIGURATION: Release
-          SDKROOT: iphoneos
-          ARCHS: arm64
-          PLATFORM_NAME: iphoneos
-          BUILT_PRODUCTS_DIR: ${{ runner.temp }}/xcode/Build/Products/Release-iphoneos
-          TARGET_BUILD_DIR: ${{ runner.temp }}/xcode/Build/Products/Release-iphoneos
-          FRAMEWORKS_FOLDER_PATH: Pixelix.app/Frameworks
-        run: ./gradlew :sharedUI:embedAndSignAppleFrameworkForXcode --no-daemon --console=plain
       - name: Run Fastlane iOS Beta Lane
         env:
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}

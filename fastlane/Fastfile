@@ -80,6 +80,7 @@ end
 platform :ios do
   desc "Sync certs (readonly), build IPA, and upload to TestFlight"
   lane :beta do
+    setup_ci if ENV["CI"]
     api_key = app_store_connect_api_key(
       key_id: ENV["APP_STORE_CONNECT_API_KEY_ID"],
       issuer_id: ENV["APP_STORE_CONNECT_ISSUER_ID"],
@@ -95,6 +96,7 @@ platform :ios do
     )
 
     build_app(
+      project: "iosApp/iosApp.xcodeproj",
       scheme: "Pixelix",
       export_method: "app-store"
     )

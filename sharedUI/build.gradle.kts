@@ -176,11 +176,6 @@ kotlin {
             implementation(libs.vanniktech.blurhash)
             implementation(libs.unifiedpush.connector)
             implementation(libs.embedded.fcm.distributor)
-
-            //map
-            implementation(libs.maplibre.compose)
-            implementation(libs.maplibre.compose.material3)
-            runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-vulkan-android:${libs.versions.maplibreCompose.get()}")
         }
 
         iosMain.dependencies {
@@ -188,10 +183,6 @@ kotlin {
 
             //blurhash
             implementation(libs.vanniktech.blurhash)
-
-            //map
-            implementation(libs.maplibre.compose)
-            implementation(libs.maplibre.compose.material3)
         }
 
         jvmMain.dependencies {

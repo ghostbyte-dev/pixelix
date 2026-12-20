@@ -92,12 +92,16 @@ platform :ios do
     match(
       type: "appstore",
       readonly: true,
-      api_key: api_key
+      api_key: api_key,
+      app_identifier: [
+        "com.daniebeler.pfpixelix.iosApp",
+        "com.daniebeler.pfpixelix.iosApp.NotificationServiceExtension"
+      ]
     )
 
     build_app(
       project: "iosApp/iosApp.xcodeproj",
-      scheme: "Pixelix",
+      scheme: "iosApp",
       export_method: "app-store"
     )
 

@@ -206,10 +206,14 @@ kotlin {
 }
 
 val generateVersionResources = tasks.register("generateVersionResources") {
-    val commitHash = providers.exec {
-        workingDir(rootProject.layout.projectDirectory)
-        commandLine("git", "rev-parse", "HEAD")
-    }.standardOutput.asText.map { it.trim() }
+    // The Flatpak sandbox has no .git directory, so CI passes the hash as a Gradle property
+    val commitHash = providers.gradleProperty("app.commitHash").orElse(
+        providers.exec {
+            workingDir(rootProject.layout.projectDirectory)
+            commandLine("git", "rev-parse", "HEAD")
+            isIgnoreExitValue = true
+        }.standardOutput.asText.map { it.trim().ifEmpty { "unknown" } }
+    )
 
     inputs.property("versionName", providers.gradleProperty("app.versionName"))
     inputs.property("versionCode", providers.gradleProperty("app.versionCode"))

@@ -151,6 +151,8 @@ jobs:
       - run: |
           GRADLE_HOME=$(mktemp -d)
           ./gradlew -Dgradle.user.home="$GRADLE_HOME" :desktopApp:createDistributable :captureFlatpakSources
+      - name: Pass commit hash to the Flatpak build
+        run: printf '\napp.commitHash=%s\n' "$(git rev-parse HEAD)" >> gradle.properties
       - uses: flathub-infra/flatpak-github-actions/flatpak-builder@master
         with:
           bundle: pixelix_${{ env.TAG }}.flatpak

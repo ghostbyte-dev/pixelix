@@ -248,7 +248,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "cd \"$SRCROOT/..\"\n./gradlew :sharedUI:generateIosInfoPlist :sharedUI:embedAndSignAppleFrameworkForXcode\n";
+			shellScript = "if [ \"$CI\" = \"true\" ]; then\n  echo \"Skipping generateIosInfoPlist in Xcode (already run in CI step)\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew :sharedUI:generateIosInfoPlist\n";
 		};
 		A9E0001329CC810C00F8E227 /* ShellScript */ = {
 			isa = PBXShellScriptBuildPhase;

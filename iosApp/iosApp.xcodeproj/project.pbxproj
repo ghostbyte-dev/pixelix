@@ -483,8 +483,10 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = NotificationServiceExtension/NotificationServiceExtension.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 4FA7X6639Y;
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
+				CODE_SIGN_STYLE = Manual;
+				DEVELOPMENT_TEAM = "";
+				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = 4FA7X6639Y;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "build/generated/NotificationServiceExtension-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
@@ -495,6 +497,8 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.daniebeler.pfpixelix.iosApp.NotificationServiceExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "match AppStore com.daniebeler.pfpixelix.iosApp.NotificationServiceExtension";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -506,8 +510,10 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = NotificationServiceExtension/NotificationServiceExtension.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 4FA7X6639Y;
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
+				CODE_SIGN_STYLE = Manual;
+				DEVELOPMENT_TEAM = "";
+				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = 4FA7X6639Y;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "build/generated/NotificationServiceExtension-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
@@ -518,6 +524,8 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.daniebeler.pfpixelix.iosApp.NotificationServiceExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "match AppStore com.daniebeler.pfpixelix.iosApp.NotificationServiceExtension";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;

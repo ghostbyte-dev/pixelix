@@ -102,7 +102,7 @@
     <string name="select_recipient">Vali saaja</string>
     <string name="new_direct_message">Uus otsesõnum</string>
     <string name="warning">Hoiatus</string>
-    <string name="direct_messages_encryption_description">"Pixelfedi otsesõnumid pole läbivalt krüptitud. Delikaatsete andmete jagamisel ole palun ettevaatlik. "</string>
+    <string name="direct_messages_encryption_description">Födiversumi otsesõnumid pole läbivalt krüptitud. Delikaatsete andmete jagamisel ole palun ettevaatlik.</string>
     <string name="confirm">Kinnita</string>
     <string name="beginning_of_chat_note">See sinu vestluse algus selle kasutajaga. Ära unusta, et viisakaks jäämine on parim mõte.</string>
     <string name="rate_us">Hinda meid</string>
@@ -423,4 +423,5 @@
     <string name="group_details">Grupi andmed</string>
     <string name="members">Liikmed</string>
     <string name="this_message_was_deleted_by_the_user">Kasutaja on selle sõnumi kustutanud.</string>
+    <string name="show_new_post_button">Näita menüüribal uue postituse nuppu</string>
 </resources>

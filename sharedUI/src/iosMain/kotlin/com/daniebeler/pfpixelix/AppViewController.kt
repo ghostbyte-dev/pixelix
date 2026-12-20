@@ -5,20 +5,24 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeUIViewController
 import coil3.SingletonImageLoader
 import com.daniebeler.pfpixelix.di.AppComponent
-import com.daniebeler.pfpixelix.di.create
 import com.daniebeler.pfpixelix.domain.service.icon.IosAppIconManager
 import com.daniebeler.pfpixelix.utils.KmpContext
+import com.daniebeler.pfpixelix.utils.PushNotificationHandlerHolder
 import com.daniebeler.pfpixelix.utils.configureLogger
+import dev.zacsweers.metro.createGraphFactory
 import platform.UIKit.UIViewController
+import kotlin.experimental.ExperimentalNativeApi
 
 class IosUrlCallback {
     var onRedirect: (String) -> Unit = {}
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class,
+    ExperimentalNativeApi::class
+)
 fun AppViewController(urlCallback: IosUrlCallback): UIViewController {
     var viewController: UIViewController? = null
-    val appComponent = AppComponent.Companion.create(
+    val appComponent = createGraphFactory<AppComponent.Factory>().create(
         object : KmpContext() {
             override val viewController get() = viewController!!
         },
@@ -33,6 +37,13 @@ fun AppViewController(urlCallback: IosUrlCallback): UIViewController {
 
     urlCallback.onRedirect = {
         appComponent.systemUrlHandler.onRedirect(it)
+    }
+
+    PushNotificationHandlerHolder.onNotificationTapped = { accountId ->
+        appComponent.pushNotificationIntentHandler.onNotificationsOpen(accountId)
+    }
+    PushNotificationHandlerHolder.onNotificationReceived = {
+        appComponent.pushNotificationIntentHandler.onPushActivity()
     }
 
     val finishApp = {}

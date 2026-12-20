@@ -4,7 +4,6 @@ import com.daniebeler.pfpixelix.domain.model.Identifiable
 import com.daniebeler.pfpixelix.domain.model.PagePaginatedResponse
 import com.daniebeler.pfpixelix.domain.model.PaginatedResponse
 import com.daniebeler.pfpixelix.domain.service.general.DtoMappable
-import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissagePagePaginatedResponse
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissagePaginatedResponse
 import io.ktor.client.plugins.ClientRequestException
@@ -17,16 +16,17 @@ internal inline fun <reified T> loadResource(
     crossinline call: suspend () -> T
 ): Flow<Resource<T>> = flow {
     emit(Resource.Loading())
-    try {
+    val result: Resource<T> = try {
         val data = call()
-        emit(Resource.Success(data))
+        Resource.Success(data)
     } catch (e: ClientRequestException) {
         val errorBody = e.response.bodyAsText()
         val errorMessage = parseErrorMessage(errorBody) ?: "Client Error"
-        emit(Resource.Error(errorMessage))
+        Resource.Error(errorMessage)
     } catch (e: Throwable) {
-        emit(Resource.Error(e.message ?: "Unknown Error"))
+        Resource.Error(e.message ?: "Unknown Error")
     }
+    emit(result)
 }
 
 

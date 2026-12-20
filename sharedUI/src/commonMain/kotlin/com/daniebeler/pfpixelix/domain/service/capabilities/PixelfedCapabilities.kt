@@ -1,7 +1,11 @@
 package com.daniebeler.pfpixelix.domain.service.capabilities
 
 val PixelfedCapabilities = Capabilities(
-    general = GeneralCapabilities(supportsDMs = true),
+    general = GeneralCapabilities(
+        supportsDMs = true,
+        supportsDMRequests = true,
+        supportsPushNotifications = false
+    ),
     post = PostCapabilities(
         showCameraMetadata = false,
         showLikedBy = true
@@ -38,5 +42,6 @@ val PixelfedCapabilities = Capabilities(
         showMetadata = false,
         showCategoriesDropdown = false,
         supportLicenses = false,
+        supportVideos = true
     )
 )

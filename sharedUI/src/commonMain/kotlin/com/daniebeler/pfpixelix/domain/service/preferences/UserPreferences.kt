@@ -8,12 +8,14 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import com.daniebeler.pfpixelix.di.AppSingleton
+import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.model.AppAccentColor
 import com.daniebeler.pfpixelix.domain.model.AppThemeMode
 import com.daniebeler.pfpixelix.domain.model.License
 import com.daniebeler.pfpixelix.domain.model.Visibility
 import com.daniebeler.pfpixelix.domain.service.platform.PlatformFeatures
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,12 +27,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
-import me.tatarka.inject.annotations.Inject
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
 @Inject
-@AppSingleton
+@SingleIn(AppScope::class)
 class UserPreferences(private val dataStore: DataStore<Preferences>) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -108,6 +109,12 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
     var showEditorsChoiceAccountsHelp by boolean("k_show_editors_choice_accounts_help", true)
     val showEditorsChoiceAccountsHelpFlow = booleanFlow("k_show_editors_choice_accounts_help", true)
 
+    var showDirectMessagesWarning by boolean("k_show_direct_messages_warning", true)
+    val showDirectMessagesWarningFlow = booleanFlow("k_show_direct_messages_warning", true)
+
+    var showNewPostButtonInNavBar by boolean("k_show_new_post_button_in_nav_bar", false)
+    val showNewPostButtonInNavBarFlow = booleanFlow("k_show_new_post_button_in_nav_bar", false)
+
     var captionTemplate by string("k_caption_template", "")
     val captionTemplateFlow = stringFlow("k_caption_template", "")
 
@@ -116,6 +123,42 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
 
     var defaultHomeTab by int("k_default_home_tab", 0)
     val defaultHomeTabFlow = intFlow("k_default_home_tab", 0)
+
+    var hasRequestedPushPermission by boolean("k_has_requested_push_permission", false)
+
+    var pushDistributor by string("k_push_distributor", "")
+    val pushDistributorFlow = stringFlow("k_push_distributor", "")
+
+    private val pushSubscriptionIdsKey = stringPreferencesKey("k_push_subscription_ids")
+
+    suspend fun getPushSubscriptionId(accountKey: String): String? {
+        val raw = dataStore.data.first()[pushSubscriptionIdsKey].orEmpty()
+        if (raw.isEmpty()) return null
+        val map = runCatching { Json.decodeFromString<Map<String, String>>(raw) }.getOrNull()
+        return map?.get(accountKey)
+    }
+
+    suspend fun setPushSubscriptionId(accountKey: String, subscriptionId: String?) {
+        dataStore.edit { prefs ->
+            val currentRaw = prefs[pushSubscriptionIdsKey].orEmpty()
+            val currentMap = if (currentRaw.isEmpty()) {
+                emptyMap()
+            } else {
+                runCatching { Json.decodeFromString<Map<String, String>>(currentRaw) }
+                    .getOrDefault(emptyMap())
+            }
+            val updatedMap = if (subscriptionId.isNullOrBlank()) {
+                currentMap - accountKey
+            } else {
+                currentMap + (accountKey to subscriptionId)
+            }
+            if (updatedMap.isEmpty()) {
+                prefs.remove(pushSubscriptionIdsKey)
+            } else {
+                prefs[pushSubscriptionIdsKey] = Json.encodeToString(updatedMap)
+            }
+        }
+    }
 
     private var _defaultVisibility: Int by Prop(intPreferencesKey("k_default_visibility"), Visibility.PUBLIC.ordinal)
     var defaultVisibility: Visibility

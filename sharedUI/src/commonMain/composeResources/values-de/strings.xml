@@ -175,6 +175,19 @@
     <string name="about_pixelix">Über Pixelix</string>
     <string name="developed_by">Entwickelt von</string>
     <string name="conversations">Unterhaltungen</string>
+    <string name="primary">Primär</string>
+    <string name="hidden">Versteckt</string>
+    <string name="no_hidden_conversations">Keine versteckten Unterhaltungen</string>
+    <string name="hide_conversation">Unterhaltung ausblenden</string>
+    <string name="unhide_conversation">Unterhaltung einblenden</string>
+    <string name="conversation_hidden">Unterhaltung ausgeblendet</string>
+    <string name="conversation_unhidden">Unterhaltung eingeblendet</string>
+    <string name="mute_conversation">Unterhaltung stummschalten</string>
+    <string name="unmute_conversation">Unterhaltung laut schalten</string>
+    <string name="conversation_muted">Unterhaltung stummgeschaltet</string>
+    <string name="conversation_unmuted">Unterhaltung nicht mehr stummgeschaltet</string>
+    <string name="group_details">Gruppendetails</string>
+    <string name="members">Mitglieder</string>
     <string name="share_this_collection">Sammlung teilen</string>
     <string name="by">Von %1$s</string>
     <string name="new_collection">Neue Sammlung</string>
@@ -234,6 +247,7 @@
     <string name="joined_date">Beigetreten %1$s</string>
     <string name="ago">her</string>
     <string name="delete_message">Nachricht löschen</string>
+    <string name="this_message_was_deleted_by_the_user">Diese Nachricht wurde vom Benutzer gelöscht.</string>
     <string name="video_player_not_supported">Video-Player wird nicht unterstützt</string>
     <plurals name="second">
         <item quantity="one">Sekunde</item>
@@ -372,6 +386,7 @@
     <string name="value">Wert</string>
     <string name="content_settings">Einstellungen für Inhalte</string>
     <string name="new_post_settings">Einstellungen für neue Beiträge</string>
+    <string name="show_new_post_button">Button für neuen Beitrag in der Navigationsleiste anzeigen</string>
     <string name="use_dynamic_colors">Dynamische Farben verwenden</string>
     <string name="default_timeline_tab">Standard-Tab für die Timeline</string>
     <string name="categories">Kategorien</string>
@@ -417,4 +432,5 @@
     <string name="unpin_post">Beitrag lösen</string>
     <string name="unpinning">löse Beitrag...</string>
     <string name="pinning">hefte Beitrag an...</string>
+    <string name="error">Fehler</string>
 </resources>

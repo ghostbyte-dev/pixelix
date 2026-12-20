@@ -8,4 +8,7 @@ expect object PlatformFeatures {
     val addCollection: Boolean
     val supportsDynamicColors: Boolean
     val supportsSponsorship: Boolean
+    val supportsPullToRefresh: Boolean
+    val pushDistributorSelector: Boolean
+    val supportsPushNotifications: Boolean
 }

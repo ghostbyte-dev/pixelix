@@ -41,7 +41,6 @@ fun DefaultVisibilityPref(capabilities: Capabilities) {
         Visibility.UNLISTED -> stringResource(Res.string.unlisted)
         Visibility.PRIVATE -> stringResource(Res.string.followers_only)
         Visibility.DIRECT -> stringResource(Res.string.mentioned_only)
-        else -> ""
     }
 
     val openCount = if (capabilities.newPost.includeDirectVisibility) {7} else {6}
@@ -49,8 +48,8 @@ fun DefaultVisibilityPref(capabilities: Capabilities) {
         leadingIcon = Res.drawable.eye,
         title = stringResource(Res.string.default_visibility),
         desc = visibilityDesc,
-        index = 1,
-        count = 3
+        index = 2,
+        count = 4
     ) {
         ValueOption(
             shapes = ListItemDefaults.segmentedShapes(index = 2, count = openCount),

@@ -2,6 +2,8 @@ package com.daniebeler.pfpixelix.widget
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Build
+import android.util.Base64
+import androidx.annotation.RequiresApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
@@ -9,8 +11,6 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import java.io.ByteArrayOutputStream
-import android.util.Base64
-import androidx.annotation.RequiresApi
 
 object BitmapSerializer : KSerializer<Bitmap?> {
     override val descriptor: SerialDescriptor =

@@ -1,31 +1,37 @@
 package com.daniebeler.pfpixelix.domain.service.platform
 
-import androidx.compose.ui.platform.LocalUriHandler
 import co.touchlab.kermit.Logger
 import com.daniebeler.pfpixelix.domain.service.general.BackendType
 import com.daniebeler.pfpixelix.domain.service.preferences.UserPreferences
 import com.daniebeler.pfpixelix.utils.KmpContext
 import com.daniebeler.pfpixelix.utils.KmpUri
+import com.daniebeler.pfpixelix.utils.WebPushKeyProviderHolder
 import com.daniebeler.pfpixelix.utils.toKmpUri
+import com.daniebeler.pfpixelix.utils.unregisterPushSession
+import dev.zacsweers.metro.Inject
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
-import me.tatarka.inject.annotations.Inject
+import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.CoreGraphics.CGRectMake
-import platform.Foundation.NSBundle
 import platform.Foundation.NSURL
 import platform.Foundation.NSURL.Companion.URLWithString
 import platform.SafariServices.SFSafariViewController
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
+import platform.UIKit.UIApplicationOpenSettingsURLString
 import platform.UIKit.UIDevice
 import platform.UIKit.UINavigationController
 import platform.UIKit.UITabBarController
 import platform.UIKit.UIUserInterfaceIdiomPad
 import platform.UIKit.UIViewController
 import platform.UIKit.popoverPresentationController
-import platform.darwin.dispatch_get_main_queue
+import platform.UserNotifications.UNAuthorizationStatusAuthorized
+import platform.UserNotifications.UNAuthorizationStatusProvisional
+import platform.UserNotifications.UNUserNotificationCenter
 import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
+import kotlin.coroutines.resume
 
 @Inject
 actual class Platform actual constructor(
@@ -109,9 +115,55 @@ actual class Platform actual constructor(
         return device.userInterfaceIdiom == UIUserInterfaceIdiomPad
     }
 
-    actual fun getAppVersion(): String {
-        return NSBundle.mainBundle.infoDictionary?.get("CFBundleShortVersionString").toString()
+    actual fun pinWidget() {}
+
+    actual suspend fun hasPushNotificationPermission(): Boolean =
+        suspendCancellableCoroutine { cont ->
+            UNUserNotificationCenter.currentNotificationCenter()
+                .getNotificationSettingsWithCompletionHandler { settings ->
+                    if (!cont.isActive) return@getNotificationSettingsWithCompletionHandler
+                    val status = settings?.authorizationStatus
+                    cont.resume(
+                        status == UNAuthorizationStatusAuthorized ||
+                                status == UNAuthorizationStatusProvisional
+                    )
+                }
+        }
+
+    actual fun openAppSettings() {
+        UIApplication.sharedApplication.openURL(
+            url = URLWithString(UIApplicationOpenSettingsURLString)!!,
+            options = emptyMap<Any?, Any>(),
+            completionHandler = null
+        )
     }
 
-    actual fun pinWidget() {}
+    actual fun clearDeliveredNotifications(accountId: String?) {
+        val center = UNUserNotificationCenter.currentNotificationCenter()
+        if (accountId.isNullOrEmpty()) {
+            center.removeAllDeliveredNotifications()
+            center.setBadgeCount(0, withCompletionHandler = null)
+            return
+        }
+        center.getDeliveredNotificationsWithCompletionHandler { notifications ->
+            if (notifications == null) return@getDeliveredNotificationsWithCompletionHandler
+            val identifiersToRemove = mutableListOf<String>()
+            for (item in notifications) {
+                val notification = item as? platform.UserNotifications.UNNotification ?: continue
+                val info = notification.request.content.userInfo
+                val notifAccountId = info["account_id"] as? String
+                if (notifAccountId == accountId) {
+                    identifiersToRemove.add(notification.request.identifier)
+                }
+            }
+            if (identifiersToRemove.isNotEmpty()) {
+                center.removeDeliveredNotificationsWithIdentifiers(identifiersToRemove)
+            }
+        }
+    }
+
+    actual fun unregisterPushNotifications(accountKey: String) {
+        unregisterPushSession(accountKey)
+        WebPushKeyProviderHolder.provider.delete(accountKey)
+    }
 }

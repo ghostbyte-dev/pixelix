@@ -1,10 +1,9 @@
 package com.daniebeler.pfpixelix.domain.repository.vernissage
 
 import co.touchlab.kermit.Logger
-import com.daniebeler.pfpixelix.domain.model.Account
 import com.daniebeler.pfpixelix.domain.model.AuthDataVernissage
-import com.daniebeler.pfpixelix.domain.model.AuthToken
 import com.daniebeler.pfpixelix.domain.model.AuthTokenVernissage
+import com.daniebeler.pfpixelix.domain.service.general.NetworkProxyPlugin
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageAccountDto
 import de.jensklingenberg.ktorfit.Ktorfit
 import de.jensklingenberg.ktorfit.http.Field
@@ -26,6 +25,7 @@ interface VernissageAuthApi {
     companion object {
         fun createVernissageAuthApi(baseUrl: Url, json: Json): VernissageAuthApi {
             val httpClient = HttpClient {
+                install(NetworkProxyPlugin)
                 install(ContentNegotiation) { json(json) }
                 install(Logging) {
                     logger = object : io.ktor.client.plugins.logging.Logger {

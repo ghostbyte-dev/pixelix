@@ -12,7 +12,9 @@ data class Capabilities(
 )
 
 data class GeneralCapabilities(
-    val supportsDMs: Boolean
+    val supportsDMs: Boolean,
+    val supportsDMRequests: Boolean,
+    val supportsPushNotifications: Boolean
 )
 
 data class TrendingCapabilities(
@@ -56,4 +58,5 @@ data class NewPostCapabilities(
     val showMetadata: Boolean,
     val showCategoriesDropdown: Boolean,
     val supportLicenses: Boolean,
+    val supportVideos: Boolean
 )

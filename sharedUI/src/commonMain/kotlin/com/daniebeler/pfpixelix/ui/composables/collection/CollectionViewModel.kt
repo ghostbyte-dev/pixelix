@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.model.Post
 import com.daniebeler.pfpixelix.domain.repository.pixelfed.PixelfedApi
 import com.daniebeler.pfpixelix.domain.service.general.AuthService
@@ -14,12 +15,20 @@ import com.daniebeler.pfpixelix.domain.service.platform.Platform
 import com.daniebeler.pfpixelix.domain.service.preferences.UserPreferences
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.ui.composables.profile.ViewEnum
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import me.tatarka.inject.annotations.Inject
 
-class CollectionViewModel @Inject constructor(
+@ViewModelKey
+@ContributesIntoMap(AppScope::class, binding<ViewModel>())
+@Inject
+class CollectionViewModel(
     private val platform: Platform,
     private val collectionService: CollectionService,
     private val postService: PostService,
@@ -68,7 +77,7 @@ class CollectionViewModel @Inject constructor(
 
                     is Resource.Error -> {
                         CollectionState(
-                            error = result.message ?: "An unexpected error occurred",
+                            error = result.message,
                             id = collectionState.id
                         )
                     }
@@ -100,7 +109,7 @@ class CollectionViewModel @Inject constructor(
 
                     is Resource.Error -> {
                         collectionPostsState = CollectionPostsState(
-                            error = result.message ?: "An unexpected error occurred"
+                            error = result.message
                         )
                     }
 
@@ -141,7 +150,7 @@ class CollectionViewModel @Inject constructor(
 
                     is Resource.Error -> {
                         CollectionPostsState(
-                            error = result.message ?: "An unexpected error occurred"
+                            error = result.message
                         )
                     }
 
@@ -225,21 +234,27 @@ class CollectionViewModel @Inject constructor(
     }
 
     fun confirmEdit() {
-        collectionPostsState = collectionPostsState.copy(posts = editState.editPosts)
+        val newName = editState.name
+        val oldName = collectionState.collection?.title
+        val addedIds = editState.addedIds
+        val removedIds = editState.removedIds
+
+        collectionPostsState = CollectionPostsState(isLoading = true)
         editState = editState.copy(editMode = false)
-        editState.addedIds.forEach {
-            addPostsOfCollection(
-                it
-            )
+        collectionState = collectionState.copy(
+            collection = collectionState.collection!!.copy(title = newName)
+        )
+
+        viewModelScope.launch {
+            coroutineScope {
+                addedIds.forEach { id -> launch { addPostsOfCollection(id) } }
+                removedIds.forEach { id -> launch { removePostsOfCollection(id) } }
+                if (newName != oldName) {
+                    launch { updateCollection(newName) }
+                }
+            }
+            getPostsFirstLoad(false)
         }
-        editState.removedIds.forEach {
-            removePostOfCollection(it)
-        }
-        if (editState.name != collectionState.collection!!.title) {
-            updateCollection(editState.name)
-        }
-        collectionState =
-            collectionState.copy(collection = collectionState.collection!!.copy(title = editState.name))
     }
 
     private fun updateCollection(newName: String) {
@@ -267,46 +282,71 @@ class CollectionViewModel @Inject constructor(
         }
     }
 
-    private fun addPostsOfCollection(postId: String) {
-        if (collectionState.id != null) {
-            collectionService.addPostOfCollection(collectionState.id!!, postId).onEach { result ->
-                when (result) {
-                    is Resource.Success -> {
-                        //getPostsFirstLoad(false)
-                    }
+    private suspend fun addPostsOfCollection(postId: String): Resource<*>? {
+        val collectionId = collectionState.id ?: return null
 
-                    is Resource.Error -> {
-                        editState = editState.copy(updateError = result.message)
-                    }
+        val result = collectionService.addPostOfCollection(collectionId, postId)
+            .firstOrNull { it !is Resource.Loading }
+            ?: Resource.Error("No result received")
 
-                    is Resource.Loading -> {
-
-                    }
-                }
-            }.launchIn(viewModelScope)
+        if (result is Resource.Error) {
+            editState = editState.copy(updateError = result.message)
         }
+        return result
     }
 
-    private fun removePostOfCollection(postId: String) {
-        if (collectionState.id != null) {
-            collectionService.removePostOfCollection(collectionState.id!!, postId)
-                .onEach { result ->
-                    when (result) {
-                        is Resource.Success -> {
-                            //getPostsFirstLoad(false)
-                        }
+    private suspend fun removePostsOfCollection(postId: String): Resource<*>? {
+        val collectionId = collectionState.id ?: return null
 
-                        is Resource.Error -> {
-                            editState = editState.copy(updateError = result.message)
-                        }
+        val result = collectionService.removePostOfCollection(collectionId, postId)
+            .firstOrNull { it !is Resource.Loading }
+            ?: Resource.Error("No result received")
 
-                        is Resource.Loading -> {
-
-                        }
-                    }
-                }.launchIn(viewModelScope)
+        if (result is Resource.Error) {
+            editState = editState.copy(updateError = result.message)
         }
+        return result
     }
+//    private fun addPostsOfCollection(postId: String) {
+//        if (collectionState.id != null) {
+//            collectionService.addPostOfCollection(collectionState.id!!, postId).onEach { result ->
+//                when (result) {
+//                    is Resource.Success -> {
+//                        //getPostsFirstLoad(false)
+//                    }
+//
+//                    is Resource.Error -> {
+//                        editState = editState.copy(updateError = result.message)
+//                    }
+//
+//                    is Resource.Loading -> {
+//
+//                    }
+//                }
+//            }.launchIn(viewModelScope)
+//        }
+//    }
+//
+//    private fun removePostOfCollection(postId: String) {
+//        if (collectionState.id != null) {
+//            collectionService.removePostOfCollection(collectionState.id!!, postId)
+//                .onEach { result ->
+//                    when (result) {
+//                        is Resource.Success -> {
+//                            //getPostsFirstLoad(false)
+//                        }
+//
+//                        is Resource.Error -> {
+//                            editState = editState.copy(updateError = result.message)
+//                        }
+//
+//                        is Resource.Loading -> {
+//
+//                        }
+//                    }
+//                }.launchIn(viewModelScope)
+//        }
+//    }
 
     fun toggleEditMode() {
         val newEditState = editState.copy()
@@ -345,5 +385,20 @@ class CollectionViewModel @Inject constructor(
     fun filterPostsExceptCollection(posts: List<Post>): List<Post> {
         val excludedIds = editState.editPosts.map { it.id }.toSet()
         return posts.filter { post -> post.id !in excludedIds }
+    }
+
+    fun deleteCollection(onResult: (Boolean, String?) -> Unit) {
+        val collectionId = collectionState.id ?: return
+        collectionService.deleteCollection(collectionId).onEach { result ->
+            when (result) {
+                is Resource.Success -> {
+                    onResult(true, null)
+                }
+                is Resource.Error -> {
+                    onResult(false, result.message)
+                }
+                is Resource.Loading -> {}
+            }
+        }.launchIn(viewModelScope)
     }
 }

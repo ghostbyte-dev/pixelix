@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,9 +36,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,20 +47,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -73,7 +72,6 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.size.Precision
 import coil3.size.Size
-import com.daniebeler.pfpixelix.di.injectViewModel
 import com.daniebeler.pfpixelix.domain.model.MediaAttachment
 import com.daniebeler.pfpixelix.domain.model.Post
 import com.daniebeler.pfpixelix.ui.composables.hashtagMentionText.HashtagsMentionsTextView
@@ -82,13 +80,15 @@ import com.daniebeler.pfpixelix.ui.composables.states.ErrorComposableDialog
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
-import com.daniebeler.pfpixelix.utils.BlurHashDecoder
 import com.daniebeler.pfpixelix.utils.formatLocalized
+import com.daniebeler.pfpixelix.utils.rememberBlurHashBitmap
 import com.daniebeler.pfpixelix.utils.timeAgo
 import com.daniebeler.pfpixelix.utils.zoomable.rememberZoomState
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import net.engawapg.lib.zoomable.snapBackZoomable
 import net.engawapg.lib.zoomable.zoomable
@@ -121,7 +121,7 @@ import pixelix.app.generated.resources.license
 import pixelix.app.generated.resources.liked_by
 import pixelix.app.generated.resources.location
 import pixelix.app.generated.resources.media_description
-import pixelix.app.generated.resources.more_menu
+import pixelix.app.generated.resources.menu_two
 import pixelix.app.generated.resources.ok
 import pixelix.app.generated.resources.others
 import pixelix.app.generated.resources.pin
@@ -139,7 +139,6 @@ private val HeartRedColor = Color(0xFFDD2E44)
 
 private enum class BottomSheetType { None, Comments, Menu, Likes }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PostComposable(
     post: Post,
@@ -147,14 +146,12 @@ fun PostComposable(
     postGetsDeleted: (postId: String) -> Unit,
     setZindex: (zIndex: Float) -> Unit,
     openReplies: Boolean = false,
-    showReplies: Boolean = true,
     modifier: Modifier = Modifier,
     updatePost: (post: Post) -> Unit = {},
     fullQuality: Boolean,
-    viewModel: PostViewModel = injectViewModel(key = "post" + post.id) { postViewModel }
+    viewModel: PostViewModel = metroViewModel(key = "post" + post.id)
 ) {
     var postId by remember { mutableStateOf(post.id) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var activeSheet by remember {
         mutableStateOf(if (openReplies) BottomSheetType.Comments else BottomSheetType.None)
     }
@@ -203,12 +200,11 @@ fun PostComposable(
         animationSpec = tween(durationMillis = 200, easing = LinearEasing),
         finishedListener = { animateHeart = false })
 
-    val currentPost = viewModel.post ?: return
+    // Render the supplied post immediately; waiting for LaunchedEffect would collapse the item.
+    val currentPost = viewModel.post ?: post
 
     Column(
-        modifier = modifier.clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(top = 12.dp, bottom = 12.dp)
+        modifier = modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp)
     ) {
         PostHeader(
             post = currentPost,
@@ -216,23 +212,19 @@ fun PostComposable(
             navController = navController,
             onMenuClick = { activeSheet = BottomSheetType.Menu })
 
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Column(Modifier.padding(start = 12.dp, end = 12.dp)) {
-            PostMediaSection(
-                post = currentPost,
-                viewModel = viewModel,
-                pagerState = pagerState,
-                postId = postId,
-                setZindex = setZindex,
-                isMasonry = false,
-                roundedCornerShape = RoundedCornerShape(16.dp),
-                onLikeAnimation = { animateHeart = true },
-                updatePost = updatePost,
-                fullQuality = fullQuality,
-                navController = navController
-            )
-        }
+        PostMediaSection(
+            post = currentPost,
+            viewModel = viewModel,
+            pagerState = pagerState,
+            postId = postId,
+            setZindex = setZindex,
+            isMasonry = false,
+            roundedCornerShape = RoundedCornerShape(0.dp),
+            onLikeAnimation = { animateHeart = true },
+            updatePost = updatePost,
+            fullQuality = fullQuality,
+            navController = navController
+        )
 
         PostActionBar(
             post = currentPost,
@@ -260,7 +252,6 @@ fun PostComposable(
 
     PostBottomSheet(
         activeSheet = activeSheet,
-        sheetState = sheetState,
         post = currentPost,
         viewModel = viewModel,
         pagerState = pagerState,
@@ -289,7 +280,7 @@ fun MasonryPost(
     post: Post,
     navController: AppNavigator,
     roundedCornerShape: RoundedCornerShape,
-    viewModel: PostViewModel = injectViewModel(key = "post" + post.id) { postViewModel }
+    viewModel: PostViewModel = metroViewModel(key = "post" + post.id)
 ) {
     var postId by remember { mutableStateOf(post.id) }
 
@@ -328,13 +319,14 @@ private fun PostHeader(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(start = 16.dp, end = 12.dp).clickable {
+            modifier = Modifier.fillMaxWidth().clickable {
                 navController.navigate(
                     Destination.Profile(
                         reblogAccount.id, reblogAccount.username
                     )
                 )
-            }) {
+            }.padding(start = 16.dp, end = 12.dp, bottom = 4.dp)
+        ) {
             Icon(
                 vectorResource(Res.drawable.repost),
                 contentDescription = null,
@@ -350,14 +342,15 @@ private fun PostHeader(
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(start = 16.dp, end = 12.dp).clickable {
-            navController.navigate(Destination.Profile(post.account.id, post.account.username))
-        }) {
+        modifier = Modifier.fillMaxWidth().clickable {
+            navController.navigate(Destination.Profile(post.account.id, post.account.acct))
+        }.padding(start = 16.dp, end = 6.dp, bottom = 8.dp)
+    ) {
         AsyncImage(
             model = post.account.avatar,
             error = painterResource(Res.drawable.default_avatar),
             contentDescription = null,
-            modifier = Modifier.height(40.dp).width(40.dp).clip(CircleShape)
+            modifier = Modifier.height(36.dp).width(36.dp).clip(CircleShape)
         )
         Column(modifier = Modifier.padding(start = 8.dp).weight(1f)) {
             Text(
@@ -380,7 +373,7 @@ private fun PostHeader(
 
         IconButton(onClick = onMenuClick) {
             Icon(
-                imageVector = vectorResource(Res.drawable.more_menu), contentDescription = null
+                imageVector = vectorResource(Res.drawable.menu_two), contentDescription = null
             )
         }
     }
@@ -401,22 +394,54 @@ private fun PostMediaSection(
     navController: AppNavigator
 ) {
     if (post.mediaAttachments.isNotEmpty()) {
-        if (post.sensitive && !viewModel.showPost && viewModel.blurSensitiveContent) {
-            PostSensitiveOverlay(post = post, viewModel = viewModel, isMasonry = isMasonry)
-        } else {
-            PostMediaContent(
-                post = post,
-                viewModel = viewModel,
-                pagerState = pagerState,
-                postId = postId,
-                isMasonry = isMasonry,
-                roundedCornerShape = roundedCornerShape,
-                setZindex = setZindex,
-                onLikeAnimation = onLikeAnimation,
-                updatePost = updatePost,
-                fullQuality = fullQuality,
-                navController = navController
-            )
+        Column {
+            // The frame owns measurement for every state, including hidden sensitive media.
+            Box(
+                Modifier.fillMaxWidth().aspectRatio(post.mediaAttachments.postMediaAspectRatio())
+            ) {
+                if (post.sensitive && !viewModel.showPost && viewModel.blurSensitiveContent) {
+                    PostSensitiveOverlay(
+                        post = post,
+                        viewModel = viewModel,
+                        isMasonry = isMasonry,
+                        roundedCornerShape = roundedCornerShape
+                    )
+                } else {
+                    PostMediaContent(
+                        post = post,
+                        viewModel = viewModel,
+                        pagerState = pagerState,
+                        postId = postId,
+                        isMasonry = isMasonry,
+                        roundedCornerShape = roundedCornerShape,
+                        setZindex = setZindex,
+                        onLikeAnimation = onLikeAnimation,
+                        updatePost = updatePost,
+                        fullQuality = fullQuality,
+                        navController = navController
+                    )
+                }
+            }
+
+            // Keep the indicator's space even while sensitive media is hidden.
+            if (post.mediaAttachments.size > 1 && !isMasonry) {
+                Spacer(modifier = Modifier.height(5.dp))
+                Row(
+                    Modifier.wrapContentHeight().fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    repeat(pagerState.pageCount) { iteration ->
+                        val color = if (pagerState.currentPage == iteration) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onBackground
+                        }
+                        Box(
+                            Modifier.padding(2.dp).clip(CircleShape).background(color).size(8.dp)
+                        )
+                    }
+                }
+            }
         }
     } else if (post.content.isNotBlank()) {
         Column(Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp)) {
@@ -443,26 +468,30 @@ private fun PostMediaSection(
     }
 }
 
-@Composable
-private fun PostSensitiveOverlay(post: Post, viewModel: PostViewModel, isMasonry: Boolean) {
-    Box(
-        modifier = Modifier.fillMaxWidth().zIndex(80f)
-            .clip(RoundedCornerShape(if (isMasonry) 8.dp else 16.dp))
-    ) {
-        val blurHashBitmap = BlurHashDecoder.decode(post.mediaAttachments[0].blurHash)
-        val aspectRatio = post.mediaAttachments[0].aspectRatio?.toFloat() ?: 1.5f
+private fun List<MediaAttachment>.postMediaAspectRatio(): Float = minOfOrNull { attachment ->
+    attachment.aspectRatio?.toFloat()?.takeIf { it.isFinite() && it > 0f }
+        ?: if (attachment.type == "video") 16f / 9f else 1f
+} ?: 1f
 
+@Composable
+private fun PostSensitiveOverlay(
+    post: Post, viewModel: PostViewModel, isMasonry: Boolean, roundedCornerShape: RoundedCornerShape
+) {
+    Box(
+        modifier = Modifier.fillMaxSize().zIndex(80f).clip(roundedCornerShape)
+    ) {
+        val blurHashBitmap = rememberBlurHashBitmap(post.mediaAttachments[0].blurHash)
         if (blurHashBitmap != null) {
             Image(
                 blurHashBitmap,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.aspectRatio(aspectRatio)
+                modifier = Modifier.matchParentSize()
             )
         }
 
         Column(
-            Modifier.aspectRatio(aspectRatio).fillMaxWidth().padding(12.dp),
+            Modifier.fillMaxSize().padding(12.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -498,20 +527,15 @@ private fun PostMediaContent(
     navController: AppNavigator
 ) {
     if (post.mediaAttachments.count() > 1) {
-        val smallestAspectRatio = post.mediaAttachments.minByOrNull {
-            it.aspectRatio ?: 1.0
-        }
-        Box {
+        Box(Modifier.fillMaxSize()) {
             HorizontalPager(
                 state = pagerState, pageSpacing = if (isMasonry) {
                     4.dp
                 } else {
                     16.dp
-                }, modifier = Modifier.zIndex(50f).aspectRatio(
-                    smallestAspectRatio?.aspectRatio?.toFloat() ?: 1f
-                )
+                }, modifier = Modifier.fillMaxSize().zIndex(50f)
             ) { page ->
-                Box(modifier = Modifier.zIndex(10f)) {
+                Box(modifier = Modifier.fillMaxSize().zIndex(10f)) {
                     PostImage(
                         mediaAttachment = post.mediaAttachments[page],
                         postId = postId,
@@ -542,30 +566,8 @@ private fun PostMediaContent(
 
         }
 
-        if (!isMasonry) {
-            Spacer(modifier = Modifier.height(5.dp))
-
-            Row(
-                Modifier.wrapContentHeight().fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center
-            ) {
-                repeat(pagerState.pageCount) { iteration ->
-                    val color = if (pagerState.currentPage == iteration) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onBackground
-                    }
-                    Box(
-                        modifier = Modifier.padding(2.dp).clip(CircleShape).background(color)
-                            .size(8.dp)
-                    )
-                }
-            }
-        }
-
-
     } else if (post.mediaAttachments.isNotEmpty()) {
-        Box(modifier = Modifier.zIndex(10f)) {
+        Box(modifier = Modifier.fillMaxSize().zIndex(10f)) {
             PostImage(
                 mediaAttachment = post.mediaAttachments[0],
                 postId = postId,
@@ -578,7 +580,7 @@ private fun PostMediaContent(
                 fullQuality = fullQuality,
                 navController = navController,
                 pinned = post.pinned
-           )
+            )
         }
     }
 }
@@ -605,31 +607,33 @@ private fun PostActionBar(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 // Like button with count
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clip(RoundedCornerShape(percent = 50))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable {
-                            if (post.favourited) {
-                                viewModel.unlikePost(postId, updatePost)
-                            } else {
-                                animateHeart()
-                                viewModel.likePost(postId, updatePost)
-                            }
-                        }.padding(horizontal = 10.dp).height(32.dp),
+                    modifier = Modifier.clip(RoundedCornerShape(percent = 50)).clickable {
+                        if (post.favourited) {
+                            viewModel.unlikePost(postId, updatePost)
+                        } else {
+                            animateHeart()
+                            viewModel.likePost(postId, updatePost)
+                        }
+                    }.padding(horizontal = 6.dp).height(32.dp),
                 ) {
                     if (post.favourited) {
                         Icon(
                             imageVector = vectorResource(Res.drawable.heart_filled),
-                            modifier = Modifier.size(22.dp).scale(heartScale),
+                            modifier = Modifier.size(24.dp).scale(heartScale),
                             contentDescription = "unlike post",
                             tint = HeartRedColor
                         )
                     } else {
                         Icon(
                             imageVector = vectorResource(Res.drawable.heart),
-                            modifier = Modifier.size(22.dp),
+                            modifier = Modifier.size(24.dp),
                             contentDescription = "like post"
                         )
                     }
@@ -637,53 +641,47 @@ private fun PostActionBar(
                         Spacer(Modifier.width(4.dp))
                         Text(
                             text = post.favouritesCount.toString(),
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium
                         )
                     }
 
                 }
 
-                Spacer(Modifier.width(16.dp))
-
                 if (!post.commentsDisabled) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.clip(RoundedCornerShape(percent = 50))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                            .clickable(onClick = onCommentsClick).padding(horizontal = 10.dp)
+                            .clickable(onClick = onCommentsClick).padding(horizontal = 6.dp)
                             .height(32.dp)
                     ) {
                         Icon(
                             imageVector = vectorResource(Res.drawable.chatbubble),
-                            modifier = Modifier.size(22.dp),
+                            modifier = Modifier.size(24.dp),
                             contentDescription = "open comments"
                         )
                         if (post.replyCount > 0) {
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 text = post.replyCount.toString(),
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium
                             )
                         }
 
                     }
                 }
-            }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clip(RoundedCornerShape(percent = 50))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable {
-                            animateBoost()
-                            if (post.reblogged) {
-                                viewModel.unreblogPost(postId, updatePost)
-                            } else {
-                                viewModel.reblogPost(postId, updatePost)
-                            }
-                        }.padding(horizontal = 10.dp).height(32.dp)
+                    modifier = Modifier.clip(RoundedCornerShape(percent = 50)).clickable {
+                        animateBoost()
+                        if (post.reblogged) {
+                            viewModel.unreblogPost(postId, updatePost)
+                        } else {
+                            viewModel.reblogPost(postId, updatePost)
+                        }
+                    }.padding(horizontal = 6.dp).height(32.dp)
                 ) {
                     Icon(
                         imageVector = if (post.reblogged) {
@@ -694,20 +692,20 @@ private fun PostActionBar(
                             MaterialTheme.colorScheme.primary
                         } else {
                             MaterialTheme.colorScheme.onSurface
-                        }, modifier = Modifier.rotate(boostRotation).size(22.dp)
+                        }, modifier = Modifier.rotate(boostRotation).size(24.dp)
                     )
                     if (post.reblogCount > 0) {
                         Spacer(Modifier.width(4.dp))
                         Text(
                             text = post.reblogCount.toString(),
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium
                         )
                     }
                 }
+            }
 
-                Spacer(Modifier.width(14.dp))
-
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 // Bookmark button
                 if (post.bookmarked) {
                     IconButton(onClick = { viewModel.unBookmarkPost(postId, updatePost) }) {
@@ -751,8 +749,8 @@ private fun PostActionBar(
         }
 
         val currentAttachment = post.mediaAttachments.getOrNull(pagerState.currentPage)
-        val attachmentLocation = currentAttachment?.location
-        val postLocation = post.location
+        val attachmentLocation = currentAttachment?.place
+        val postLocation = post.place
         val displayLocation = attachmentLocation ?: postLocation
 
 
@@ -777,27 +775,41 @@ private fun PostActionBar(
 
         displayLocation?.let { loc ->
             val label = when {
-                loc.name.isNullOrBlank() && loc.country?.name.isNullOrEmpty() -> null
+                loc.name.isNullOrBlank() && loc.country?.name.isNullOrBlank() -> null
                 loc.name.isNullOrBlank() -> loc.country?.name
                 loc.country?.name.isNullOrBlank() -> loc.name
                 else -> "${loc.name}, ${loc.country.name}"
             }
+
             if (label != null) {
-                if (currentAttachment?.metadata?.longitude != null && currentAttachment.metadata.latitude != null) {
-                    MetadataItem(
-                        Res.drawable.location, label
-                    ) {
-                        viewModel.openUrl("https://www.openstreetmap.org/?mlat=${currentAttachment.metadata.latitude}&mlon=${currentAttachment.metadata.longitude}")
-                    }
-                } else if (loc.longitude != null && loc.latitude != null) {
-                    MetadataItem(
-                        Res.drawable.location, label
-                    ) {
-                        viewModel.openUrl("https://www.openstreetmap.org/?mlat=${loc.latitude}&mlon=${loc.longitude}")
-                    }
-                } else {
-                    MetadataItem(Res.drawable.location, label)
+                val locationId = loc.id
+                val locationSlug = loc.slug
+
+                val attachmentLat = currentAttachment?.metadata?.latitude
+                val attachmentLon = currentAttachment?.metadata?.longitude
+                val mapUrl = when {
+                    attachmentLat != null && attachmentLon != null -> "https://www.openstreetmap.org/?mlat=$attachmentLat&mlon=$attachmentLon"
+
+                    loc.latitude != null && loc.longitude != null -> "https://www.openstreetmap.org/?mlat=${loc.latitude}&mlon=${loc.longitude}"
+
+                    else -> null
                 }
+
+                val onClick: (() -> Unit)? = when {
+                    !locationSlug.isNullOrBlank() -> ({
+                        navController.navigate(
+                            Destination.Place(locationId, locationSlug)
+                        )
+                    })
+
+                    mapUrl != null -> ({ viewModel.openUrl(mapUrl) })
+
+                    else -> null
+                }
+
+                MetadataItem(
+                    Res.drawable.location, label, onClick = onClick
+                )
             }
         }
 
@@ -878,8 +890,8 @@ private fun MetadataItem(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(vertical = 4.dp).then(
             if (isClickable) {
-                Modifier.clickable { onClick() }
-            } else Modifier)) {
+            Modifier.clickable { onClick() }
+        } else Modifier)) {
         Icon(
             imageVector = vectorResource(icon),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -930,7 +942,6 @@ private fun PostLikedByRow(
 @Composable
 private fun PostBottomSheet(
     activeSheet: BottomSheetType,
-    sheetState: androidx.compose.material3.SheetState,
     post: Post,
     viewModel: PostViewModel,
     pagerState: PagerState,
@@ -940,9 +951,28 @@ private fun PostBottomSheet(
 ) {
     if (activeSheet == BottomSheetType.None) return
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    val skipPartiallyExpanded = activeSheet != BottomSheetType.Comments
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = if (skipPartiallyExpanded) {
+            setOf(SheetValue.Hidden, SheetValue.Expanded)
+        } else {
+            setOf(SheetValue.Hidden, SheetValue.PartiallyExpanded, SheetValue.Expanded)
+        }
+    )
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, contentWindowInsets = {
+        if (activeSheet == BottomSheetType.Comments) {
+            WindowInsets(0, 0, 0, 0)
+        } else {
+            WindowInsets.navigationBars
+        }
+    }) {
         when (activeSheet) {
-            BottomSheetType.Comments -> CommentsBottomSheet(post, navController, viewModel)
+            BottomSheetType.Comments -> CommentsBottomSheet(
+                post, navController, viewModel, sheetState
+            )
+
             BottomSheetType.Menu -> {
                 val isMyPost =
                     viewModel.myAccountId != null && post.account.id == viewModel.myAccountId
@@ -970,10 +1000,10 @@ private fun PostDeleteDialog(viewModel: PostViewModel) {
 
     AlertDialog(
         icon = {
-            Icon(
-                imageVector = vectorResource(Res.drawable.trash), contentDescription = null
-            )
-        },
+        Icon(
+            imageVector = vectorResource(Res.drawable.trash), contentDescription = null
+        )
+    },
         title = { Text(text = stringResource(Res.string.delete_post)) },
         text = { Text(text = stringResource(Res.string.this_action_cannot_be_undone)) },
         onDismissRequest = { viewModel.deleteDialog = null },
@@ -1007,7 +1037,7 @@ fun PostImage(
 ) {
     var showHeart by remember { mutableStateOf(false) }
     val scale = animateFloatAsState(if (showHeart) 1f else 0f, label = "heart_filled animation")
-    var imageLoaded by remember { mutableStateOf(false) }
+    var imageLoaded by remember(mediaAttachment) { mutableStateOf(false) }
     LaunchedEffect(showHeart) {
         if (showHeart) {
             delay(1000.milliseconds)
@@ -1018,22 +1048,27 @@ fun PostImage(
     var altText by remember { mutableStateOf("") }
 
     Box(
-        modifier = Modifier.fillMaxWidth().zIndex(80f).clip(roundedCornerShape)
+        modifier = Modifier.fillMaxSize().zIndex(80f).clip(roundedCornerShape)
     ) {
-        val blurHashBitmap = BlurHashDecoder.decode(mediaAttachment.blurHash)
+        val blurHashBitmap = rememberBlurHashBitmap(mediaAttachment.blurHash)
 
         if (!imageLoaded && blurHashBitmap != null) {
             Image(
                 blurHashBitmap,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.aspectRatio(
-                    mediaAttachment.aspectRatio?.toFloat() ?: 1f
-                )
+                modifier = Modifier.matchParentSize()
             )
         }
 
         val zoomState = rememberZoomState()
+        var loadOriginalSize by remember(mediaAttachment) { mutableStateOf(false) }
+        if (mediaAttachment.type != "video") {
+            LaunchedEffect(mediaAttachment, zoomState) {
+                snapshotFlow { zoomState.scale > 1f }.first { it }
+                loadOriginalSize = true
+            }
+        }
         val showAltTextIcon = remember { mutableStateOf(true) }
 
         if (zoomState.scale != 1f) {
@@ -1044,34 +1079,45 @@ fun PostImage(
             showAltTextIcon.value = true
         }
 
-        Box(modifier = Modifier.zIndex(2f).snapBackZoomable(zoomState).pointerInput(Unit) {
-            detectTapGestures(
-                onDoubleTap = if (viewModel.isDoubleTapEnabled) {
-                    {
-                        CoroutineScope(Dispatchers.Default).launch {
-                            viewModel.likePost(postId, updatePost)
-                            like()
-                            showHeart = true
+        Box(
+            modifier = Modifier.fillMaxSize().zIndex(2f).snapBackZoomable(zoomState)
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onDoubleTap = if (viewModel.isDoubleTapEnabled) {
+                        {
+                            CoroutineScope(Dispatchers.Default).launch {
+                                viewModel.likePost(postId, updatePost)
+                                like()
+                                showHeart = true
+                            }
                         }
-                    }
-                } else null, onTap = {
-                    if (isMasonry) {
-                        navController.navigate(Destination.Post(postId))
-                    } else {
-                        if (mediaAttachment.type != "video") {
-                            showMediaDialog = mediaAttachment
+                    } else null, onTap = {
+                        if (isMasonry) {
+                            navController.navigate(Destination.Post(postId))
+                        } else {
+                            if (mediaAttachment.type != "video") {
+                                showMediaDialog = mediaAttachment
+                            }
                         }
-                    }
-                })
-        }) {
+                    })
+                }) {
             if (mediaAttachment.type != "video") {
                 ImageWrapper(
                     mediaAttachment,
                     fullQuality,
                     { zoomState.setContentSize(it.painter.intrinsicSize) },
-                    { imageLoaded = true })
+                    { imageLoaded = true },
+                    loadOriginalSize = loadOriginalSize,
+                    modifier = Modifier.fillMaxSize()
+                )
             } else {
-                VideoAttachment(mediaAttachment, viewModel, { imageLoaded = true }, isMasonry)
+                VideoAttachment(
+                    mediaAttachment,
+                    viewModel,
+                    { imageLoaded = true },
+                    isMasonry,
+                    modifier = Modifier.fillMaxSize()
+                )
             }
         }
 
@@ -1092,12 +1138,9 @@ fun PostImage(
 
         if (pinned) {
             Box(
-                modifier = Modifier.padding(8.dp).align(Alignment.TopStart)
-                    .background(
-                        MaterialTheme.colorScheme.surfaceContainer.copy(0.8f),
-                        RoundedCornerShape(8.dp)
-                    ).size(28.dp).zIndex(3f),
-                contentAlignment = Alignment.Center
+                modifier = Modifier.padding(8.dp).align(Alignment.TopStart).background(
+                    MaterialTheme.colorScheme.surfaceContainer.copy(0.8f), RoundedCornerShape(8.dp)
+                ).size(28.dp).zIndex(3f), contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = vectorResource(Res.drawable.pin),
@@ -1138,43 +1181,48 @@ private fun ImageWrapper(
     mediaAttachment: MediaAttachment,
     fullQuality: Boolean,
     setContentSize: (painter: AsyncImagePainter.State.Success) -> Unit,
-    onSuccess: () -> Unit
+    onSuccess: () -> Unit,
+    fillSizePopup: Boolean = false,
+    loadOriginalSize: Boolean = false,
+    modifier: Modifier = Modifier.fillMaxWidth()
 ) {
-    AsyncImage(
-        model = ImageRequest.Builder(LocalPlatformContext.current).data(
-            if (fullQuality) {
-                mediaAttachment.url
-            } else {
-                mediaAttachment.previewUrl ?: mediaAttachment.url
+    val context = LocalPlatformContext.current
+    var lastLoadedPainter by remember(mediaAttachment) { mutableStateOf<Painter?>(null) }
+    val originalSize = fillSizePopup || loadOriginalSize
+    val imageUrl = if (fullQuality || originalSize) {
+        mediaAttachment.url
+    } else {
+        mediaAttachment.previewUrl ?: mediaAttachment.url
+    }
+    val imageRequest = remember(context, imageUrl, originalSize) {
+        ImageRequest.Builder(context).data(imageUrl).apply {
+            if (originalSize) {
+                size(Size.ORIGINAL)
+                precision(Precision.EXACT)
             }
-        ).size(Size.ORIGINAL).precision(Precision.EXACT).build(),
+        }.build()
+    }
+
+    AsyncImage(
+        model = imageRequest,
+        placeholder = lastLoadedPainter,
+        error = lastLoadedPainter,
         contentDescription = null,
-        modifier = Modifier.fillMaxWidth(),
-        contentScale = ContentScale.FillWidth,
+        modifier = if (fillSizePopup) {
+            modifier.fillMaxSize()
+        } else {
+            modifier
+        },
+        contentScale = if (fillSizePopup) {
+            ContentScale.Fit
+        } else {
+            ContentScale.FillWidth
+        },
         onSuccess = { state ->
+            lastLoadedPainter = state.painter
             setContentSize(state)
             onSuccess()
         })
-}
-
-fun Modifier.isVisible(
-    threshold: Int, onVisibilityChange: (Boolean) -> Unit
-) = composed {
-    Modifier.onGloballyPositioned { layoutCoordinates: LayoutCoordinates ->
-        val layoutHeight = layoutCoordinates.size.height
-        val thresholdHeight = layoutHeight * threshold / 100
-        val layoutTop = layoutCoordinates.positionInRoot().y
-        val layoutBottom = layoutTop + layoutHeight
-
-        val parent = layoutCoordinates.parentLayoutCoordinates
-        parent?.boundsInRoot()?.let { rect: Rect ->
-            val parentTop = rect.top
-            val parentBottom = rect.bottom
-            val isVisible =
-                parentBottom - layoutTop > thresholdHeight && parentTop < layoutBottom - thresholdHeight
-            onVisibilityChange(isVisible)
-        }
-    }
 }
 
 @Composable
@@ -1193,13 +1241,15 @@ fun MediaDialog(
                 .clickable { closeDialog() }, contentAlignment = Alignment.Center
         ) {
             LoadingComposable(isLoading)
-            Box(modifier = Modifier.zIndex(2f).zoomable(zoomState).clickable { }) {
+            Box(modifier = Modifier.zIndex(2f).zoomable(zoomState)) {
                 if (mediaAttachment.type != "video") {
                     ImageWrapper(
                         mediaAttachment,
                         true,
                         { zoomState.setContentSize(it.painter.intrinsicSize) },
-                        { isLoading = false })
+                        { isLoading = false },
+                        fillSizePopup = true
+                    )
                 } else {
                     VideoAttachment(
                         mediaAttachment, postViewModel, { isLoading = false }, isMasonry = false
@@ -1225,6 +1275,7 @@ private fun VideoAttachment(
     viewModel: PostViewModel,
     onReady: () -> Unit,
     isMasonry: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     VideoPlayerContent(
         id = attachment.id,
@@ -1235,5 +1286,6 @@ private fun VideoAttachment(
         autoplay = viewModel.isAutoplayVideos,
         onReady = onReady,
         allowFullscreenOnClick = !isMasonry,
+        modifier = modifier,
     )
 }

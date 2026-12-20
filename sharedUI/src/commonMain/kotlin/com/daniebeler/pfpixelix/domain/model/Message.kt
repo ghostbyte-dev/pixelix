@@ -9,5 +9,10 @@ data class Message(
     val text: String = "",
     val timeAgo: String,
     val type: String,
-    val media: String?
+    val media: String?,
+    val senderId: String? = null,
+    val senderName: String? = null,
+    val senderAvatar: String? = null,
+    val timestamp: String = "",
+    val isDeleted: Boolean = false
 )

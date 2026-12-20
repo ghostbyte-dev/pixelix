@@ -2,6 +2,7 @@ package com.daniebeler.pfpixelix.ui.composables.direct_messages.chat
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -30,6 +34,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -40,103 +49,188 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.size.Precision
 import coil3.size.Size
-import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.domain.model.Message
+import com.daniebeler.pfpixelix.ui.composables.hashtagMentionText.HashtagsMentionsTextView
 import com.daniebeler.pfpixelix.ui.composables.post.VideoPlayerContent
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
+import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
+import com.daniebeler.pfpixelix.utils.formatLocalizedTime
 import com.daniebeler.pfpixelix.utils.zoomable.rememberZoomState
 import net.engawapg.lib.zoomable.zoomable
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.cancel
 import pixelix.app.generated.resources.close
+import pixelix.app.generated.resources.default_avatar
 import pixelix.app.generated.resources.delete
-import pixelix.app.generated.resources.this_action_cannot_be_undone
 import pixelix.app.generated.resources.delete_message
-import pixelix.app.generated.resources.eye_off
+import pixelix.app.generated.resources.this_action_cannot_be_undone
+import pixelix.app.generated.resources.this_message_was_deleted_by_the_user
 import pixelix.app.generated.resources.trash
+import kotlin.math.ceil
+import kotlin.math.max
 
 @Composable
-fun ConversationElementComposable(
-    message: Message, deleteMessage: () -> Unit, navController: AppNavigator
+fun ChatElementComposable(
+    message: Message,
+    isGroupChat: Boolean = false,
+    showSenderInfo: Boolean = false,
+    hasPrevSameSender: Boolean = false,
+    hasNextSameSender: Boolean = false,
+    senderName: String = "",
+    senderAvatar: String = "",
+    deleteMessage: () -> Unit,
+    navController: AppNavigator
 ) {
-    var arrangement = Arrangement.Start
-    var alignment = Alignment.Start
-    var contentAlignment = Alignment.TopStart
-    var backgroundColor = MaterialTheme.colorScheme.surfaceContainer
-    var textColor = MaterialTheme.colorScheme.onSurface
-    val showDeleteReplyDialog = remember {
-        mutableStateOf(false)
-    }
-
+    val showDeleteMessageDialog = remember { mutableStateOf(false) }
     var showMediaDialog by remember { mutableStateOf<Message?>(null) }
-
     var volumeOn by rememberSaveable { mutableStateOf(true) }
 
-    if (message.isAuthor) {
-        arrangement = Arrangement.End
-        alignment = Alignment.End
-        contentAlignment = Alignment.TopEnd
-        backgroundColor = MaterialTheme.colorScheme.primary
-        textColor = MaterialTheme.colorScheme.onPrimary
+    val backgroundColor = if (message.isAuthor) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer
+    val textColor = if (message.isAuthor) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    val linkColor = if (message.isAuthor) MaterialTheme.colorScheme.inversePrimary else MaterialTheme.colorScheme.primary
+    val arrangement = if (message.isAuthor) Arrangement.End else Arrangement.Start
+    val contentAlignment = if (message.isAuthor) Alignment.TopEnd else Alignment.TopStart
+
+    val hasMedia = message.media != null
+    var isSingleLineBubble by remember(message.id, message.text, hasMedia) { mutableStateOf(!hasMedia) }
+    val isPill = isSingleLineBubble && !hasMedia
+    val normalCorner = if (isPill) CornerSize(50) else CornerSize(20.dp)
+    val groupedCorner = CornerSize(6.dp)
+    val bubbleShape = if (message.isAuthor) {
+        RoundedCornerShape(
+            topStart = normalCorner,
+            topEnd = if (hasPrevSameSender) groupedCorner else normalCorner,
+            bottomEnd = if (hasNextSameSender) groupedCorner else normalCorner,
+            bottomStart = normalCorner
+        )
+    } else {
+        RoundedCornerShape(
+            topStart = if (hasPrevSameSender) groupedCorner else normalCorner,
+            topEnd = normalCorner,
+            bottomEnd = normalCorner,
+            bottomStart = if (hasNextSameSender) groupedCorner else normalCorner
+        )
+    }
+    val horizontalPadding = 14.dp
+    val verticalPadding = 7.dp
+    val topOuterPadding = if (hasPrevSameSender) 1.dp else 4.dp
+    val bottomOuterPadding = if (hasNextSameSender) 1.dp else 4.dp
+
+    val messageTime = remember(message.timestamp, message.timeAgo) {
+        if (message.timestamp.isNotEmpty()) {
+            formatLocalizedTime(message.timestamp).ifEmpty { message.timeAgo }
+        } else {
+            message.timeAgo
+        }
     }
 
     Row(
         modifier = Modifier
-            .padding(vertical = 4.dp)
+            .padding(top = topOuterPadding, bottom = bottomOuterPadding)
             .fillMaxWidth(),
-        horizontalArrangement = arrangement
+        horizontalArrangement = arrangement,
+        verticalAlignment = Alignment.Top
     ) {
+        if (!message.isAuthor && isGroupChat) {
+            if (showSenderInfo) {
+                AsyncImage(
+                    model = senderAvatar,
+                    error = painterResource(Res.drawable.default_avatar),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            } else {
+                Spacer(modifier = Modifier.width(36.dp))
+            }
+        }
 
         Box(modifier = Modifier.fillMaxWidth(0.75f), contentAlignment = contentAlignment) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(color = backgroundColor)
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-            ) {
-                Column(
-                ) {
-
-                    message.media?.let { media ->
-                        MessageMedia(
-                            media = media,
-                            type = message.type,
-                            onClick = { showMediaDialog = message },
-                            volumeOn = volumeOn,
-                            onToggleVolume = {
-                                volumeOn = !volumeOn
-                            },
-                            textColor = textColor
+            Column {
+                if (!message.isAuthor && isGroupChat && showSenderInfo && senderName.isNotBlank()) {
+                    Text(
+                        text = senderName,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(bottom = 2.dp, start = 4.dp)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(bubbleShape)
+                        .background(color = backgroundColor)
+                        .combinedClickable(
+                            onClick = {},
+                            onLongClick = {
+                                if (message.isAuthor && !message.isDeleted) {
+                                    showDeleteMessageDialog.value = true
+                                }
+                            }
                         )
-                        if (message.text.isNotBlank()) Spacer(Modifier.height(4.dp))
-                    }
-
-                    if (message.text.isNotBlank()) {
-                        Text(text = message.text, color = textColor)
-                    }
-
-                    Row(
-                        modifier = Modifier.align(alignment),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(text = message.timeAgo, color = textColor, fontSize = 10.sp)
-                        if (message.seen) {
-                            Icon(
-                                imageVector = vectorResource(Res.drawable.eye_off),
-                                contentDescription = null
+                        .padding(horizontal = horizontalPadding, vertical = verticalPadding)
+                ) {
+                    if (message.isDeleted) {
+                        Column {
+                            Text(
+                                text = stringResource(Res.string.this_message_was_deleted_by_the_user),
+                                fontStyle = FontStyle.Italic,
+                                color = textColor.copy(alpha = 0.8f),
+                                style = MaterialTheme.typography.bodyMedium
                             )
+                            if (messageTime.isNotEmpty()) {
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = messageTime,
+                                    color = textColor.copy(alpha = 0.72f),
+                                    fontSize = 10.sp,
+                                    lineHeight = 12.sp,
+                                    modifier = Modifier.align(Alignment.End)
+                                )
+                            }
                         }
-                        if (message.isAuthor) {
-                            Box(modifier = Modifier.clickable {
-                                showDeleteReplyDialog.value = true
-                            }) {
-                                Icon(
-                                    imageVector = vectorResource(Res.drawable.trash),
-                                    contentDescription = "delete message",
-                                    Modifier.size(20.dp),
-                                    tint = MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        Column {
+                            message.media?.let { media ->
+                                MessageMedia(
+                                    media = media,
+                                    type = message.type,
+                                    onClick = { showMediaDialog = message },
+                                    volumeOn = volumeOn,
+                                    onToggleVolume = { volumeOn = !volumeOn },
+                                    textColor = textColor
+                                )
+                                Spacer(Modifier.height(4.dp))
+                            }
+
+                            if (message.text.isNotBlank()) {
+                                MessageTextWithTime(
+                                    text = message.text,
+                                    time = messageTime,
+                                    textColor = textColor,
+                                    linkColor = linkColor,
+                                    hasMedia = hasMedia,
+                                    onSingleLineBubbleChanged = { singleLine ->
+                                        if (isSingleLineBubble != singleLine) {
+                                            isSingleLineBubble = singleLine
+                                        }
+                                    },
+                                    onOpenUrl = {},
+                                    modifier = if (hasMedia) Modifier.fillMaxWidth() else Modifier,
+                                    navController = navController
+                                )
+                            } else if (messageTime.isNotEmpty()) {
+                                Text(
+                                    text = messageTime,
+                                    color = textColor.copy(alpha = 0.72f),
+                                    fontSize = 10.sp,
+                                    lineHeight = 12.sp,
+                                    modifier = Modifier.align(Alignment.End)
                                 )
                             }
                         }
@@ -144,38 +238,154 @@ fun ConversationElementComposable(
                 }
             }
         }
-        if (showDeleteReplyDialog.value) AlertDialog(icon = {
-            Icon(
-                imageVector = vectorResource(Res.drawable.trash),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error
-            )
-        }, title = {
-            Text(text = stringResource(Res.string.delete_message))
-        }, text = {
-            Text(text = stringResource(Res.string.this_action_cannot_be_undone))
-        }, onDismissRequest = {
-            showDeleteReplyDialog.value = false
-        }, confirmButton = {
-            TextButton(onClick = {
-                deleteMessage()
-            }) {
-                Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error)
-            }
-        }, dismissButton = {
-            TextButton(onClick = {
-                showDeleteReplyDialog.value = false
-            }) {
-                Text(stringResource(Res.string.cancel))
-            }
-        })
+
+        if (showDeleteMessageDialog.value) {
+            AlertDialog(icon = {
+                Icon(
+                    imageVector = vectorResource(Res.drawable.trash),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }, title = {
+                Text(text = stringResource(Res.string.delete_message))
+            }, text = {
+                Text(text = stringResource(Res.string.this_action_cannot_be_undone))
+            }, onDismissRequest = {
+                showDeleteMessageDialog.value = false
+            }, confirmButton = {
+                TextButton(onClick = {
+                    showDeleteMessageDialog.value = false
+                    deleteMessage()
+                }) {
+                    Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error)
+                }
+            }, dismissButton = {
+                TextButton(onClick = {
+                    showDeleteMessageDialog.value = false
+                }) {
+                    Text(stringResource(Res.string.cancel))
+                }
+            })
+        }
 
         showMediaDialog?.let {
-            MediaDialogChat(it, volumeOn = volumeOn, onToggleVolume = {volumeOn = !volumeOn}, closeDialog = { showMediaDialog = null })
+            MediaDialogChat(it, volumeOn = volumeOn, onToggleVolume = { volumeOn = !volumeOn }, closeDialog = { showMediaDialog = null })
+        }
+    }
+}
+
+@Composable
+private fun MessageTextWithTime(
+    text: String,
+    time: String,
+    textColor: Color,
+    linkColor: Color,
+    hasMedia: Boolean,
+    onSingleLineBubbleChanged: (Boolean) -> Unit,
+    onOpenUrl: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    navController: AppNavigator
+) {
+    val layoutStateRef = remember(text) {
+        object {
+            var textLayoutResult: TextLayoutResult? = null
+            var maxWidth: Int = Int.MAX_VALUE
+            var timeWidth: Int = 0
+            var horizontalGap: Int = 0
         }
     }
 
+    Layout(
+        modifier = modifier,
+        content = {
+            HashtagsMentionsTextView(
+                text = text,
+                mentions = null,
+                navController = navController,
+                openUrl = { url -> onOpenUrl(url) },
+                onTextLayoutChange = { result ->
+                    layoutStateRef.textLayoutResult = result
+                    val lineCount = result.lineCount
+                    val lastIndex = (lineCount - 1).coerceAtLeast(0)
+                    val lastLineWidth = if (lineCount > 0) {
+                        ceil(result.getLineRight(lastIndex) - result.getLineLeft(lastIndex)).toInt()
+                    } else {
+                        0
+                    }
+                    val canFit = layoutStateRef.timeWidth == 0 ||
+                            (lastLineWidth + layoutStateRef.horizontalGap + layoutStateRef.timeWidth <= layoutStateRef.maxWidth)
+                    onSingleLineBubbleChanged(!hasMedia && lineCount <= 1 && canFit)
+                },
+                textStyle = SpanStyle(color = textColor),
+                primaryStyle = SpanStyle(color = linkColor, fontWeight = FontWeight.Bold)
+            )
+            if (time.isNotEmpty()) {
+                Text(
+                    text = time,
+                    color = textColor.copy(alpha = 0.72f),
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp
+                )
+            }
+        }
+    ) { measurables, constraints ->
+        val horizontalGap = 8.dp.roundToPx()
+        val timeDrop = 2.dp.roundToPx()
+        val wrapGap = 2.dp.roundToPx()
 
+        val timePlaceable = measurables.getOrNull(1)?.measure(
+            constraints.copy(minWidth = 0, minHeight = 0)
+        )
+        val timeWidth = timePlaceable?.width ?: 0
+        val timeHeight = timePlaceable?.height ?: 0
+
+        layoutStateRef.maxWidth = constraints.maxWidth
+        layoutStateRef.timeWidth = timeWidth
+        layoutStateRef.horizontalGap = horizontalGap
+
+        val textPlaceable = measurables[0].measure(constraints.copy(minWidth = 0))
+        val result = layoutStateRef.textLayoutResult
+        val lineCount = result?.lineCount ?: 1
+        val lastLineWidth = if (result != null && lineCount > 0) {
+            val lastIndex = lineCount - 1
+            ceil(result.getLineRight(lastIndex) - result.getLineLeft(lastIndex)).toInt()
+        } else {
+            textPlaceable.width
+        }
+
+        val canFitOnLastLine = timeWidth == 0 ||
+            (lastLineWidth + horizontalGap + timeWidth <= constraints.maxWidth)
+
+        val contentWidth = if (timePlaceable == null) {
+            textPlaceable.width
+        } else if (canFitOnLastLine) {
+            max(textPlaceable.width, lastLineWidth + horizontalGap + timeWidth)
+        } else {
+            max(textPlaceable.width, timeWidth)
+        }
+        val totalWidth = max(constraints.minWidth, contentWidth)
+
+        val timeY = if (timePlaceable == null) {
+            0
+        } else if (canFitOnLastLine) {
+            max(0, textPlaceable.height - timeHeight + timeDrop)
+        } else {
+            textPlaceable.height + wrapGap
+        }
+
+        val totalHeight = if (timePlaceable == null) {
+            textPlaceable.height
+        } else if (canFitOnLastLine) {
+            max(textPlaceable.height, timeY + timeHeight)
+        } else {
+            timeY + timeHeight
+        }
+
+        layout(totalWidth, totalHeight) {
+            textPlaceable.placeRelative(0, 0)
+            timePlaceable?.placeRelative(totalWidth - timeWidth, timeY)
+        }
+    }
 }
 
 @Composable

@@ -1,7 +1,6 @@
 package com.daniebeler.pfpixelix.ui.composables.profile.own_profile
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,12 +30,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import coil3.compose.AsyncImage
-import com.daniebeler.pfpixelix.di.injectViewModel
 import com.daniebeler.pfpixelix.domain.model.Credentials
 import com.daniebeler.pfpixelix.domain.model.credentialsToAccount
+import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -58,7 +57,7 @@ fun AccountSwitchBottomSheet(
     navController: AppNavigator,
     closeBottomSheet: () -> Unit,
     ownProfileViewModel: OwnProfileViewModel?,
-    viewModel: AccountSwitchViewModel = injectViewModel(key = "account_switcher_viewmodel") { accountSwitchViewModel }
+    viewModel: AccountSwitchViewModel = metroViewModel(key = "account_switcher_viewmodel")
 ) {
     val showRemoveLoginDataAlert = remember { mutableStateOf<Credentials?>(null) }
     LaunchedEffect(Unit) {

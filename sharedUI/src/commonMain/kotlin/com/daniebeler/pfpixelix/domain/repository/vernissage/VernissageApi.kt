@@ -1,12 +1,13 @@
 package com.daniebeler.pfpixelix.domain.repository.vernissage
 
-import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageMediaAttachmentMetadataRequest
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedNodeInfoDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageAccountDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageBlockedAccountDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageCameraDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageCategory
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageConversationDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageCountryDto
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageDirectMessageDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageFilmDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageInstanceDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageLensDto
@@ -19,19 +20,26 @@ import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissagePagePa
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissagePaginatedResponse
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissagePostContextDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissagePostDto
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissagePushSubscriptionDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageRelationshipDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageSearchDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageTagDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageUnreadNotificationsCountDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageUploadedAttachment
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissageVisibilityDto
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.SubscribePushNotificationRequest
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageMediaAttachmentMetadataRequest
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageMuteDirectMessageRequestDto
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageReadDirectMessagesRequestDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageReblogRequest
+import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageSendMessageRequestDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageUpdateUserRequest
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageUserBlockRequest
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageUserMuteRequest
 import de.jensklingenberg.ktorfit.http.Body
 import de.jensklingenberg.ktorfit.http.DELETE
 import de.jensklingenberg.ktorfit.http.GET
+import de.jensklingenberg.ktorfit.http.Header
 import de.jensklingenberg.ktorfit.http.Headers
 import de.jensklingenberg.ktorfit.http.POST
 import de.jensklingenberg.ktorfit.http.PUT
@@ -414,6 +422,67 @@ interface VernissageApi {
     @GET("api/v1/licenses?page=1&size=100")
     suspend fun getAllLicenses(): VernissagePagePaginatedResponse<VernissageLicenseDto>
 
+    @Headers("Content-Type: application/json")
+    @POST
+    suspend fun subscribePushNotifications(
+        @Url url: String,
+        @Header("Authorization") authorization: String,
+        @Body subscribeDto: SubscribePushNotificationRequest
+    ): VernissagePushSubscriptionDto
+
+    @Headers("Content-Type: application/json")
+    @DELETE
+    suspend fun deletePushSubscription(
+        @Url url: String,
+        @Header("Authorization") authorization: String
+    )
+
     @GET
     suspend fun getNodeInfo(@Url domain: String): PixelfedNodeInfoDto
+
+    // Direct Messages
+    @GET("api/v1/direct-messages")
+    suspend fun getConversations(
+        @Query("page") page: Int = 1,
+        @Query("size") size: Int = 20
+    ): VernissagePagePaginatedResponse<VernissageConversationDto>
+
+    @GET("api/v1/direct-messages/{conversationId}")
+    suspend fun getConversation(
+        @Path("conversationId") conversationId: String
+    ): VernissageConversationDto
+
+    @GET("api/v1/direct-messages/{conversationId}/statuses")
+    suspend fun getChat(
+        @Path("conversationId") conversationId: String,
+        @Query("page") page: Int = 1,
+        @Query("size") size: Int = 40
+    ): VernissagePagePaginatedResponse<VernissageDirectMessageDto>
+
+    @Headers("Content-Type: application/json")
+    @POST("api/v1/direct-messages")
+    suspend fun startDirectMessage(
+        @Body body: VernissageSendMessageRequestDto
+    ): VernissageDirectMessageDto
+
+    @Headers("Content-Type: application/json")
+    @POST("api/v1/direct-messages/{conversationId}/statuses")
+    suspend fun sendMessage(
+        @Path("conversationId") conversationId: String,
+        @Body body: VernissageSendMessageRequestDto
+    ): VernissageDirectMessageDto
+
+    @Headers("Content-Type: application/json")
+    @POST("api/v1/direct-messages/{conversationId}/read")
+    suspend fun markDirectMessagesAsRead(
+        @Path("conversationId") conversationId: String,
+        @Body body: VernissageReadDirectMessagesRequestDto
+    )
+
+    @Headers("Content-Type: application/json")
+    @PUT("api/v1/direct-messages/{conversationId}/mute")
+    suspend fun muteDirectMessage(
+        @Path("conversationId") conversationId: String,
+        @Body body: VernissageMuteDirectMessageRequestDto
+    )
 }

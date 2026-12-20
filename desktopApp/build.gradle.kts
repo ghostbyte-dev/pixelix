@@ -1,4 +1,5 @@
 
+import org.jetbrains.compose.desktop.application.dsl.AotMode
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat.Dmg
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat.Msi
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat.Rpm
@@ -11,8 +12,7 @@ plugins {
 
 kotlin {
     jvmToolchain {
-        languageVersion.set(JavaLanguageVersion.of(21)) // or 21
-        vendor.set(JvmVendorSpec.AZUL)
+        languageVersion.set(JavaLanguageVersion.of(21))
     }
 }
 
@@ -24,14 +24,20 @@ compose.desktop {
     application {
         mainClass = "MainKt"
 
+        //https://github.com/JetBrains/compose-multiplatform/pull/5644
+        buildTypes.release.aot {
+            mode = AotMode.AppCdsAuto
+        }
+
         nativeDistributions {
             targetFormats(Dmg, Msi, Rpm)
             packageName = "Pixelix"
-            packageVersion = "1.0.0"
+            packageVersion = providers.gradleProperty("app.versionName").get()
 
             //data store https://issuetracker.google.com/280205600
             modules("jdk.unsupported")
             modules("jdk.unsupported.desktop")
+            modules("jdk.security.auth")
 
             linux {
                 iconFile.set(project.file("desktopAppIcons/LinuxIcon.png"))

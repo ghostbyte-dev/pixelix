@@ -1,9 +1,9 @@
 package com.daniebeler.pfpixelix.ui.composables.post
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,33 +17,45 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import co.touchlab.kermit.Logger
+import com.daniebeler.pfpixelix.domain.service.general.NetworkProxy
 import com.daniebeler.pfpixelix.ui.composables.widgets.LocalVideoPlaybackCoordinator
 import com.daniebeler.pfpixelix.utils.KeepScreenOn
-import io.github.kdroidfilter.composemediaplayer.AudioMode
-import io.github.kdroidfilter.composemediaplayer.InterruptionMode
-import io.github.kdroidfilter.composemediaplayer.VideoPlayerState
-import io.github.kdroidfilter.composemediaplayer.VideoPlayerSurface
-import io.github.kdroidfilter.composemediaplayer.rememberVideoPlayerState
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.flowOf
 import org.jetbrains.compose.resources.vectorResource
+import org.openani.mediamp.MediampPlayer
+import org.openani.mediamp.PlaybackEvent
+import org.openani.mediamp.PlaybackException
+import org.openani.mediamp.compose.MediampPlayerSurface
+import org.openani.mediamp.compose.rememberMediampPlayer
+import org.openani.mediamp.features.AudioLevelController
+import org.openani.mediamp.features.audioTracks
+import org.openani.mediamp.playUri
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.autoplay
 import pixelix.app.generated.resources.close
@@ -62,269 +74,213 @@ fun VideoPlayerContent(
     autoplay: Boolean,
     onReady: () -> Unit = {},
     allowFullscreenOnClick: Boolean = true,
+    modifier: Modifier = Modifier,
 ) {
     val coordinator = LocalVideoPlaybackCoordinator.current
     val isActive = coordinator.activeId == id
-
-    val player = rememberVideoPlayerState(
-        audioMode = AudioMode(interruptionMode = InterruptionMode.MixWithOthers)
-    ).apply {
-        loop = true
-        userDragging = false
-    }
-    LaunchedEffect(url) {
-        player.openUri(url)
-    }
-
-    DisposableEffect(id) {
-        onDispose { coordinator.clear(id) }
-    }
-
+    val player = rememberMediampPlayer()
+    val state by player.state.collectAsState()
+    val progress by player.playbackProgress.collectAsState(0f)
+    val audioTracks = player.audioTracks
+    val tracks by (audioTracks?.candidates ?: flowOf(emptyList()))
+        .collectAsState(emptyList())
+    // Some backends cannot report tracks; still allow muting on those platforms.
+    val hasAudio = audioTracks == null || tracks.isNotEmpty()
+    var isFullscreen by remember(url) { mutableStateOf(false) }
     var videoFrameIsVisible by remember { mutableStateOf(false) }
 
-    if (player.isPlaying) {
-        KeepScreenOn()
-    }
-    val modifier = if (allowFullscreenOnClick) {
-        Modifier.clickable {
-            coordinator.requestActive(id)
-            player.toggleFullscreen()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val lifecycleState by lifecycleOwner.lifecycle.currentStateFlow.collectAsState()
+    val isResumed = lifecycleState == Lifecycle.State.RESUMED
+    val shouldAutoplay = isActive && autoplay && isResumed
+    val latestShouldAutoplay by rememberUpdatedState(shouldAutoplay)
+    val latestOnReady by rememberUpdatedState(onReady)
+
+    // Subscribe before opening: end events are not replayed by Mediamp.
+    LaunchedEffect(player, id, coordinator, lifecycleOwner) {
+        player.events.filterIsInstance<PlaybackEvent.MediaEnded>().collect {
+            if (coordinator.activeId == id &&
+                lifecycleOwner.lifecycle.currentState == Lifecycle.State.RESUMED
+            ) {
+                player.play()
+            }
         }
-    } else {
-        Modifier
+    }
+    LaunchedEffect(player, url) {
+        try {
+            player.playUri(NetworkProxy.url(url), playWhenReady = latestShouldAutoplay)
+        } catch (error: PlaybackException) {
+            Logger.e(error) { "Unable to open video: $url" }
+        }
+    }
+    DisposableEffect(id, coordinator) {
+        onDispose { coordinator.clear(id) }
+    }
+    LaunchedEffect(player, state.isPlaying) {
+        if (state.isPlaying) latestOnReady()
+    }
+    LaunchedEffect(player, isActive, volumeOn) {
+        player.features[AudioLevelController]?.setMute(!isActive || !volumeOn)
+    }
+    LaunchedEffect(player, shouldAutoplay) {
+        if (shouldAutoplay) player.play() else player.pause()
+    }
+    LaunchedEffect(player, isActive, isResumed) {
+        if (!isActive || !isResumed) player.pause()
+    }
+
+    if (state.isPlaying) KeepScreenOn()
+
+    val togglePlayback = {
+        if (player.state.value.playWhenReady) {
+            player.pause()
+        } else {
+            coordinator.requestActive(id)
+            player.play()
+        }
     }
     Column {
-        Box(modifier = modifier) {
-            VideoPlayerSurface(playerState = player, modifier = Modifier.fillMaxWidth().run {
-                if (aspectRatio != null) aspectRatio(aspectRatio) else this
-            }.isVisible(threshold = 50) { visible ->
-                videoFrameIsVisible = visible
-                coordinator.setVisible(id, visible)
-            }) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    if (player.isFullscreen) {
-                        NavigationBackHandler(
-                            state = rememberNavigationEventState(NavigationEventInfo.None),
-                            isBackEnabled = true,
-                            onBackCompleted = {
-                                player.toggleFullscreen()
-                            }
-                        )
-                        var controlsVisible by remember { mutableStateOf(true) }
-                        Box(modifier = Modifier.clickable {
-                            controlsVisible = !controlsVisible
-                        }.fillMaxSize()) {
-                            if (controlsVisible) {
-                                IconButton(
-                                    onClick = { player.toggleFullscreen() },
-                                    modifier = Modifier.align(Alignment.TopEnd).padding(16.dp),
-                                    colors = IconButtonDefaults.filledTonalIconButtonColors()
-                                ) {
-                                    Icon(
-                                        imageVector = vectorResource(Res.drawable.close),
-                                        contentDescription = "Exit Fullscreen"
-                                    )
-                                }
-                                Row(
-                                    modifier = Modifier.align(Alignment.BottomCenter),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    IconButton(
-                                        modifier = Modifier.padding(8.dp), onClick = {
-                                            if (player.isPlaying) {
-                                                player.pause()
-                                            } else {
-                                                coordinator.requestActive(id)
-                                                player.play()
-                                            }
-                                        }, colors = IconButtonDefaults.filledTonalIconButtonColors()
-                                    ) {
-                                        if (player.isPlaying) {
-                                            Icon(
-                                                vectorResource(Res.drawable.pause),
-                                                contentDescription = "Pause",
-                                                Modifier.size(18.dp)
-                                            )
-                                        } else {
-                                            Icon(
-                                                vectorResource(Res.drawable.autoplay),
-                                                contentDescription = "Play",
-                                                Modifier.size(18.dp)
-                                            )
-                                        }
-                                    }
-                                    Box(Modifier.weight(1f)) {
-                                        TimelineControls(player)
-                                    }
-
-                                    val hasAudio = (player.metadata.audioChannels ?: 0) > 0
-                                    if (hasAudio) {
-                                        IconButton(
-                                            modifier = Modifier.padding(8.dp),
-                                            onClick = {
-                                                onToggleVolume()
-                                            },
-                                            colors = IconButtonDefaults.filledTonalIconButtonColors()
-                                        ) {
-                                            if (volumeOn) {
-                                                Icon(
-                                                    vectorResource(Res.drawable.volume_loud),
-                                                    contentDescription = "Volume on",
-                                                    Modifier.size(18.dp)
-                                                )
-                                            } else {
-                                                Icon(
-                                                    vectorResource(Res.drawable.volume_mute),
-                                                    contentDescription = "Volume off",
-                                                    Modifier.size(18.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+        Box(
+            modifier = modifier.fillMaxWidth()
+                .aspectRatio(aspectRatio ?: 16f / 9f)
+                .onVisibilityChanged(minFractionVisible = 0.5f) { visible ->
+                    videoFrameIsVisible = visible
+                    coordinator.setVisible(id, visible || isFullscreen)
                 }
-            }
-
-            Column(
-                modifier = Modifier.align(Alignment.BottomEnd),
-            ) {
-                val hasAudio = (player.metadata.audioChannels ?: 0) > 0
-                if (hasAudio) {
-                    IconButton(
-                        modifier = Modifier.padding(9.dp), onClick = {
-                            onToggleVolume()
-                        }, colors = IconButtonDefaults.filledTonalIconButtonColors()
-                    ) {
-                        if (volumeOn) {
-                            Icon(
-                                vectorResource(Res.drawable.volume_loud),
-                                contentDescription = "Volume on",
-                                Modifier.size(18.dp)
-                            )
-                        } else {
-                            Icon(
-                                vectorResource(Res.drawable.volume_mute),
-                                contentDescription = "Volume off",
-                                Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                }
-                IconButton(
-                    modifier = Modifier.padding(8.dp), onClick = {
-                        if (player.isPlaying) {
-                            player.pause()
-                        } else {
-                            coordinator.requestActive(id)
-                            player.play()
-                        }
-                    }, colors = IconButtonDefaults.filledTonalIconButtonColors()
-                ) {
-                    if (player.isPlaying) {
-                        Icon(
-                            vectorResource(Res.drawable.pause),
-                            contentDescription = "Pause",
-                            Modifier.size(18.dp)
-                        )
-                    } else {
-                        Icon(
-                            vectorResource(Res.drawable.autoplay),
-                            contentDescription = "Play",
-                            Modifier.size(18.dp)
-                        )
-                    }
+                .then(if (allowFullscreenOnClick) Modifier.clickable {
+                    coordinator.requestActive(id)
+                    isFullscreen = true
+                } else Modifier)
+        ) {
+            // Only one native surface is attached to the player at a time.
+            if (!isFullscreen) {
+                MediampPlayerSurface(player, Modifier.fillMaxSize())
+                Column(Modifier.align(Alignment.BottomEnd)) {
+                    if (hasAudio) VolumeButton(volumeOn, onToggleVolume)
+                    PlaybackButton(state.playWhenReady, togglePlayback)
                 }
             }
         }
         LinearProgressIndicator(
-            progress = { player.sliderPos / 1000 },
+            progress = { progress },
             modifier = Modifier.fillMaxWidth(),
             trackColor = MaterialTheme.colorScheme.background
         )
     }
 
-    LaunchedEffect(player.isPlaying) {
-        if (player.isPlaying) onReady()
+    LaunchedEffect(isFullscreen) {
+        coordinator.setVisible(id, videoFrameIsVisible || isFullscreen)
     }
-
-    LaunchedEffect(isActive, volumeOn) {
-        player.volume = if (isActive && volumeOn) 1f else 0f
-    }
-
-    val autoPlay = isActive && autoplay
-    LaunchedEffect(autoPlay) {
-        if (autoPlay) player.play() else player.pause()
-    }
-    LaunchedEffect(coordinator.activeId) {
-        if (!isActive) player.pause()
-    }
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> {
-                    if (isActive && videoFrameIsVisible && autoplay) {
-                        player.play()
+    if (isFullscreen) {
+        Dialog(
+            onDismissRequest = { isFullscreen = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            NavigationBackHandler(
+                state = rememberNavigationEventState(NavigationEventInfo.None),
+                isBackEnabled = true,
+                onBackCompleted = { isFullscreen = false }
+            )
+            var controlsVisible by remember { mutableStateOf(true) }
+            Box(
+                Modifier.fillMaxSize().background(Color.Black).clickable {
+                    controlsVisible = !controlsVisible
+                }
+            ) {
+                MediampPlayerSurface(player, Modifier.fillMaxSize())
+                if (controlsVisible) {
+                    IconButton(
+                        onClick = { isFullscreen = false },
+                        modifier = Modifier.align(Alignment.TopEnd).padding(16.dp),
+                        colors = IconButtonDefaults.filledTonalIconButtonColors()
+                    ) {
+                        Icon(vectorResource(Res.drawable.close), "Exit Fullscreen")
+                    }
+                    Row(
+                        Modifier.align(Alignment.BottomCenter),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        PlaybackButton(state.playWhenReady, togglePlayback)
+                        Box(Modifier.weight(1f)) { TimelineControls(player) }
+                        if (hasAudio) VolumeButton(volumeOn, onToggleVolume)
                     }
                 }
-
-                Lifecycle.Event.ON_PAUSE -> {
-                    player.pause()
-                }
-
-                else -> {}
             }
         }
-
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
     }
-
 }
 
 @Composable
-fun TimelineControls(
-    playerState: VideoPlayerState
-) {
+private fun PlaybackButton(playWhenReady: Boolean, onClick: () -> Unit) {
+    IconButton(
+        modifier = Modifier.padding(8.dp),
+        onClick = onClick,
+        colors = IconButtonDefaults.filledTonalIconButtonColors()
+    ) {
+        Icon(
+            vectorResource(if (playWhenReady) Res.drawable.pause else Res.drawable.autoplay),
+            contentDescription = if (playWhenReady) "Pause" else "Play",
+            modifier = Modifier.size(18.dp)
+        )
+    }
+}
+
+@Composable
+private fun VolumeButton(volumeOn: Boolean, onClick: () -> Unit) {
+    IconButton(
+        modifier = Modifier.padding(8.dp),
+        onClick = onClick,
+        colors = IconButtonDefaults.filledTonalIconButtonColors()
+    ) {
+        Icon(
+            vectorResource(if (volumeOn) Res.drawable.volume_loud else Res.drawable.volume_mute),
+            contentDescription = if (volumeOn) "Volume on" else "Volume off",
+            modifier = Modifier.size(18.dp)
+        )
+    }
+}
+
+@Composable
+fun TimelineControls(playerState: MediampPlayer) {
+    val positionMillis by playerState.currentPositionMillis.collectAsState()
+    val properties by playerState.mediaProperties.collectAsState()
+    val durationMillis = properties?.durationMillis?.takeIf { it > 0 }
+    var dragProgress by remember(playerState) { mutableStateOf<Float?>(null) }
+    val progress = durationMillis?.let {
+        (positionMillis.toDouble() / it).toFloat().coerceIn(0f, 1f)
+    } ?: 0f
+    val sliderState = remember(playerState) { SliderState(progress) }
+    // Follow the playback position, except while the user is dragging
+    sliderState.value = dragProgress ?: progress
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Slider(
+            state = sliderState,
             modifier = Modifier.weight(1f),
-            value = playerState.sliderPos, onValueChange = {
-                playerState.sliderPos = it
-                playerState.userDragging = true
-            }, onValueChangeFinished = {
-                playerState.userDragging = false
-                playerState.seekTo(playerState.sliderPos)
-            }, valueRange = 0f..1000f, colors = SliderDefaults.colors(
+            enabled = durationMillis != null,
+            onValueChange = { dragProgress = it },
+            onValueChangeFinished = {
+                val target = dragProgress
+                if (target != null && durationMillis != null) {
+                    playerState.seekTo((target * durationMillis).toLong())
+                }
+                dragProgress = null
+            },
+            colors = SliderDefaults.colors(
                 thumbColor = MaterialTheme.colorScheme.primary,
                 activeTrackColor = MaterialTheme.colorScheme.primary,
                 inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
             )
         )
-        val remainingText = remember(playerState.durationText, playerState.currentTime) {
-            try {
-                val parts = playerState.durationText.split(":")
-                val totalSeconds = (parts[0].toInt() * 60) + parts[1].toInt()
-
-                val remaining = (totalSeconds - playerState.currentTime).toInt().coerceAtLeast(0)
-
-                val mins = remaining / 60
-                val secs = remaining % 60
-                "${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}"
-            } catch (_: Throwable) {
-                "--:--"
-            }
-        }
+        val remainingText = durationMillis?.let {
+            val displayedPosition = dragProgress?.let { fraction -> (fraction * it).toLong() }
+                ?: positionMillis
+            val seconds = ((it - displayedPosition) / 1000).coerceAtLeast(0)
+            "${(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}"
+        } ?: "--:--"
         Text(
             text = remainingText,
             color = Color.White,
-            modifier = Modifier.padding(PaddingValues(4.dp, 0.dp, 0.dp, 0.dp))
+            modifier = Modifier.padding(start = 4.dp)
         )
     }
 }

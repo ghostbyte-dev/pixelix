@@ -5,14 +5,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.daniebeler.pfpixelix.domain.service.utils.Resource
+import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.model.Account
 import com.daniebeler.pfpixelix.domain.service.general.AccountService
+import com.daniebeler.pfpixelix.domain.service.utils.Resource
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import me.tatarka.inject.annotations.Inject
 
-class BlockedAccountsViewModel @Inject constructor(
+@ViewModelKey
+@ContributesIntoMap(AppScope::class, binding<ViewModel>())
+@Inject
+class BlockedAccountsViewModel(
     private val accountService: AccountService
 ) : ViewModel() {
 
@@ -28,11 +35,11 @@ class BlockedAccountsViewModel @Inject constructor(
         accountService.getBlockedAccounts().onEach { result ->
             blockedAccountsState = when (result) {
                 is Resource.Success -> {
-                    BlockedAccountsState(blockedAccounts = result.data ?: emptyList())
+                    BlockedAccountsState(blockedAccounts = result.data)
                 }
 
                 is Resource.Error -> {
-                    BlockedAccountsState(error = result.message ?: "An unexpected error occurred")
+                    BlockedAccountsState(error = result.message)
                 }
 
                 is Resource.Loading -> {
@@ -56,7 +63,7 @@ class BlockedAccountsViewModel @Inject constructor(
                 }
 
                 is Resource.Error -> {
-                    blockedAccountsState.copy(error = result.message ?: "An unexpected error occurred")
+                    blockedAccountsState.copy(error = result.message)
                 }
 
                 is Resource.Loading -> {

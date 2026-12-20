@@ -9,12 +9,11 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.receiveAsFlow
 import co.touchlab.kermit.Logger
+import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.model.Instance
 import com.daniebeler.pfpixelix.domain.model.License
-import com.daniebeler.pfpixelix.domain.model.Location
+import com.daniebeler.pfpixelix.domain.model.Place
 import com.daniebeler.pfpixelix.domain.model.Visibility
 import com.daniebeler.pfpixelix.domain.model.request.FieldState
 import com.daniebeler.pfpixelix.domain.model.request.MediaAttachmentMetadataRequest
@@ -36,23 +35,32 @@ import com.daniebeler.pfpixelix.utils.BlurHashEncoder
 import com.daniebeler.pfpixelix.utils.KmpUri
 import com.daniebeler.pfpixelix.utils.io
 import com.daniebeler.pfpixelix.utils.toKmpUri
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import io.github.vinceglb.filekit.ImageFormat
 import io.github.vinceglb.filekit.dialogs.compose.util.toImageBitmap
 import io.github.vinceglb.filekit.nameWithoutExtension
 import io.github.vinceglb.filekit.readBytes
 import io.github.vinceglb.filekit.size
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-import me.tatarka.inject.annotations.Inject
 import kotlin.time.Clock
 import kotlin.time.Instant
 
 enum class EditorMode { CREATE, EDIT }
 
-class PostEditorViewModel @Inject constructor(
+@ViewModelKey
+@ContributesIntoMap(AppScope::class, binding<ViewModel>())
+@Inject
+class PostEditorViewModel(
     private val postEditorService: PostEditorService,
     private val exploreService: ExploreService,
     private val postService: PostService,
@@ -70,7 +78,7 @@ class PostEditorViewModel @Inject constructor(
         var id: String?,
         var isLoading: Boolean,
         var isError: Boolean,
-        var locationInitialValue: Location?,
+        var locationInitialValue: Place?,
         var metadata: MediaAttachmentMetadataRequest
     )
 
@@ -106,6 +114,8 @@ class PostEditorViewModel @Inject constructor(
     private var originalMediaIds = listOf<String>()
     private var originalMediaMetadata = mapOf<String, MediaAttachmentMetadataRequest>()
 
+    private var uploadJobs = mutableMapOf<KmpUri, Job>()
+
     val isEdited: Boolean by derivedStateOf {
         if (mode == EditorMode.CREATE) {
             true
@@ -138,6 +148,11 @@ class PostEditorViewModel @Inject constructor(
             .launchIn(viewModelScope)
     }
 
+    fun cancel() {
+        uploadJobs.forEach { it.value.cancel()}
+        mediaItems = mutableStateListOf()
+    }
+
 
     fun initForEdit(postId: String) {
         if (mode == EditorMode.EDIT && editingPostId == postId) return
@@ -163,11 +178,11 @@ class PostEditorViewModel @Inject constructor(
                     originalContent = post.content
                     originalSensitive = post.sensitive
                     originalContentWarning = post.spoilerText
-                    originalLocationId = post.location?.id ?: ""
+                    originalLocationId = post.place?.id ?: ""
                     originalCommentsDisabled = post.commentsDisabled
                     originalMediaIds = post.mediaAttachments.map { it.id }
 
-                    post.location?.let {
+                    post.place?.let {
                         locationId = it.id
                     }
                     val mappedImages = post.mediaAttachments.map { media ->
@@ -177,12 +192,12 @@ class PostEditorViewModel @Inject constructor(
                             id = media.id,
                             isLoading = false,
                             isError = false,
-                            locationInitialValue = media.location,
+                            locationInitialValue = media.place,
                             metadata = MediaAttachmentMetadataRequest(
                                 id = media.id,
                                 description = media.description ?: "",
                                 blurhash = media.blurHash,
-                                locationId = media.location?.id,
+                                locationId = media.place?.id,
                                 license = media.license,
                                 lens = FieldState(media.metadata?.lens),
                                 make = FieldState(media.metadata?.make),
@@ -554,7 +569,7 @@ class PostEditorViewModel @Inject constructor(
     }
 
     private fun uploadImage(uri: KmpUri) {
-        viewModelScope.launch {
+        val blurhashJob = viewModelScope.launch {
             val blurhash = createBlurHash(uri) ?: "default_or_fallback_id"
 
             val index = mediaItems.indexOfFirst { it.imageUri == uri }
@@ -567,7 +582,7 @@ class PostEditorViewModel @Inject constructor(
             }
         }
 
-        postEditorService.uploadMedia(uri).onEach { result ->
+        val uploadJob = postEditorService.uploadMedia(uri).onEach { result ->
             mediaUploadState = when (result) {
                 is Resource.Success -> {
 //                    if (result.data.type?.take(5) == "video") {
@@ -604,6 +619,9 @@ class PostEditorViewModel @Inject constructor(
                 }
             }
         }.flowOn(Dispatchers.io).launchIn(viewModelScope)
+
+        uploadJob.invokeOnCompletion { blurhashJob.cancel() }
+        uploadJobs[uri] = uploadJob
     }
 
     private suspend fun createBlurHash(uri: KmpUri): String? {
@@ -629,7 +647,7 @@ class PostEditorViewModel @Inject constructor(
 
     private fun sortMediaUploadState(mediaUploadState: MediaUploadState): MediaUploadState {
         val sortedAttachments = mediaItems.mapNotNull { image ->
-            mediaUploadState.mediaAttachments.find { it.id == image.id && it.id != null }
+            mediaUploadState.mediaAttachments.find { it.id == image.id }
         }
 
         return mediaUploadState.copy(mediaAttachments = sortedAttachments)

@@ -5,12 +5,11 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/v1.1/direct/thread?pid={{conversationId}}
+  url: {{baseUrl}}/api/v1.1/direct/conversations/1022918457322296366/messages
   body: none
-  auth: none
+  auth: inherit
 }
 
-query {
-  pid: {{conversationId}}
+params:query {
   ~max_id: 
 }

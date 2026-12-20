@@ -20,7 +20,6 @@ import pixelix.app.generated.resources.home
 import pixelix.app.generated.resources.house
 import pixelix.app.generated.resources.local
 import pixelix.app.generated.resources.local_timeline
-import pixelix.app.generated.resources.share
 import pixelix.app.generated.resources.timeline
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

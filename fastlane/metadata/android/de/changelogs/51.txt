@@ -1,0 +1,8 @@
+ - Push-Benachrichtigungen für Vernissage
+ - Direktnachrichten für Vernissage
+ - Überarbeitete Direktnachrichten
+ - Stummschalten und Ausblenden von Unterhaltungen
+ - Collections erstellen und löschen (Pixelfed)
+ - Optionaler neuer Post Button in der Navigationsleiste
+ - Überarbeitetes Design von Posts
+ - Fehlerbehebungen

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,13 +29,13 @@ import pixelix.app.generated.resources.chevron_right
 import pixelix.app.generated.resources.copyright_infringement
 import pixelix.app.generated.resources.impersonation
 import pixelix.app.generated.resources.ok
+import pixelix.app.generated.resources.report
+import pixelix.app.generated.resources.reported
 import pixelix.app.generated.resources.scam
 import pixelix.app.generated.resources.spam
 import pixelix.app.generated.resources.terrorism
 import pixelix.app.generated.resources.underage_account
 import pixelix.app.generated.resources.violence
-import pixelix.app.generated.resources.report
-import pixelix.app.generated.resources.reported
 
 @Composable
 fun ReportDialog(

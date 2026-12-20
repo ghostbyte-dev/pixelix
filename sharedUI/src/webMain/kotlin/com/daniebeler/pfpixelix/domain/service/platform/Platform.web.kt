@@ -5,9 +5,9 @@ import com.daniebeler.pfpixelix.domain.service.preferences.UserPreferences
 import com.daniebeler.pfpixelix.utils.KmpContext
 import com.daniebeler.pfpixelix.utils.KmpUri
 import com.daniebeler.pfpixelix.utils.toKmpUri
+import dev.zacsweers.metro.Inject
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.delay
-import me.tatarka.inject.annotations.Inject
 
 @Inject
 actual class Platform actual constructor(
@@ -21,6 +21,7 @@ actual class Platform actual constructor(
 
     actual fun prepareAuthBrowser(host: String, backendType: BackendType): Boolean {
         clearPreparedAuthData()
+        clearAuthRedirect()
         val launcherUrl = buildLauncherUrl(host, backendType.name.lowercase(), redirectUrl)
         authPopup = openInNewTab(launcherUrl)
         return authPopup != null && !isWindowClosed(authPopup)
@@ -48,9 +49,20 @@ actual class Platform actual constructor(
 
     actual fun shareText(text: String) {}
 
-    actual fun getAppVersion(): String = "1.0.0"
-
     actual fun pinWidget() {}
+
+    actual suspend fun hasPushNotificationPermission(): Boolean {
+        return false
+    }
+
+    actual fun openAppSettings() {
+    }
+
+    actual fun clearDeliveredNotifications(accountId: String?) {
+    }
+
+    actual fun unregisterPushNotifications(accountKey: String) {
+    }
 }
 
 private fun buildLauncherUrl(host: String, backendType: String, redirectUrl: String): String = js(
@@ -76,6 +88,9 @@ private fun clearPreparedAuthData(): Unit = js(
     }"""
 )
 
+private fun clearAuthRedirect(): Unit =
+    js("{ window.localStorage.removeItem('pixelix-oauth-redirect'); }")
+
 private fun takePreparedAuthData(): PreparedAuthData? {
     val clientId = readLocalStorage("pixelix-oauth-client-id") ?: return null
     return PreparedAuthData(clientId, readLocalStorage("pixelix-oauth-client-secret"))
@@ -87,8 +102,7 @@ private fun readLocalStorage(key: String): String? =
 private const val AUTH_PREPARATION_ATTEMPTS = 120
 private const val AUTH_PREPARATION_POLL_MS = 250L
 
-// The OAuth authorize page opens in a popup; the callback page posts the redirect URL back to
-// this window (wired up in createWebAppComponent) and the coroutine in the main tab resumes.
+// The callback stores the redirect for the main tab to consume, even after it was suspended.
 internal actual val Platform.redirectUrl: String
     get() = "${windowOrigin()}/oauth-callback.html"
 

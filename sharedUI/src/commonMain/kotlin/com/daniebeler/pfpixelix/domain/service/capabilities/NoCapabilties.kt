@@ -1,7 +1,11 @@
 package com.daniebeler.pfpixelix.domain.service.capabilities
 
 val NoCapabilities = Capabilities(
-    general = GeneralCapabilities(supportsDMs = false), post = PostCapabilities(
+    general = GeneralCapabilities(
+        supportsDMs = false,
+        supportsDMRequests = false,
+        supportsPushNotifications = false
+    ), post = PostCapabilities(
         showCameraMetadata = false, showLikedBy = false
     ), profile = ProfileCapabilities(
         showCollectionsOwnProfile = false,
@@ -31,5 +35,6 @@ val NoCapabilities = Capabilities(
         showMetadata = false,
         showCategoriesDropdown = false,
         supportLicenses = false,
+        supportVideos = false
     )
 )

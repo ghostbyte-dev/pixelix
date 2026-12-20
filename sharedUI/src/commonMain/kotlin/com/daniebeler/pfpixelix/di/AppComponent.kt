@@ -1,13 +1,20 @@
 package com.daniebeler.pfpixelix.di
 
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.lifecycle.ViewModel
 import co.touchlab.kermit.Logger
 import coil3.ImageLoader
+import coil3.annotation.ExperimentalCoilApi
 import coil3.memory.MemoryCache
+import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.request.CachePolicy
 import com.daniebeler.pfpixelix.domain.model.SavedSearches
 import com.daniebeler.pfpixelix.domain.model.SessionStorage
+import com.daniebeler.pfpixelix.domain.repository.database.CacheDatabase
+import com.daniebeler.pfpixelix.domain.repository.database.FediseaDao
+import com.daniebeler.pfpixelix.domain.repository.database.createCacheDatabase
 import com.daniebeler.pfpixelix.domain.repository.pixelfed.PixelfedApi
 import com.daniebeler.pfpixelix.domain.repository.pixelfed.createPixelfedApi
 import com.daniebeler.pfpixelix.domain.repository.serializers.SavedSearchesSerializer
@@ -30,12 +37,15 @@ import com.daniebeler.pfpixelix.domain.service.general.ExploreService
 import com.daniebeler.pfpixelix.domain.service.general.ExploreServiceDelegate
 import com.daniebeler.pfpixelix.domain.service.general.InstanceService
 import com.daniebeler.pfpixelix.domain.service.general.InstanceServiceDelegate
+import com.daniebeler.pfpixelix.domain.service.general.NetworkProxyPlugin
 import com.daniebeler.pfpixelix.domain.service.general.NotificationService
 import com.daniebeler.pfpixelix.domain.service.general.NotificationServiceDelegate
 import com.daniebeler.pfpixelix.domain.service.general.PostEditorService
 import com.daniebeler.pfpixelix.domain.service.general.PostEditorServiceDelegate
 import com.daniebeler.pfpixelix.domain.service.general.PostService
 import com.daniebeler.pfpixelix.domain.service.general.PostServiceDelegate
+import com.daniebeler.pfpixelix.domain.service.general.PushSubscriptionService
+import com.daniebeler.pfpixelix.domain.service.general.PushSubscriptionServiceDelegate
 import com.daniebeler.pfpixelix.domain.service.general.Session
 import com.daniebeler.pfpixelix.domain.service.general.TimelineService
 import com.daniebeler.pfpixelix.domain.service.general.TimelineServiceDelegate
@@ -46,17 +56,31 @@ import com.daniebeler.pfpixelix.domain.service.preferences.UserPreferences
 import com.daniebeler.pfpixelix.domain.service.vernissage.VernissageAuthInterceptor
 import com.daniebeler.pfpixelix.ui.events.AccountIntentHandler
 import com.daniebeler.pfpixelix.ui.events.BackToTopTrigger
+import com.daniebeler.pfpixelix.ui.events.DirectMessagesBadgeRefresher
+import com.daniebeler.pfpixelix.ui.events.DirectMessagesBadgeState
 import com.daniebeler.pfpixelix.ui.events.GlobalNavigator
 import com.daniebeler.pfpixelix.ui.events.GlobalNavigatorImpl
 import com.daniebeler.pfpixelix.ui.events.NotificationBadgeRefresher
 import com.daniebeler.pfpixelix.ui.events.NotificationBadgeState
+import com.daniebeler.pfpixelix.ui.events.PushNotificationIntentHandler
 import com.daniebeler.pfpixelix.ui.events.SearchFieldFocus
 import com.daniebeler.pfpixelix.ui.events.SystemFileShare
 import com.daniebeler.pfpixelix.ui.events.SystemUrlHandler
+import com.daniebeler.pfpixelix.utils.AppBuildConfig
 import com.daniebeler.pfpixelix.utils.KmpContext
 import com.daniebeler.pfpixelix.utils.coilContext
 import de.jensklingenberg.ktorfit.Ktorfit
 import de.jensklingenberg.ktorfit.converter.CallConverterFactory
+import dev.zacsweers.metro.Binds
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.DependencyGraph
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.Qualifier
+import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.MetroViewModelFactory
+import dev.zacsweers.metrox.viewmodel.ViewModelGraph
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpSend
 import io.ktor.client.plugins.HttpTimeout
@@ -68,77 +92,91 @@ import io.ktor.http.Url
 import io.ktor.http.set
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
-import me.tatarka.inject.annotations.Component
-import me.tatarka.inject.annotations.KmpComponentCreate
-import me.tatarka.inject.annotations.Provides
-import me.tatarka.inject.annotations.Qualifier
-import me.tatarka.inject.annotations.Scope
+import kotlin.reflect.KClass
 
-@Scope
-@Target(AnnotationTarget.CLASS, AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER)
-annotation class AppSingleton
+abstract class AppScope private constructor()
 
-@AppSingleton
-@Component
-abstract class AppComponent(
-    @get:Provides val context: KmpContext,
-    @get:Provides val iconManager: AppIconManager,
-) {
+val LocalAppComponent = staticCompositionLocalOf<AppComponent> { error("no AppComponent") }
+
+@Inject
+@ContributesBinding(AppScope::class)
+@SingleIn(AppScope::class)
+class PixelixViewModelFactory(
+    override val viewModelProviders: Map<KClass<out ViewModel>, () -> ViewModel>,
+    override val manualAssistedFactoryProviders:
+        Map<KClass<out ManualViewModelAssistedFactory>, () -> ManualViewModelAssistedFactory>,
+) : MetroViewModelFactory()
+
+@OptIn(ExperimentalCoilApi::class)
+@DependencyGraph(AppScope::class)
+abstract class AppComponent : ViewModelGraph {
+    abstract val context: KmpContext
+    abstract val iconManager: AppIconManager
     abstract val systemUrlHandler: SystemUrlHandler
     abstract val systemFileShare: SystemFileShare
 
     abstract val accountIntentHandler: AccountIntentHandler
+    abstract val pushNotificationIntentHandler: PushNotificationIntentHandler
 
     abstract val authService: AuthService
     abstract val accountService: AccountService
     abstract val widgetService: WidgetService
     abstract val notificationBadgeRefresher: NotificationBadgeRefresher
+    abstract val directMessagesBadgeRefresher: DirectMessagesBadgeRefresher
 
     abstract val preferences: UserPreferences
     abstract val searchFieldFocus: SearchFieldFocus
     abstract val backToTopTrigger: BackToTopTrigger
     abstract val globalNavigator: GlobalNavigator
     abstract val notificationBadgeState: NotificationBadgeState
+    abstract val directMessagesBadgeState: DirectMessagesBadgeState
+    abstract val pushSubscriptionService: PushSubscriptionService
+
+    @Binds
+    abstract val GlobalNavigatorImpl.bindGlobalNavigator: GlobalNavigator
+
+    @Binds
+    abstract val TimelineServiceDelegate.provideTimelineService: TimelineService
+
+    @Binds
+    abstract val ExploreServiceDelegate.provideExploreService: ExploreService
+
+    @Binds
+    abstract val AppIconServiceDelegate.provideAppIconService: AppIconService
+
+    @Binds
+    abstract val PostEditorServiceDelegate.providePostEditorService: PostEditorService
+
+    @Binds
+    abstract val PostServiceDelegate.providePostService: PostService
+
+    @Binds
+    abstract val WidgetServiceDelegate.provideWidgetService: WidgetService
+
+    @Binds
+    abstract val NotificationServiceDelegate.provideNotificationService: NotificationService
+
+    @Binds
+    abstract val InstanceServiceDelegate.provideInstanceService: InstanceService
+
+    @Binds
+    abstract val AuthServiceDelegate.provideAuthService: AuthService
+
+    @Binds
+    abstract val AccountServiceDelegate.provideAccountService: AccountService
+
+    @Binds
+    abstract val CollectionServiceDelegate.provideCollectionService: CollectionService
+
+    @Binds
+    abstract val DirectMessagesServiceDelegate.provideDirectMessagesService: DirectMessagesService
+
+    @Binds
+    abstract val PushSubscriptionServiceDelegate.provideDirectMessagesService: PushSubscriptionService
 
     @Provides
-    fun bindGlobalNavigator(impl: GlobalNavigatorImpl): GlobalNavigator = impl
-
-    @Provides
-    fun provideTimelineService(delegate: TimelineServiceDelegate): TimelineService = delegate
-
-    @Provides
-    fun provideExploreService(delegate: ExploreServiceDelegate): ExploreService = delegate
-
-    @Provides
-    fun provideAppIconService(delegate: AppIconServiceDelegate): AppIconService = delegate
-
-    @Provides
-    fun providePostEditorService(delegate: PostEditorServiceDelegate): PostEditorService = delegate
-
-    @Provides
-    fun providePostService(delegate: PostServiceDelegate): PostService = delegate
-
-    @Provides
-    fun provideWidgetService(delegate: WidgetServiceDelegate): WidgetService = delegate
-    @Provides
-    fun provideNotificationService(delegate: NotificationServiceDelegate): NotificationService = delegate
-    @Provides
-    fun provideInstanceService(delegate: InstanceServiceDelegate): InstanceService = delegate
-
-    @Provides
-    fun provideAuthService(delegate: AuthServiceDelegate): AuthService = delegate
-
-    @Provides
-    fun provideAccountService(delegate: AccountServiceDelegate): AccountService = delegate
-
-    @Provides
-    fun provideCollectionService(delegate: CollectionServiceDelegate): CollectionService = delegate
-    @Provides
-    fun provideDirectMessagesService(delegate: DirectMessagesServiceDelegate): DirectMessagesService = delegate
-
-    @get:Provides
-    @get:AppSingleton
-    val json = Json {
+    @SingleIn(AppScope::class)
+    fun provideJson(): Json = Json {
         ignoreUnknownKeys = true
         isLenient = true
         explicitNulls = false
@@ -159,7 +197,7 @@ abstract class AppComponent(
     annotation class SimpleClient
 
     @Provides
-    @AppSingleton
+    @SingleIn(AppScope::class)
     @PixelfedClient
     fun providePixelfedHttpClient(
         json: Json,
@@ -167,22 +205,29 @@ abstract class AppComponent(
         sessionStorage: DataStore<SessionStorage>,
         globalNavigator: GlobalNavigator
     ): HttpClient {
-        val authInterceptor = PixelfedAuthInterceptor(session, json, sessionStorage, globalNavigator)
+        val authInterceptor =
+            PixelfedAuthInterceptor(session, json, sessionStorage, globalNavigator)
 
         return HttpClient {
+            install(NetworkProxyPlugin)
 
             expectSuccess = true
             install(ContentNegotiation) { json(json) }
             install(Logging) {
                 logger = object : io.ktor.client.plugins.logging.Logger {
                     override fun log(message: String) {
-                        val formattedMessage = message.lines().joinToString(separator = "\n") { "\t\t$it" }
-                        Logger.v (tag = "PixelixHttp") {
+                        val formattedMessage =
+                            message.lines().joinToString(separator = "\n") { "\t\t$it" }
+                        Logger.v(tag = "PixelixHttp") {
                             formattedMessage
                         }
                     }
                 }
-                level = LogLevel.NONE
+                level = if (AppBuildConfig.isDebug) {
+                    LogLevel.ALL
+                } else {
+                    LogLevel.NONE
+                }
             }
             install(HttpTimeout) {
                 requestTimeoutMillis = 60000
@@ -197,7 +242,7 @@ abstract class AppComponent(
                 // from the server) and once with it. For multipart uploads the first execute
                 // consumes the request body, so the retried authenticated request fails too.
                 session.credentials.value?.let { creds ->
-                    if (request.url.host != "api.fedisea.surf" && request.url.host != "pixelfed.org") {
+                    if (request.url.host == "err.or") {
                         request.url.set(host = Url(creds.serverUrl).host)
                     }
                 }
@@ -207,7 +252,7 @@ abstract class AppComponent(
     }
 
     @Provides
-    @AppSingleton
+    @SingleIn(AppScope::class)
     fun providePixelfedApi(@PixelfedClient client: HttpClient): PixelfedApi =
         Ktorfit.Builder()
             .converterFactories(CallConverterFactory())
@@ -217,7 +262,7 @@ abstract class AppComponent(
             .createPixelfedApi()
 
     @Provides
-    @AppSingleton
+    @SingleIn(AppScope::class)
     @VernissageClient
     fun provideVernissageHttpClient(
         json: Json,
@@ -225,9 +270,11 @@ abstract class AppComponent(
         sessionStorage: DataStore<SessionStorage>,
         globalNavigator: GlobalNavigator
     ): HttpClient {
-        val authInterceptor = VernissageAuthInterceptor(session, json, sessionStorage, globalNavigator)
+        val authInterceptor =
+            VernissageAuthInterceptor(session, json, sessionStorage, globalNavigator)
 
         return HttpClient {
+            install(NetworkProxyPlugin)
 
             expectSuccess = true
             install(ContentNegotiation) { json(json) }
@@ -239,7 +286,11 @@ abstract class AppComponent(
                         }
                     }
                 }
-                level = LogLevel.NONE
+                level = if (AppBuildConfig.isDebug) {
+                    LogLevel.ALL
+                } else {
+                    LogLevel.NONE
+                }
             }
             install(HttpTimeout) {
                 requestTimeoutMillis = 60000
@@ -249,7 +300,7 @@ abstract class AppComponent(
         }.apply {
             plugin(HttpSend).intercept { request ->
                 session.credentials.value?.let { creds ->
-                    if (request.url.host != "api.fedisea.surf" && request.url.host != "pixelfed.org") {
+                    if (request.url.host == "err.or") {
                         request.url.set(host = Url(creds.serverUrl).host)
                     }
                 }
@@ -259,16 +310,17 @@ abstract class AppComponent(
     }
 
     @Provides
-    @AppSingleton
+    @SingleIn(AppScope::class)
     @SimpleClient
     fun provideSimpleHttpClient(): HttpClient {
         return HttpClient {
+            install(NetworkProxyPlugin)
             expectSuccess = true
         }
     }
 
     @Provides
-    @AppSingleton
+    @SingleIn(AppScope::class)
     fun provideVernissageApi(@VernissageClient client: HttpClient): VernissageApi =
         Ktorfit.Builder()
             .converterFactories(CallConverterFactory())
@@ -278,24 +330,32 @@ abstract class AppComponent(
             .createVernissageApi()
 
     @Provides
-    @AppSingleton
+    @SingleIn(AppScope::class)
     fun providePreferences(): DataStore<Preferences> =
         FileService.createPreferences("settings.preferences_pb")
 
     @Provides
-    @AppSingleton
+    @SingleIn(AppScope::class)
     fun provideSavedSearchesDataStore(): DataStore<SavedSearches> =
         FileService.createDataStore("saved_searches_2.json", SavedSearchesSerializer)
 
     @Provides
-    @AppSingleton
+    @SingleIn(AppScope::class)
     fun provideSessionStorageDataStore(): DataStore<SessionStorage> =
         FileService.createDataStore("session_storage_datastore.json", SessionStorageSerializer)
 
     @Provides
-    @AppSingleton
+    @SingleIn(AppScope::class)
+    fun provideCacheDatabase(context: KmpContext): CacheDatabase = createCacheDatabase(context)
+
+    @Provides
+    fun provideFediseaDao(database: CacheDatabase): FediseaDao = database.fediseaDao()
+
+    @Provides
+    @SingleIn(AppScope::class)
     fun provideImageLoader(): ImageLoader =
         ImageLoader.Builder(context.coilContext)
+            .components { add(KtorNetworkFetcherFactory(provideSimpleHttpClient())) }
             .memoryCachePolicy(CachePolicy.ENABLED)
             .memoryCache(
                 MemoryCache.Builder()
@@ -306,11 +366,11 @@ abstract class AppComponent(
             .diskCache(FileService.createDiskCache())
             .build()
 
-    companion object
+    @DependencyGraph.Factory
+    fun interface Factory {
+        fun create(
+            @Provides context: KmpContext,
+            @Provides iconManager: AppIconManager,
+        ): AppComponent
+    }
 }
-
-@KmpComponentCreate
-expect fun AppComponent.Companion.create(
-    context: KmpContext,
-    iconManager: AppIconManager,
-): AppComponent

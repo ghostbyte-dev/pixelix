@@ -59,8 +59,8 @@ data class VernissageAccountDto(
 @Serializable
 data class FieldDto(
     @SerialName("id") val id: String? = null,
-    @SerialName("key") val key: String,
-    @SerialName("value") val value: String,
+    @SerialName("key") val key: String = "",
+    @SerialName("value") val value: String = "",
     @SerialName("valueHtml") val valueHtml: String? = null,
     @SerialName("isVerified") val isVerified: Boolean = false
 )

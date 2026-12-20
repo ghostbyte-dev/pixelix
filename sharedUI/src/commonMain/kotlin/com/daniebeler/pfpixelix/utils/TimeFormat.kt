@@ -1,5 +1,8 @@
 package com.daniebeler.pfpixelix.utils
 
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.getPluralString
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.days_ago
@@ -72,5 +75,25 @@ suspend fun timeAgo(dataDate: String): String {
 }
 
 
+fun formatConversationTimestamp(dataDate: String, yesterdayLabel: String): String {
+    if (dataDate.isEmpty()) return ""
+    return try {
+        val instant = Instant.parse(dataDate)
+        val timeZone = TimeZone.currentSystemDefault()
+        val messageDate = instant.toLocalDateTime(timeZone).date
+        val nowDate = Clock.System.now().toLocalDateTime(timeZone).date
+        val yesterdayDate = LocalDate.fromEpochDays(nowDate.toEpochDays() - 1)
+        when (messageDate) {
+            nowDate -> formatLocalizedTime(dataDate)
+            yesterdayDate -> yesterdayLabel
+            else -> formatLocalizedShortDate(dataDate)
+        }
+    } catch (_: Throwable) {
+        formatLocalizedTime(dataDate).ifEmpty { formatLocalizedShortDate(dataDate) }
+    }
+}
+
 expect fun formatLocalized(dataDate: String): String
 expect fun formatLocalizedOnlyDate(dataDate: String): String
+expect fun formatLocalizedShortDate(dataDate: String): String
+expect fun formatLocalizedTime(dataDate: String): String

@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.model.Account
 import com.daniebeler.pfpixelix.domain.model.Post
 import com.daniebeler.pfpixelix.domain.repository.pixelfed.PixelfedApi
@@ -23,17 +24,23 @@ import com.daniebeler.pfpixelix.ui.composables.profile.AccountState
 import com.daniebeler.pfpixelix.ui.composables.profile.CollectionsState
 import com.daniebeler.pfpixelix.ui.composables.profile.PostsState
 import com.daniebeler.pfpixelix.ui.composables.profile.ViewEnum
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import me.tatarka.inject.annotations.Inject
 import org.jetbrains.compose.resources.getPluralString
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.follower
 import pixelix.app.generated.resources.following
 import pixelix.app.generated.resources.posts
 
-class OwnProfileViewModel @Inject constructor(
+@ViewModelKey
+@ContributesIntoMap(AppScope::class, binding<ViewModel>())
+@Inject
+class OwnProfileViewModel(
     private val accountService: AccountService,
     private val postService: PostService,
     private val prefs: UserPreferences,
@@ -66,6 +73,15 @@ class OwnProfileViewModel @Inject constructor(
                 view = ViewEnum.getView(res)
             }
         }
+
+        viewModelScope.launch {
+            collectionService.collectionRefreshSignal.collect {
+                accountState.account?.let {
+                    getCollections(it.id, false)
+                }
+            }
+        }
+
         ownDomain = authService.getCurrentSession()?.serverUrl.orEmpty()
     }
 
@@ -194,7 +210,7 @@ class OwnProfileViewModel @Inject constructor(
     }
 
     fun getCollections(userId: String, paginated: Boolean) {
-        if (collectionsState.endReached) {
+        if (paginated && collectionsState.endReached) {
             return
         }
         if (!paginated) {
@@ -206,7 +222,7 @@ class OwnProfileViewModel @Inject constructor(
             when (result) {
                 is Resource.Success -> {
                     collectionsState = if (!paginated) {
-                        CollectionsState(collections = result.data)
+                        CollectionsState(collections = result.data, endReached = result.data.isEmpty())
                     } else {
                         val endReached = result.data.isEmpty()
                         CollectionsState(
@@ -228,6 +244,33 @@ class OwnProfileViewModel @Inject constructor(
                 }
             }
         }.launchIn(viewModelScope)
+    }
+
+    fun createCollection(
+        title: String,
+        description: String? = null,
+        visibility: String? = null,
+        sort: String? = null,
+        sensitive: Boolean? = null,
+        statusIds: List<String>? = null,
+        onResult: ((Boolean, String?) -> Unit)? = null
+    ) {
+        collectionService.createCollection(title, description, visibility, sort, sensitive, statusIds)
+            .onEach { result ->
+                when (result) {
+                    is Resource.Success -> {
+                        accountState.account?.let {
+                            getCollections(it.id, false)
+                        }
+                        onResult?.invoke(true, null)
+                    }
+                    is Resource.Error -> {
+                        onResult?.invoke(false, result.message)
+                    }
+                    is Resource.Loading -> {}
+                }
+            }
+            .launchIn(viewModelScope)
     }
 
     fun openUrl(url: String) {

@@ -1,37 +1,51 @@
 package com.daniebeler.pfpixelix.domain.service.vernissage
 
 import androidx.datastore.core.DataStore
-import com.daniebeler.pfpixelix.di.AppSingleton
+import co.touchlab.kermit.Logger
+import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.model.Credentials
 import com.daniebeler.pfpixelix.domain.model.SessionStorage
 import com.daniebeler.pfpixelix.domain.repository.vernissage.VernissageAuthApi.Companion.createVernissageAuthApi
+import com.daniebeler.pfpixelix.domain.service.capabilities.Capabilities
 import com.daniebeler.pfpixelix.domain.service.general.AuthService
 import com.daniebeler.pfpixelix.domain.service.general.BackendType
+import com.daniebeler.pfpixelix.domain.service.general.PushSubscriptionService
 import com.daniebeler.pfpixelix.domain.service.general.Session
 import com.daniebeler.pfpixelix.domain.service.platform.Platform
 import com.daniebeler.pfpixelix.domain.service.platform.redirectUrl
 import com.daniebeler.pfpixelix.domain.service.search.SavedSearchesService
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.JwtClaims
 import com.daniebeler.pfpixelix.ui.events.SystemUrlHandler
-import io.ktor.http.*
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import io.ktor.http.URLBuilder
+import io.ktor.http.Url
+import io.ktor.http.encodedPath
+import io.ktor.http.takeFrom
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
-import me.tatarka.inject.annotations.Inject
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.seconds
+
+private val jwtJson = Json { ignoreUnknownKeys = true }
 
 @Inject
-@AppSingleton
+@SingleIn(AppScope::class)
 class VernissageAuthService(
     private val urlHandler: SystemUrlHandler,
     private val session: Session,
     private val sessionStorage: DataStore<SessionStorage>,
     private val savedSearchesService: SavedSearchesService,
     private val json: Json,
-    private val platform: Platform
+    private val platform: Platform,
+    private val pushSubscriptionService: PushSubscriptionService
 ) : AuthService {
     override val activeUser: Flow<String?> = session.credentials.map { it?.accountId }
     override val activeUserName: Flow<String?> = session.credentials.map { it?.acct }
@@ -64,14 +78,10 @@ class VernissageAuthService(
             }
         }.build()
 
-        urlHandler.isAuthInProgress = true
         if (preparedAuthData == null) platform.openUrl(authUrl.toString())
         val redirectString = urlHandler.redirects.first()
         platform.dismissBrowser()
 
-        if (redirectString == "CANCELLED") {
-            error("User canceled the authentication flow.")
-        }
         val redirect = Url(redirectString)
         val code = redirect.parameters["code"] ?: error("Redirect doesn't have a code")
 
@@ -103,7 +113,7 @@ class VernissageAuthService(
             displayName = account.displayname ?: account.username,
             avatar = account.avatar ?: "",
             serverUrl = serverUrl.toString(),
-            token = tokenResponse.accessToken + "test",
+            token = tokenResponse.accessToken,
             refreshToken = tokenResponse.refreshToken,
             clientId = clientId,
             clientSecret = "authData.clientSecret",
@@ -144,15 +154,33 @@ class VernissageAuthService(
 
 
     override suspend fun deleteSession(keyParam: String?) {
+        var removedCred: Credentials? = null
+        var remainingSessions: Map<String, Credentials> = emptyMap()
         sessionStorage.updateData { data ->
             val key = keyParam ?: data.activeKey
+            removedCred = key?.let { data.sessions[it] }
             val newSessions = data.sessions.filter { it.key != key }
+            remainingSessions = newSessions
             val newId = if (data.activeKey == key) {
                 newSessions.values.firstOrNull()?.key()
             } else {
                 data.activeKey
             }
             data.copy(sessions = newSessions, activeKey = newId)
+        }
+        removedCred?.takeIf { it.backendType == BackendType.VERNISSAGE }?.let { cred ->
+            platform.unregisterPushNotifications(cred.key())
+            withContext(NonCancellable) {
+                withTimeoutOrNull(4.seconds) {
+                    runCatching {
+                        pushSubscriptionService.unsubscribe(cred)
+                    }.onFailure { e ->
+                        Logger.w(tag = "PixelixPush", throwable = e) {
+                            "Failed to unsubscribe push notifications on server for ${cred.key()}"
+                        }
+                    }
+                }
+            }
         }
         if (keyParam == null) {
             savedSearchesService.clearSavedSearches()
@@ -183,6 +211,10 @@ class VernissageAuthService(
         return session.credentials.value
     }
 
+    override fun getCurrentCapabilities(): Capabilities {
+        return session.capabilities.value
+    }
+
 
     @OptIn(ExperimentalEncodingApi::class)
     private fun decodeJwtClaims(token: String): JwtClaims? {
@@ -202,7 +234,7 @@ class VernissageAuthService(
 
             val decoded = Base64.decode(payload).decodeToString()
 
-            Json { ignoreUnknownKeys = true }.decodeFromString<JwtClaims>(decoded)
+            jwtJson.decodeFromString<JwtClaims>(decoded)
         } catch (e: Throwable) {
             null
         }

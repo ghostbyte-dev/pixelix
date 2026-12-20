@@ -16,7 +16,7 @@ data class Post(
     var reblogged: Boolean,
     val bookmarked: Boolean,
     val mentions: List<Account>,
-    val location: Location?,
+    val place: Place?,
     val likedBy: LikedBy?,
     val visibility: Visibility,
     val inReplyToId: String?,
@@ -32,3 +32,6 @@ data class Post(
 
 val Post.uiKey: String
     get() = if (reblogId != null) "${id}_reblog_${reblogId}" else id
+
+// Pages can overlap; deduplicate by the same identity used by lazy layouts.
+internal fun List<Post>.distinctByUiKey(): List<Post> = distinctBy { it.uiKey }

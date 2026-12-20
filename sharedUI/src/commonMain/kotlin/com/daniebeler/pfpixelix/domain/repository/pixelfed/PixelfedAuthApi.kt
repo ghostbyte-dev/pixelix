@@ -1,9 +1,9 @@
 package com.daniebeler.pfpixelix.domain.repository.pixelfed
 
 import co.touchlab.kermit.Logger
-import com.daniebeler.pfpixelix.domain.model.Account
 import com.daniebeler.pfpixelix.domain.model.AuthData
 import com.daniebeler.pfpixelix.domain.model.AuthToken
+import com.daniebeler.pfpixelix.domain.service.general.NetworkProxyPlugin
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedAccountDto
 import de.jensklingenberg.ktorfit.Ktorfit
 import de.jensklingenberg.ktorfit.http.Field
@@ -25,6 +25,7 @@ interface PixelfedAuthApi {
     companion object {
         fun createPixelfedAuthApi(baseUrl: Url, json: Json): PixelfedAuthApi {
             val httpClient = HttpClient {
+                install(NetworkProxyPlugin)
                 install(ContentNegotiation) { json(json) }
                 install(Logging) {
                     logger = object : io.ktor.client.plugins.logging.Logger {

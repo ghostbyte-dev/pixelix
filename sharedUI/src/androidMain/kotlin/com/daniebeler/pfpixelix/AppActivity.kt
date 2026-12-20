@@ -2,25 +2,19 @@ package com.daniebeler.pfpixelix
 
 import android.content.ContentResolver
 import android.content.Intent
-import android.graphics.Color
-import android.graphics.Color.TRANSPARENT
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.webkit.MimeTypeMap
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.annotation.RequiresApi
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
-import androidx.core.view.WindowCompat
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.dialogs.init
-import io.ktor.util.logging.Logger
 import java.io.File
 import java.io.FileOutputStream
-import java.io.InputStream
 import java.lang.ref.WeakReference
 
 class AppActivity : ComponentActivity() {
@@ -29,6 +23,7 @@ class AppActivity : ComponentActivity() {
         MyApplication.currentActivity = WeakReference(this)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
 
         setContent {
             App(MyApplication.appComponent) { finish() }
@@ -70,6 +65,9 @@ class AppActivity : ComponentActivity() {
         val username = intent.getStringExtra("username")
         if (destination == "profile" && accountId != null && username != null) {
             onExternalNotification(accountId, username)
+        } else if (destination == "push_notification") {
+            val pushNotificationIntentHandler = MyApplication.appComponent.pushNotificationIntentHandler
+            pushNotificationIntentHandler.onNotificationsOpen(accountId)
         }
     }
 
@@ -100,20 +98,30 @@ actual fun EdgeToEdgeDialogProperties(
     decorFitsSystemWindows = false
 )
 
-private fun saveUriToCache(uri: Uri, contentResolver: ContentResolver, cacheDir: File, appActivity: AppActivity): Uri? {
+private fun saveUriToCache(uri: Uri, contentResolver: ContentResolver, cacheDir: File, appActivity: AppActivity, mimeType: String): Uri? {
     try {
-        val inputStream: InputStream? = contentResolver.openInputStream(uri)
-        inputStream?.use { input ->
-            val file = File(cacheDir, "shared_image_${System.currentTimeMillis()}.jpg")
+        var fileExtension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType)
+        if (fileExtension == null) {
+            fileExtension = if (mimeType.startsWith("video/")) {
+                "mp4"
+            } else if (mimeType.startsWith("image/")) {
+                "jpg"
+            } else {
+                "bin"
+            }
+        }
+        val file = File(cacheDir, "shared_image_${System.currentTimeMillis()}.${fileExtension}")
+
+        contentResolver.openInputStream(uri)?.use { input ->
             FileOutputStream(file).use { output ->
                 input.copyTo(output)
             }
-            return FileProvider.getUriForFile(
-                appActivity,
-                "${appActivity.packageName}.provider",
-                file
-            )
         }
+        return FileProvider.getUriForFile(
+            appActivity,
+            "${appActivity.packageName}.provider",
+            file
+        )
     } catch (e: Throwable) {
         e.printStackTrace()
     }
@@ -141,7 +149,7 @@ private fun handleSharePhotoIntent(
                     ) as? Uri
                 }
                 singleUri?.let { uri ->
-                    val cachedUri = saveUriToCache(uri, contentResolver, cacheDir, appActivity)
+                    val cachedUri = saveUriToCache(uri, contentResolver, cacheDir, appActivity, type)
                     imageUris =
                         cachedUri?.let { listOf(it) } ?: emptyList() // Wrap single image in a list
                 }
@@ -160,7 +168,7 @@ private fun handleSharePhotoIntent(
             }
             imageUris = receivedUris?.mapNotNull {
                 saveUriToCache(
-                    it, contentResolver, cacheDir, appActivity
+                    it, contentResolver, cacheDir, appActivity, type
                 )
             } ?: emptyList()
         }

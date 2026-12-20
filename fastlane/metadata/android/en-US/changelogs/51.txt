@@ -1,0 +1,8 @@
+ - Push notifications for Vernissage
+ - Direct messages for Vernissage
+ - Redesigned direct messages
+ - Implement muting and hiding conversations
+ - Create and delete collections (Pixelfed)
+ - Optional new post button in navigation bar
+ - Redesigned posts
+ - Bug fixes

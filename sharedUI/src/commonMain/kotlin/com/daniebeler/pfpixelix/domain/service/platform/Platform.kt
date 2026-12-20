@@ -4,8 +4,8 @@ import com.daniebeler.pfpixelix.domain.service.general.BackendType
 import com.daniebeler.pfpixelix.domain.service.preferences.UserPreferences
 import com.daniebeler.pfpixelix.utils.KmpContext
 import com.daniebeler.pfpixelix.utils.KmpUri
+import dev.zacsweers.metro.Inject
 import io.github.vinceglb.filekit.PlatformFile
-import me.tatarka.inject.annotations.Inject
 
 @Inject
 expect class Platform(
@@ -22,8 +22,11 @@ expect class Platform(
     fun openUrl(url: String)
     fun dismissBrowser()
     fun shareText(text: String)
-    fun getAppVersion(): String
     fun pinWidget()
+    suspend fun hasPushNotificationPermission(): Boolean
+    fun openAppSettings()
+    fun clearDeliveredNotifications(accountId: String? = null)
+    fun unregisterPushNotifications(accountKey: String)
 }
 
 data class PreparedAuthData(

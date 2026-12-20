@@ -9,12 +9,14 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -22,32 +24,33 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
-import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.di.LocalAppComponent
-import com.daniebeler.pfpixelix.di.injectViewModel
 import com.daniebeler.pfpixelix.ui.composables.contribute.ContributeBottomSheet
 import com.daniebeler.pfpixelix.ui.composables.timelines.global_timeline.GlobalTimelineComposable
 import com.daniebeler.pfpixelix.ui.composables.timelines.home_timeline.HomeTimelineComposable
 import com.daniebeler.pfpixelix.ui.composables.timelines.local_timeline.LocalTimelineComposable
+import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
+import com.daniebeler.pfpixelix.utils.PushPermissionRequester
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -69,26 +72,41 @@ import pixelix.app.generated.resources.settings
 fun HomeComposable(
     navController: AppNavigator,
     openPreferencesDrawer: () -> Unit,
-    viewModel: HomeViewModel = injectViewModel("homeViewModel") { homeViewModel },
+    viewModel: HomeViewModel = metroViewModel(key = "homeViewModel"),
 ) {
     val pagerState = rememberPagerState(viewModel.defaultTab) { 3 }
     val scope = rememberCoroutineScope()
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+    )
     var showBottomSheet by remember { mutableStateOf(false) }
 
-    val donationSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val donationSheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+    )
     var showDonationBottomSheet by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
     val appComponent = LocalAppComponent.current
+    val isNewPostButtonInNavBar by appComponent.preferences.showNewPostButtonInNavBarFlow.collectAsState(
+        appComponent.preferences.showNewPostButtonInNavBar
+    )
 
+    if (!viewModel.hasRequestedPushPermission) {
+        PushPermissionRequester {
+            viewModel.markPushPermissionRequested()
+        }
+    }
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         contentWindowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Top),
         topBar = {
-            TopAppBar(
-                scrollBehavior = scrollBehavior, title = {
+            MaxWidthTopBar {
+                TopAppBar(
+                    scrollBehavior = scrollBehavior, title = {
                     Text(
                         stringResource(Res.string.app_name),
                         fontWeight = FontWeight.Bold,
@@ -105,30 +123,47 @@ fun HomeComposable(
                             )
                         }
 
-                        IconButton(onClick = {
-                            navController.navigate(Destination.HomeTabNewPost) {
-                                launchSingleTop = true
-                                restoreState = false
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    inclusive = false
-                                    saveState = true
+                        if (!isNewPostButtonInNavBar) {
+                            IconButton(onClick = {
+                                navController.navigate(Destination.HomeTabNewPost()) {
+                                    launchSingleTop = true
+                                    restoreState = false
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        inclusive = false
+                                        saveState = true
+                                    }
                                 }
+                            }) {
+                                Icon(
+                                    imageVector = vectorResource(Res.drawable.add_circle),
+                                    contentDescription = "New Post"
+                                )
                             }
-                        }) {
-                            Icon(
-                                imageVector = vectorResource(Res.drawable.add_circle),
-                                contentDescription = "New Post"
-                            )
                         }
 
                         if (viewModel.capabilities.value.general.supportsDMs) {
-                            IconButton(onClick = {
-                                navController.navigate(Destination.Conversations)
-                            }) {
-                                Icon(
-                                    imageVector = vectorResource(Res.drawable.mail),
-                                    contentDescription = "Conversations"
-                                )
+                            val dmUnreadCount by appComponent.directMessagesBadgeState.count.collectAsState()
+                            BadgedBox(
+                                badge = {
+                                    if (dmUnreadCount > 0) {
+                                        Badge(
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                                            modifier = Modifier.offset(x = (-4).dp, y = 4.dp)
+                                        ) {
+                                            Text(text = if (dmUnreadCount > 99) "99+" else dmUnreadCount.toString())
+                                        }
+                                    }
+                                }
+                            ) {
+                                IconButton(onClick = {
+                                    navController.navigate(Destination.Conversations)
+                                }) {
+                                    Icon(
+                                        imageVector = vectorResource(Res.drawable.mail),
+                                        contentDescription = "Conversations"
+                                    )
+                                }
                             }
                         }
 
@@ -145,74 +180,71 @@ fun HomeComposable(
                 }, colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer
                 )
-            )
+                )
+            }
         }) { paddingValues ->
-        Box(
+        Column(
             Modifier.fillMaxSize().padding(paddingValues)
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            PrimaryTabRow(
-                selectedTabIndex = pagerState.currentPage,
-                divider = {},
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier.clip(
-                    RoundedCornerShape(
-                        bottomStart = 24.dp, bottomEnd = 24.dp
-                    )
-                ).zIndex(1f)
-            ) {
-                Tab(
-                    text = { Text(stringResource(Res.string.home)) },
-                    selected = pagerState.currentPage == 0,
-                    selectedContentColor = MaterialTheme.colorScheme.primary,
-                    unselectedContentColor = MaterialTheme.colorScheme.onBackground,
-                    onClick = {
-                        if (pagerState.currentPage == 0) {
-                            appComponent.backToTopTrigger.scrollToTop()
-                        } else {
-                            scope.launch {
-                                pagerState.animateScrollToPage(0)
-                            }
-                        }
-                    })
-
-                Tab(
-                    text = { Text(stringResource(Res.string.local)) },
-                    selected = pagerState.currentPage == 1,
-                    selectedContentColor = MaterialTheme.colorScheme.primary,
-                    unselectedContentColor = MaterialTheme.colorScheme.onBackground,
-                    onClick = {
-                        scope.launch {
-                            if (pagerState.currentPage == 1) {
+            MaxWidthTopBar {
+                PrimaryTabRow(
+                    selectedTabIndex = pagerState.currentPage,
+                    divider = {},
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ) {
+                    Tab(
+                        text = { Text(stringResource(Res.string.home)) },
+                        selected = pagerState.currentPage == 0,
+                        selectedContentColor = MaterialTheme.colorScheme.primary,
+                        unselectedContentColor = MaterialTheme.colorScheme.onBackground,
+                        onClick = {
+                            if (pagerState.currentPage == 0) {
                                 appComponent.backToTopTrigger.scrollToTop()
                             } else {
-                                pagerState.animateScrollToPage(1)
+                                scope.launch {
+                                    pagerState.animateScrollToPage(0)
+                                }
                             }
-                        }
-                    })
+                        })
 
-                Tab(
-                    text = { Text(stringResource(Res.string.global)) },
-                    selected = pagerState.currentPage == 2,
-                    selectedContentColor = MaterialTheme.colorScheme.primary,
-                    unselectedContentColor = MaterialTheme.colorScheme.onBackground,
-                    onClick = {
-                        if (pagerState.currentPage == 2) {
-                            appComponent.backToTopTrigger.scrollToTop()
-                        } else {
+                    Tab(
+                        text = { Text(stringResource(Res.string.local)) },
+                        selected = pagerState.currentPage == 1,
+                        selectedContentColor = MaterialTheme.colorScheme.primary,
+                        unselectedContentColor = MaterialTheme.colorScheme.onBackground,
+                        onClick = {
                             scope.launch {
-                                pagerState.animateScrollToPage(2)
+                                if (pagerState.currentPage == 1) {
+                                    appComponent.backToTopTrigger.scrollToTop()
+                                } else {
+                                    pagerState.animateScrollToPage(1)
+                                }
                             }
-                        }
-                    })
+                        })
+
+                    Tab(
+                        text = { Text(stringResource(Res.string.global)) },
+                        selected = pagerState.currentPage == 2,
+                        selectedContentColor = MaterialTheme.colorScheme.primary,
+                        unselectedContentColor = MaterialTheme.colorScheme.onBackground,
+                        onClick = {
+                            if (pagerState.currentPage == 2) {
+                                appComponent.backToTopTrigger.scrollToTop()
+                            } else {
+                                scope.launch {
+                                    pagerState.animateScrollToPage(2)
+                                }
+                            }
+                        })
+                }
             }
 
             HorizontalPager(
                 state = pagerState,
-                beyondViewportPageCount = 3,
+                beyondViewportPageCount = 0,
                 userScrollEnabled = viewModel.isSwipeBetweenTabsEnabled,
-                modifier = Modifier.padding(top = 24.dp)
-                    .background(MaterialTheme.colorScheme.background).zIndex(0f)
+                modifier = Modifier.background(MaterialTheme.colorScheme.background)
             ) { tabIndex ->
                 when (tabIndex) {
                     0 -> Box(modifier = Modifier.fillMaxSize()) {

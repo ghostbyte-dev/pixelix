@@ -1,11 +1,18 @@
 package com.daniebeler.pfpixelix
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,7 +21,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarColors
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.FloatingToolbarExitDirection
@@ -28,11 +34,12 @@ import androidx.compose.material3.MaterialTheme.shapes
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -59,7 +66,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
-import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import co.touchlab.kermit.Logger
 import coil3.compose.AsyncImage
 import com.daniebeler.pfpixelix.di.AppComponent
@@ -68,12 +74,14 @@ import com.daniebeler.pfpixelix.ui.composables.profile.own_profile.AccountSwitch
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.PreferencesComposable
 import com.daniebeler.pfpixelix.ui.composables.widgets.ReverseModalNavigationDrawer
 import com.daniebeler.pfpixelix.ui.events.GlobalNavigationEvent
+import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
 import com.daniebeler.pfpixelix.ui.navigation.appEntryProvider
 import com.daniebeler.pfpixelix.ui.navigation.rememberAppNavigationState
 import com.daniebeler.pfpixelix.ui.theme.PixelixTheme
 import com.daniebeler.pfpixelix.utils.end
-import kotlinx.coroutines.delay
+import com.daniebeler.pfpixelix.utils.registerPushNotificationsForSessions
+import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
@@ -82,27 +90,32 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import pixelix.app.generated.resources.Res
+import pixelix.app.generated.resources.add_circle
 import pixelix.app.generated.resources.bookmark
 import pixelix.app.generated.resources.default_avatar
 import pixelix.app.generated.resources.home
 import pixelix.app.generated.resources.house
 import pixelix.app.generated.resources.house_strong
+import pixelix.app.generated.resources.new_post
 import pixelix.app.generated.resources.notifications
 import pixelix.app.generated.resources.notifications_strong
 import pixelix.app.generated.resources.profile
 import pixelix.app.generated.resources.search
 import pixelix.app.generated.resources.search_strong
-import kotlin.time.Duration.Companion.milliseconds
 
 val LocalSnackbarPresenter = compositionLocalOf<(String) -> Unit> {
     error("No LocalSnackbarPresenter provided")
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+private data class PendingNotificationNavigation(
+    val sessionKey: String?,
+    val nonce: Long
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun App(
-    appComponent: AppComponent,
-    exitApp: () -> Unit
+    appComponent: AppComponent, exitApp: () -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
     DisposableEffect(uriHandler) {
@@ -114,16 +127,13 @@ fun App(
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    val coroutineScope = rememberCoroutineScope()
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                if (appComponent.systemUrlHandler.isAuthInProgress) {
-                    coroutineScope.launch {
-                        delay(200.milliseconds)
-                        appComponent.systemUrlHandler.cancelWaiting()
-                    }
+                if (appComponent.authService.getCurrentSession() != null) {
+                    appComponent.notificationBadgeRefresher.refresh()
+                    appComponent.directMessagesBadgeRefresher.refresh()
                 }
             }
         }
@@ -137,20 +147,28 @@ fun App(
 
 
     CompositionLocalProvider(
-        LocalAppComponent provides appComponent
+        LocalAppComponent provides appComponent,
+        LocalMetroViewModelFactory provides appComponent.metroViewModelFactory
     ) {
         PixelixTheme {
             var activeUser by remember { mutableStateOf<String?>("unknown") }
             var activeUserName by remember { mutableStateOf<String?>(null) }
+            var activeSessionKey by remember { mutableStateOf<String?>(null) }
+            var pendingNotificationNavigation by remember {
+                mutableStateOf<PendingNotificationNavigation?>(null)
+            }
+            var notificationNavNonce by remember { mutableStateOf(0L) }
             LaunchedEffect(Unit) {
                 appComponent.preferences.preload()
                 val authService = appComponent.authService
                 authService.openSessionIfExist()
 
                 appComponent.notificationBadgeRefresher.start()
+                appComponent.directMessagesBadgeRefresher.start()
 
                 launch {
                     authService.activeUser.collect {
+                        activeSessionKey = authService.getCurrentSession()?.key()
                         activeUser = it
                     }
                 }
@@ -166,10 +184,40 @@ fun App(
             // Keep it outside the session key so login/logout does not dispose the active binding.
             BrowserIntegration()
 
-            key(activeUser) {
+            LaunchedEffect(Unit) {
+                appComponent.pushNotificationIntentHandler.pendingNotifications.collect { targetAccountId ->
+                    Logger.d(tag = "pushNotification") {
+                        "navigate to notifications for account: $targetAccountId, activeUser=$activeUser, activeSessionKey=$activeSessionKey"
+                    }
+                    val currentKey = appComponent.authService.getCurrentSession()?.key()
+                    if (!targetAccountId.isNullOrEmpty() && targetAccountId != currentKey) {
+                        val sessions = appComponent.authService.getAvailableSessions()
+                        val targetCreds = sessions.sessions[targetAccountId]
+                            ?: sessions.sessions.values.firstOrNull {
+                                it.key() == targetAccountId || it.accountId == targetAccountId
+                            }
+                        val targetKey = targetCreds?.key()
+
+                        if (targetKey != null && targetKey != currentKey) {
+                            appComponent.authService.openSessionIfExist(targetKey)
+                        }
+                    }
+                    val resolvedKey = appComponent.authService.getCurrentSession()?.key()
+                    notificationNavNonce += 1L
+                    pendingNotificationNavigation = PendingNotificationNavigation(
+                        sessionKey = resolvedKey,
+                        nonce = notificationNavNonce
+                    )
+                }
+            }
+
+            key(activeSessionKey, activeUser, activeUserName) {
                 val scope = rememberCoroutineScope()
                 val drawerState = rememberDrawerState(DrawerValue.Closed)
-                val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+                val sheetState = rememberBottomSheetState(
+                    initialValue = SheetValue.Hidden,
+                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+                )
                 var showAccountSwitchBottomSheet by remember { mutableStateOf(false) }
                 val startDestination =
                     if (activeUser == null) Destination.FirstLogin else Destination.HomeTabFeeds
@@ -185,17 +233,46 @@ fun App(
                     }
                 }
 
+                LaunchedEffect(pendingNotificationNavigation) {
+                    val pending = pendingNotificationNavigation ?: return@LaunchedEffect
+                    if (pending.sessionKey == activeSessionKey) {
+                        pendingNotificationNavigation = null
+                        if (activeUser != null) {
+                            navController.navigate(Destination.HomeTabNotifications(refresh = true)) {
+                                launchSingleTop = true
+                                restoreState = true
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    inclusive = false
+                                    saveState = true
+                                }
+                            }
+                        }
+                    }
+                }
+
                 //Note that wrapping something in key
                 // won't actually clean up any ViewModel instances associated with destinations -
                 // they'll continue to exist and run for the entire lifetime of the containing
                 // Activity/Fragment because you didn't actually destroy them properly,
                 // you just dropped any access to them
-                LaunchedEffect(activeUser) {
+                LaunchedEffect(activeSessionKey, activeUser, activeUserName) {
                     navController.clearBackStack(Destination.HomeTabFeeds)
                     navController.clearBackStack(Destination.HomeTabSearch)
-                    navController.clearBackStack(Destination.HomeTabNewPost)
-                    navController.clearBackStack(Destination.HomeTabNotifications)
+                    navController.clearBackStack(Destination.HomeTabNewPost())
+                    navController.clearBackStack(Destination.HomeTabNotifications(refresh = false))
+                    navController.clearBackStack(Destination.HomeTabNotifications(refresh = true))
                     navController.clearBackStack(Destination.HomeTabOwnProfile)
+
+                    val availableSessions = appComponent.authService.getAvailableSessions()
+                    registerPushNotificationsForSessions(
+                        context = appComponent.context,
+                        pushSubscriptionService = appComponent.pushSubscriptionService,
+                        sessions = availableSessions.sessions.values,
+                        distributorPreference = appComponent.preferences.pushDistributor,
+                        setDistributorPreference = { distributor ->
+                            appComponent.preferences.pushDistributor = distributor
+                        }
+                    )
                 }
 
                 LaunchedEffect(appComponent.globalNavigator) {
@@ -228,12 +305,31 @@ fun App(
                         }) {
                         val scrollBehaviorBottom =
                             FloatingToolbarDefaults.exitAlwaysScrollBehavior(exitDirection = FloatingToolbarExitDirection.Bottom)
+
+                        val currentDestination = navigationState.currentDestination
+                        val showBottomBar = currentDestination == Destination.Feeds ||
+                                currentDestination is Destination.Search ||
+                                currentDestination == Destination.Notifications ||
+                                currentDestination == Destination.OwnProfile ||
+                                currentDestination in HomeTab.entries.map { it.destination }
+
                         Scaffold(
                             contentWindowInsets = WindowInsets(0),
-                            snackbarHost = { SnackbarHost(snackbarHostState) },
+                            snackbarHost = {
+                                val extraBottomPadding = if (showBottomBar) 80.dp else 16.dp
+                                SnackbarHost(
+                                    hostState = snackbarHostState,
+                                    modifier = Modifier
+                                        .navigationBarsPadding()
+                                        .padding(bottom = extraBottomPadding)
+                                )
+                            },
                             modifier = Modifier.nestedScroll(scrollBehaviorBottom)
                         ) { paddingValues ->
                             Box(Modifier.fillMaxSize().padding(paddingValues)) {
+                                val popEnter = slideInHorizontally(tween(300)) { -it / 3 } + fadeIn(tween(300))
+                                val popExit = slideOutHorizontally(tween(300)) { it / 3 } + fadeOut(tween(300))
+
                                 NavDisplay(
                                     entries = navigationState.decoratedEntries(
                                         appEntryProvider(
@@ -247,25 +343,28 @@ fun App(
                                         remember { DialogSceneStrategy() },
                                         remember { SinglePaneSceneStrategy() },
                                     ),
+                                    transitionSpec = {
+                                        slideInHorizontally(tween(300)) { it / 3 } + fadeIn(tween(300)) togetherWith
+                                            slideOutHorizontally(tween(300)) { -it / 3 } + fadeOut(tween(300))
+                                    },
+                                    popTransitionSpec = {
+                                        popEnter togetherWith popExit
+                                    },
+                                    predictivePopTransitionSpec = {
+                                        popEnter togetherWith popExit
+                                    },
                                     modifier = Modifier.fillMaxSize(),
                                 )
-
-                                val currentDestination = navigationState.currentDestination
-
-                                val showBottomBar = currentDestination == Destination.Feeds ||
-                                        currentDestination is Destination.Search ||
-                                        currentDestination == Destination.Notifications ||
-                                        currentDestination == Destination.OwnProfile ||
-                                        currentDestination in HomeTab.entries.map { it.destination }
-
 
                                 if (showBottomBar) {
                                     Box(
                                         modifier = Modifier.align(Alignment.BottomCenter)
                                     ) {
                                         BottomBarFloating(
-                                            navController, navigationState.currentDestination,
-                                            navigationState.currentTopLevel, scrollBehaviorBottom
+                                            navController,
+                                            navigationState.currentDestination,
+                                            navigationState.currentTopLevel,
+                                            scrollBehaviorBottom
                                         )
 
                                     }
@@ -278,9 +377,14 @@ fun App(
                 LaunchedEffect(Unit) {
                     appComponent.systemFileShare.shareFilesRequests.collect { uris ->
                         if (activeUser != null) {
-                            navController.navigate(
-                                Destination.NewPost(uris.map { it.toString() })
-                            )
+                            navController.navigate(Destination.HomeTabNewPost(uris.map { it.toString() })) {
+                                launchSingleTop = true
+                                restoreState = false
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    inclusive = false
+                                    saveState = true
+                                }
+                            }
                         }
                     }
                 }
@@ -329,7 +433,7 @@ private enum class HomeTab(
         Res.string.search
     ),
     Notifications(
-        Destination.HomeTabNotifications,
+        Destination.HomeTabNotifications(refresh = false),
         Res.drawable.notifications,
         Res.drawable.notifications_strong,
         Res.string.notifications
@@ -342,7 +446,6 @@ private enum class HomeTab(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BottomBarFloating(
     navController: AppNavigator,
@@ -353,6 +456,9 @@ private fun BottomBarFloating(
     var avatar by remember { mutableStateOf<String?>(null) }
     val appComponent = LocalAppComponent.current
     val unreadCount by appComponent.notificationBadgeState.count.collectAsState()
+    val showNewPostButton by appComponent.preferences.showNewPostButtonInNavBarFlow.collectAsState(
+        appComponent.preferences.showNewPostButtonInNavBar
+    )
     LaunchedEffect(Unit) {
         val authService = appComponent.authService
         authService.activeUser.map { authService.getCurrentSession() }.collect {
@@ -373,8 +479,21 @@ private fun BottomBarFloating(
             fabContainerColor = MaterialTheme.colorScheme.error
         )
     ) {
-        HomeTab.entries.forEachIndexed { _, tab ->
-            val isSelected = currentTopLevel == tab.destination
+        HomeTab.entries.forEach { tab ->
+            // Not a tab: opens the editor on top of the current screen
+            if (tab == HomeTab.Notifications && showNewPostButton) {
+                IconButton(onClick = {
+                    navController.navigate(Destination.NewPost()) { launchSingleTop = true }
+                }) {
+                    Icon(
+                        imageVector = vectorResource(Res.drawable.add_circle),
+                        modifier = Modifier.size(28.dp),
+                        contentDescription = stringResource(Res.string.new_post)
+                    )
+                }
+            }
+
+            val isSelected = currentDestination == tab.destination
 
 
             val containerColor =
@@ -421,10 +540,11 @@ private fun BottomBarFloating(
                     }
                 }
                 if (tab == HomeTab.Notifications && unreadCount > 0) {
+                    // Inverted on the selected tab, whose button already has the primary color
                     Badge(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .offset(x = (-4).dp, y = 4.dp)
+                        modifier = Modifier.align(Alignment.TopEnd).offset(x = (-4).dp, y = 4.dp),
+                        containerColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                        contentColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary
                     ) {
                         Text(if (unreadCount > 99) "99+" else unreadCount.toString())
                     }

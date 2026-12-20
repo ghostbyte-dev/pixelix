@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -21,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -35,12 +37,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -64,7 +66,6 @@ import pixelix.app.generated.resources.disable_comments
 import pixelix.app.generated.resources.eye_off
 import pixelix.app.generated.resources.followers_only
 import pixelix.app.generated.resources.globe
-import pixelix.app.generated.resources.location
 import pixelix.app.generated.resources.lock
 import pixelix.app.generated.resources.mentioned_only
 import pixelix.app.generated.resources.send
@@ -82,10 +83,10 @@ fun GeneralTab(
 ) {
     val suggestionsState by viewModel.hashtagMentionsSuggestionsManager.suggestionsState.collectAsStateWithLifecycle()
     val verticalScrollState = rememberScrollState()
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,) {
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.verticalScroll(verticalScrollState).weight(1f)
+            modifier = Modifier.widthIn(max = 800.dp).verticalScroll(verticalScrollState).weight(1f)
                 .padding(paddingValues).padding(all = 12.dp)
         ) {
             LazyRow(
@@ -354,11 +355,6 @@ fun GeneralTab(
                         viewModel.locationId = it.id
                     },
                     initialValue = null,
-                    labelStringId = Res.string.location,
-                    modifier = Modifier.fillMaxWidth(),
-                    imeAction = ImeAction.Default,
-                    suggestionsBoxColor = MaterialTheme.colorScheme.surfaceContainer,
-                    submitButton = null
                 )
             }
         }

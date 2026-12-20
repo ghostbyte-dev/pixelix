@@ -1,7 +1,5 @@
-@file:OptIn(ExperimentalKotlinGradlePluginApi::class, ExperimentalWasmDsl::class)
+@file:OptIn(ExperimentalWasmDsl::class)
 
-import com.google.devtools.ksp.gradle.KspAATask
-import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -10,6 +8,7 @@ plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.metro)
     alias(libs.plugins.kotlinx.serialization)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.ktorfit)
@@ -23,7 +22,11 @@ kotlin {
     jvmToolchain(21)
     android {
         namespace = "com.daniebeler.pfpixelix"
-        compileSdk = 37
+        compileSdk {
+            version = release(37) {
+                minorApiLevel = 2
+            }
+        }
         minSdk = 26
 
         androidResources { enable = true }
@@ -100,10 +103,13 @@ kotlin {
             implementation(libs.ktorfit.call)
 
             //DI
-            implementation(libs.kotlin.inject.runtime)
+            implementation(libs.metro.viewmodel.compose)
 
             //datastore
             implementation(libs.androidx.datastore.preferences)
+
+            //database
+            implementation(libs.androidx.room.runtime)
 
             //file picker
             implementation(libs.filekit.compose)
@@ -132,11 +138,17 @@ kotlin {
             implementation(libs.krop)
 
             //video player
-            implementation(libs.composemediaplayer)
+            implementation(libs.mediamp.all)
+        }
+
+        nonWebMain.dependencies {
+            implementation(libs.androidx.sqlite.bundled)
         }
 
         webMain.dependencies {
             implementation(libs.navigation3.browser)
+            implementation(libs.androidx.sqlite.web)
+            npm("@sqlite.org/sqlite-wasm", libs.versions.sqliteWasm.get())
         }
 
         androidMain.dependencies {
@@ -162,6 +174,8 @@ kotlin {
 
             //blurhash
             implementation(libs.vanniktech.blurhash)
+            implementation(libs.unifiedpush.connector)
+            implementation(libs.embedded.fcm.distributor)
         }
 
         iosMain.dependencies {
@@ -176,7 +190,8 @@ kotlin {
             implementation(libs.kotlinx.coroutines.swing)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.slf4j.simple)
-
+            implementation(libs.metadata.extractor)
+            runtimeOnly(libs.mediamp.mpv.runtime)
             //blurhash
             implementation(libs.vanniktech.blurhash)
         }
@@ -190,19 +205,81 @@ kotlin {
     }
 }
 
+val generateVersionResources = tasks.register("generateVersionResources") {
+    // The Flatpak sandbox has no .git directory, so CI passes the hash as a Gradle property
+    val commitHash = providers.gradleProperty("app.commitHash").orElse(
+        providers.exec {
+            workingDir(rootProject.layout.projectDirectory)
+            commandLine("git", "rev-parse", "HEAD")
+            isIgnoreExitValue = true
+        }.standardOutput.asText.map { it.trim().ifEmpty { "unknown" } }
+    )
+
+    inputs.property("versionName", providers.gradleProperty("app.versionName"))
+    inputs.property("versionCode", providers.gradleProperty("app.versionCode"))
+    inputs.property("commitHash", commitHash)
+    outputs.file(layout.projectDirectory.file("src/commonMain/composeResources/values/version.xml"))
+
+    doLast {
+        fun xmlEscape(value: String) = value.replace("&", "&amp;")
+            .replace("<", "&lt;").replace(">", "&gt;")
+            .replace("\"", "&quot;").replace("'", "&apos;")
+
+        outputs.files.singleFile.apply {
+            parentFile.mkdirs()
+            writeText(
+                """
+                <resources>
+                    <string name="version_name">${xmlEscape(inputs.properties.getValue("versionName").toString())}</string>
+                    <string name="version_code">${xmlEscape(inputs.properties.getValue("versionCode").toString())}</string>
+                    <string name="version_commit_hash">${xmlEscape(inputs.properties.getValue("commitHash").toString().take(8))}</string>
+                </resources>
+                """.trimIndent() + "\n"
+            )
+        }
+    }
+}
+
+// Xcode consumes these generated plists after its Gradle build phase.
+tasks.register("generateIosInfoPlist") {
+    val appPlist = rootProject.layout.projectDirectory.file("iosApp/iosApp/Info.plist")
+    val nsePlist = rootProject.layout.projectDirectory.file("iosApp/NotificationServiceExtension/Info.plist")
+    val appOut = rootProject.layout.projectDirectory.file("iosApp/build/generated/Info.plist")
+    val nseOut = rootProject.layout.projectDirectory.file("iosApp/build/generated/NotificationServiceExtension-Info.plist")
+
+    inputs.files(appPlist, nsePlist)
+    inputs.property("versionName", providers.gradleProperty("app.versionName"))
+    inputs.property("versionCode", providers.gradleProperty("app.versionCode"))
+    outputs.files(appOut, nseOut)
+
+    doLast {
+        val versionName = inputs.properties.getValue("versionName").toString()
+        val versionCode = inputs.properties.getValue("versionCode").toString()
+        listOf(appPlist to appOut, nsePlist to nseOut).forEach { (inputFile, outputFile) ->
+            val template = inputFile.asFile.readText()
+            outputFile.asFile.apply {
+                parentFile.mkdirs()
+                writeText(
+                    template.replace("@APP_VERSION_NAME@", versionName)
+                        .replace("@APP_VERSION_CODE@", versionCode)
+                )
+            }
+        }
+    }
+}
+
 compose.resources {
     packageOfResClass = "pixelix.app.generated.resources"
 }
 
 dependencies {
-    listOf(
-        "kspAndroid", "kspJvm", "kspIosArm64", "kspIosSimulatorArm64", "kspWasmJs"
-    ).forEach {
-        add(it, libs.kotlin.inject.compiler.ksp)
-    }
     androidRuntimeClasspath(libs.ui.tooling)
+
+    listOf("kspAndroid", "kspJvm", "kspIosArm64", "kspIosSimulatorArm64", "kspWasmJs").forEach {
+        add(it, libs.androidx.room.compiler)
+    }
 }
 
 tasks.configureEach {
-    if (this is KspAATask && name != "kspCommonMainKotlinMetadata") dependsOn("kspCommonMainKotlinMetadata")
+    if (name == "convertXmlValueResourcesForCommonMain") dependsOn(generateVersionResources)
 }

@@ -6,8 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.receiveAsFlow
+import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.model.Account
 import com.daniebeler.pfpixelix.domain.model.MutedAccount
 import com.daniebeler.pfpixelix.domain.model.Post
@@ -15,7 +14,6 @@ import com.daniebeler.pfpixelix.domain.model.request.UserBlockRequest
 import com.daniebeler.pfpixelix.domain.model.request.UserMuteRequest
 import com.daniebeler.pfpixelix.domain.repository.pixelfed.PixelfedApi
 import com.daniebeler.pfpixelix.domain.service.general.AccountService
-import com.daniebeler.pfpixelix.domain.service.general.AuthService
 import com.daniebeler.pfpixelix.domain.service.general.BackendType
 import com.daniebeler.pfpixelix.domain.service.general.CollectionService
 import com.daniebeler.pfpixelix.domain.service.general.PostService
@@ -30,10 +28,13 @@ import com.daniebeler.pfpixelix.ui.composables.profile.MutualFollowersState
 import com.daniebeler.pfpixelix.ui.composables.profile.PostsState
 import com.daniebeler.pfpixelix.ui.composables.profile.RelationshipState
 import com.daniebeler.pfpixelix.ui.composables.profile.ViewEnum
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import me.tatarka.inject.annotations.Inject
 import org.jetbrains.compose.resources.getPluralString
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.follower
@@ -41,6 +42,8 @@ import pixelix.app.generated.resources.following
 import pixelix.app.generated.resources.posts
 
 @Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class, binding<ViewModel>())
 class OtherProfileViewModel(
     private val accountService: AccountService,
     private val postService: PostService,
@@ -86,24 +89,22 @@ class OtherProfileViewModel(
     fun loadData(
         userId: String?, username: String?, refreshing: Boolean
     ) {
-        if (username == null) {
-            if (session.backendType.value == BackendType.VERNISSAGE) {
-                accountState =
-                    AccountState(error = "Vernissage requires username for loading profile")
-            }
-
+        if (username == null && session.backendType.value == BackendType.VERNISSAGE) {
+            accountState =
+                AccountState(error = "Vernissage requires username for loading profile")
             return
         }
         if (userId == null) {
-            loadDataByUsername(username, false)
+            if (username != null) {
+                loadDataByUsername(username, false)
+            }
             return
         }
 
         this.userId = userId
-        this.username = username
-        getAccount(userId, username, refreshing)
+        this.username = username.orEmpty()
+        getAccount(userId, username.orEmpty(), refreshing)
         loadDataExceptAccount(refreshing)
-
     }
 
     private fun resolvePluralLabels(account: Account) {

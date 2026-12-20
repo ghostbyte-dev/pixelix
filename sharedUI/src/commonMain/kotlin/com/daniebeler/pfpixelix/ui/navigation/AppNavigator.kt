@@ -1,7 +1,5 @@
 package com.daniebeler.pfpixelix.ui.navigation
 
-import co.touchlab.kermit.Logger
-import com.daniebeler.pfpixelix.domain.service.general.Session
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
@@ -15,17 +13,22 @@ class AppNavigator internal constructor(
     val reselectEvents = _reselectEvents.asSharedFlow()
     val graph = NavigationGraph()
 
+    val currentDestination: Destination
+        get() = state.currentDestination
+
     fun navigate(
         destination: Destination,
         options: NavigationOptions.() -> Unit = {},
     ) {
         val navigationOptions = NavigationOptions().apply(options)
         val resolved = when (destination) {
-            is Destination.Profile if ((destination.userId != null &&
-                    destination.userId == activeUser) ||
-                    (destination.username != null &&
-                            destination.username == activeUserName))
-                -> {
+            is Destination.Profile if (
+                if (destination.userId != null) {
+                    destination.userId == activeUser
+                } else {
+                    destination.username != null && destination.username == activeUserName
+                }
+            ) -> {
                 Destination.HomeTabOwnProfile
             }
 

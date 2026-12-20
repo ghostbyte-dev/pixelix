@@ -8,7 +8,6 @@ import com.daniebeler.pfpixelix.domain.model.Rule
 import com.daniebeler.pfpixelix.domain.model.StatusConfiguration
 import com.daniebeler.pfpixelix.domain.repository.serializers.HtmlAsTextSerializer
 import com.daniebeler.pfpixelix.domain.service.general.DtoMappable
-import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedAccountDto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 

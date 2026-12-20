@@ -20,8 +20,8 @@ import com.daniebeler.pfpixelix.domain.service.utils.loadPaginatedListResources
 import com.daniebeler.pfpixelix.domain.service.utils.loadResource
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.VernissagePagePaginatedResponse
 import com.daniebeler.pfpixelix.ui.composables.explore.trending.TrendingRange
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
-import me.tatarka.inject.annotations.Inject
 
 @Inject
 class PixelfedExploreService(
@@ -51,6 +51,10 @@ class PixelfedExploreService(
 
     override fun searchLocations(searchText: String, countryCode: String?) = loadListResources {
         api.searchLocations(searchText).map { it.toDomain() }
+    }
+
+    override fun getPostsForPlace(id: String, slug: String) = loadResource {
+        api.getPostsForPlace(id = id, slug = slug).toDomain()
     }
 
     override fun getAllCountries(): Flow<Resource<List<Country>>> = loadResource {
@@ -108,8 +112,8 @@ class PixelfedExploreService(
         loadPagePaginatedListResources<Camera> {
             VernissagePagePaginatedResponse(
                 data = emptyList(),
-                page = page ?: 1,
-                size = size ?: 10,
+                page = page,
+                size = size,
                 total = 0
             )
         }
@@ -118,8 +122,8 @@ class PixelfedExploreService(
         loadPagePaginatedListResources<Lens> {
             VernissagePagePaginatedResponse(
                 data = emptyList(),
-                page = page ?: 1,
-                size = size ?: 10,
+                page = page,
+                size = size,
                 total = 0
             )
         }
@@ -128,8 +132,8 @@ class PixelfedExploreService(
         loadPagePaginatedListResources<Film> {
             VernissagePagePaginatedResponse(
                 data = emptyList(),
-                page = page ?: 1,
-                size = size ?: 10,
+                page = page,
+                size = size,
                 total = 0
             )
         }

@@ -5,16 +5,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.service.general.FediseaService
-import com.daniebeler.pfpixelix.domain.service.general.InstanceService
 import com.daniebeler.pfpixelix.domain.service.platform.Platform
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.ui.composables.profile.DomainSoftwareState
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import me.tatarka.inject.annotations.Inject
 
-class ServerStatsViewModel @Inject constructor(
+@ViewModelKey
+@ContributesIntoMap(AppScope::class, binding<ViewModel>())
+@Inject
+class ServerStatsViewModel(
     private val platform: Platform,
     private val fediseaService: FediseaService,
 ) : ViewModel() {
@@ -40,7 +46,7 @@ class ServerStatsViewModel @Inject constructor(
 
                 is Resource.Error -> {
                     statsState = DomainSoftwareState(
-                        error = result.message ?: "An unexpected error occurred",
+                        error = result.message,
                         fediServer = statsState.fediServer,
                         fediSoftware = statsState.fediSoftware
                     )
@@ -72,7 +78,7 @@ class ServerStatsViewModel @Inject constructor(
 
                 is Resource.Error -> {
                     DomainSoftwareState(
-                        error = result.message ?: "An unexpected error occurred",
+                        error = result.message,
                         fediServer = statsState.fediServer,
                         fediSoftware = statsState.fediSoftware
                     )

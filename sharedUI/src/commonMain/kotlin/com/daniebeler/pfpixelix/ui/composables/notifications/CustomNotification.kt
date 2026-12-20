@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.ClickableText
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -25,21 +24,24 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import coil3.compose.AsyncImage
-import com.daniebeler.pfpixelix.di.injectViewModel
 import com.daniebeler.pfpixelix.domain.model.Notification
 import com.daniebeler.pfpixelix.domain.model.NotificationType
 import com.daniebeler.pfpixelix.ui.composables.states.ErrorComposableDialog
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
+import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
 import com.daniebeler.pfpixelix.utils.timeAgo
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import pixelix.app.generated.resources.Res
@@ -63,7 +65,7 @@ fun CustomNotification(
     removeNotification: () -> Unit,
     index: Int,
     count: Int,
-    viewModel: CustomNotificationViewModel = injectViewModel(key = "custom-notification-viewmodel-key${notification.id}") { customNotificationViewModel }
+    viewModel: CustomNotificationViewModel = metroViewModel(key = "custom-notification-viewmodel-key${notification.id}")
 ) {
     var showImage = false
     var text: String
@@ -126,52 +128,49 @@ fun CustomNotification(
     }
 
     val annotatedText = buildAnnotatedString {
-        pushStringAnnotation(tag = "username", annotation = notification.account.id)
-        withStyle(
-            style = SpanStyle(
-                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground
+        // Without explicit styles, Text underlines links
+        val usernameStyles = TextLinkStyles(
+            SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+        )
+        withLink(LinkAnnotation.Clickable("username", usernameStyles) {
+            navController.navigate(
+                Destination.Profile(notification.account.id, notification.account.username)
             )
-        ) {
+        }) {
             append(notification.account.displayname ?: notification.account.username)
         }
-        pop()
         append(" ")
         withStyle(style = SpanStyle(color = MaterialTheme.colorScheme.onBackground)) {
             append(text)
         }
     }
 
+    val onNotificationClick = {
+        if (notification.type == NotificationType.DIRECT_MESSAGE) {
+            navController.navigate(
+                Destination.Chat(
+                    conversationId = notification.conversationId,
+                    accountId = notification.account.id
+                )
+            )
+        } else if (notification.post != null && notification.post.mediaAttachments.isEmpty()) {
+            navController.navigate(Destination.Mention(notification.post.id))
+        } else if (notification.post != null && notification.post.mediaAttachments.isNotEmpty()) {
+            navController.navigate(Destination.Post(notification.post.id))
+        } else {
+            navController.navigate(
+                Destination.Profile(
+                    notification.account.id, notification.account.username
+                )
+            )
+        }
+    }
+
     SegmentedListItem(
         shapes = ListItemDefaults.segmentedShapes(index, count),
         content = {
-            ClickableText(
-                text = annotatedText,
-                style = MaterialTheme.typography.bodyMedium,
-                onClick = { offset ->
-                    annotatedText.getStringAnnotations(
-                        tag = "username", start = offset, end = offset
-                    ).firstOrNull()?.let { annotation ->
-                        if (annotation.tag == "username") {
-                            navController.navigate(
-                                Destination.Profile(
-                                    annotation.item, notification.account.username
-                                )
-                            )
-                        }
-                    } ?: run {
-                        if (notification.post != null && notification.post.mediaAttachments.isEmpty()) {
-                            navController.navigate(Destination.Mention(notification.post.id))
-                        } else if (notification.post != null && notification.post.mediaAttachments.isNotEmpty()) {
-                            navController.navigate(Destination.Post(notification.post.id))
-                        } else if (notification.post == null) {
-                            navController.navigate(
-                                Destination.Profile(
-                                    notification.account.id, notification.account.username
-                                )
-                            )
-                        }
-                    }
-                })
+            // Clicks next to the username are handled by the list item
+            Text(text = annotatedText, style = MaterialTheme.typography.bodyMedium)
         },
         supportingContent = {
             if (notification.type == NotificationType.FOLLOW_REQUEST && viewModel.capabilities.value.notification.supportsFollowRequestActions) {
@@ -276,17 +275,7 @@ fun CustomNotification(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
         onClick = {
-            if (notification.post != null && notification.post.mediaAttachments.isEmpty()) {
-                navController.navigate(Destination.Mention(notification.post.id))
-            } else if (notification.post != null && notification.post.mediaAttachments.isNotEmpty()) {
-                navController.navigate(Destination.Post(notification.post.id))
-            } else if (notification.post == null) {
-                navController.navigate(
-                    Destination.Profile(
-                        notification.account.id, notification.account.username
-                    )
-                )
-            }
+            onNotificationClick()
         })
 
 

@@ -4,7 +4,9 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
 import co.touchlab.kermit.Logger
 import com.daniebeler.pfpixelix.MyApplication
@@ -13,9 +15,10 @@ import com.daniebeler.pfpixelix.domain.service.preferences.UserPreferences
 import com.daniebeler.pfpixelix.utils.KmpContext
 import com.daniebeler.pfpixelix.utils.KmpUri
 import com.daniebeler.pfpixelix.widget.notifications.NotificationWidgetReceiver
+import dev.zacsweers.metro.Inject
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.path
-import me.tatarka.inject.annotations.Inject
+import org.unifiedpush.android.connector.UnifiedPush
 import java.io.File
 
 @Inject
@@ -73,15 +76,6 @@ actual class Platform actual constructor(
 
     actual fun dismissBrowser() {}
 
-    actual fun getAppVersion(): String {
-        return try {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        } catch (e: Throwable) {
-            Logger.e("appVersionName", e)
-            null
-        }.orEmpty()
-    }
-
     actual fun pinWidget() {
         val appWidgetManager = AppWidgetManager.getInstance(context)
         val myProvider = ComponentName(context, NotificationWidgetReceiver::class.java)
@@ -89,5 +83,45 @@ actual class Platform actual constructor(
         if (appWidgetManager.isRequestPinAppWidgetSupported) {
             appWidgetManager.requestPinAppWidget(myProvider, null, null)
         }
+    }
+
+    actual suspend fun hasPushNotificationPermission(): Boolean {
+        val test = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        Logger.d(tag = "notificationSettings") {
+            "permission: $test"
+        }
+        return test
+    }
+
+    actual fun openAppSettings() {
+        val intent =
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            }
+                .apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+
+        context.startActivity(intent)
+    }
+
+    actual fun clearDeliveredNotifications(accountId: String?) {
+        val nm = context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager ?: return
+        if (accountId.isNullOrEmpty()) {
+            nm.cancelAll()
+            return
+        }
+        val activeNotifications = nm.activeNotifications ?: return
+        for (sbn in activeNotifications) {
+            val extras = sbn.notification?.extras
+            val notifAccountId = extras?.getString("account_id") ?: sbn.tag
+            if (notifAccountId == accountId) {
+                nm.cancel(sbn.tag, sbn.id)
+            }
+        }
+    }
+
+    actual fun unregisterPushNotifications(accountKey: String) {
+        UnifiedPush.unregister(context, accountKey)
     }
 }

@@ -161,7 +161,7 @@
     <string name="select_recipient">Välj mottagare</string>
     <string name="new_direct_message">Nytt Direktmeddelande</string>
     <string name="warning">Varning</string>
-    <string name="direct_messages_encryption_description">Direktmeddelanden på Pixelfed är inte end-to-end krypterade. Var försiktig när du delar känslig data.</string>
+    <string name="direct_messages_encryption_description">Direktmeddelanden på Fediversum är inte end-to-end-krypterade. Var försiktig när du delar känsliga uppgifter.</string>
     <string name="confirm">Bekräfta</string>
     <string name="beginning_of_chat_note">Detta är början på din chatt med den här användaren. Glöm inte att vara respektfull.</string>
     <string name="rate_us">Betygsätt oss</string>
@@ -451,4 +451,5 @@
     <string name="group_details">Gruppdetaljer</string>
     <string name="members">Medlemmar</string>
     <string name="this_message_was_deleted_by_the_user">Detta meddelande raderades av användaren.</string>
+    <string name="show_new_post_button">Visa knapp för nytt inlägg i navigeringsfältet</string>
 </resources>

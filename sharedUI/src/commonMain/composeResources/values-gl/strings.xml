@@ -168,7 +168,7 @@
     <string name="select_recipient">Seleccionar correspondente</string>
     <string name="new_direct_message">Nova mensaxe directa</string>
     <string name="warning">Aviso</string>
-    <string name="direct_messages_encryption_description">"As mensaxes directas en Pixelfed non están cifradas de extremo a extremo. Pon coidado se compartes datos sensibles."</string>
+    <string name="direct_messages_encryption_description">As mensaxes directas en Pixelfed non están cifradas de extremo a extremo. Pon coidado se compartes datos sensibles.</string>
     <string name="confirm">Confirmar</string>
     <string name="beginning_of_chat_note">Aquí comeza a túa conversa con esta usuaria. Mantede o respecto entre vós.</string>
     <string name="rate_us">Valóranos</string>

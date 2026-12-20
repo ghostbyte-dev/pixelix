@@ -113,6 +113,7 @@ jobs:
           apt-get install -y openjdk-21-jdk-headless gh
           update-alternatives --set java /usr/lib/jvm/java-21-openjdk-amd64/bin/java
           sed -i -e '/jetbrains/d' -e '/foojay/d' settings.gradle.kts
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Decode keystore
         run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > androidApp/release.keystore
@@ -131,7 +132,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           gh release upload "$TAG" "pixelix_${TAG}.apk" --clobber
   flatpak:
     needs: fastlane
@@ -145,6 +145,8 @@ jobs:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
+      - name: Mark workspace safe for Git
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - run: |

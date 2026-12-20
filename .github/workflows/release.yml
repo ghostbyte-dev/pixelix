@@ -72,7 +72,7 @@ jobs:
           echo "Resolved TAG: $TAG"
 
       - uses: actions/checkout@v4
-
+      - uses: gradle/actions/setup-gradle@v4
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.4'
@@ -154,9 +154,9 @@ jobs:
           ./gradlew -Dgradle.user.home="$GRADLE_HOME" :desktopApp:createDistributable :captureFlatpakSources
       - uses: flathub-infra/flatpak-github-actions/flatpak-builder@master
         with:
-         bundle: pixelix_${{ env.TAG }}.flatpak
-         manifest-path: ./flatpak-assets/dev.ghostbyte.pixelix.yml
-         cache-key: flatpak-builder-${{ github.sha }}
+          bundle: pixelix_${{ env.TAG }}.flatpak
+          manifest-path: ./flatpak-assets/dev.ghostbyte.pixelix.yml
+          cache-key: flatpak-builder-${{ github.sha }}
 
       - name: Upload Flatpak to Release
         env:

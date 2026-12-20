@@ -25,6 +25,8 @@ import platform.UserNotifications.UNAuthorizationOptionSound
 import platform.UserNotifications.UNUserNotificationCenter
 import kotlin.coroutines.resume
 
+private const val PUSH_RELAY_BASE_URL = "https://push.pixelix.social"
+
 object ApnsTokenHolder {
     private val _token = MutableStateFlow<String?>(null)
     val token: StateFlow<String?> = _token
@@ -107,7 +109,7 @@ private suspend fun subscribeEndpoint(
     keys: WebPushKeyPair,
     credentials: Credentials
 ): Boolean {
-    val endpoint = "https://vernissage-relay.fly.dev/push/${keys.environment}/$apnsToken/${keys.subscriptionId}"
+    val endpoint = "$PUSH_RELAY_BASE_URL/push/${keys.environment}/$apnsToken/${keys.subscriptionId}"
     Logger.d(tag = "PixelixPush") { "Subscribing push endpoint for ${credentials.key()}: $endpoint" }
 
     var succeeded = false

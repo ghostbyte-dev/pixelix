@@ -148,7 +148,9 @@ jobs:
       - name: Mark workspace safe for Git
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
+        with:
+          distribution: zulu
+          java-version: 21
       - run: |
           GRADLE_HOME=$(mktemp -d)
           ./gradlew -Dgradle.user.home="$GRADLE_HOME" :desktopApp:createDistributable :captureFlatpakSources

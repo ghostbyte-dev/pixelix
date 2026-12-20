@@ -58,7 +58,7 @@ fun ConversationElementComposable(
     }
 
     val isUnread = conversation.unread || conversation.unreadCount > 0
-    val unreadGreen = Color(0xFF4CAF50)
+    val unreadColor = MaterialTheme.colorScheme.primary
 
     val otherAccounts = conversation.accounts
         .filter { it.id != currentAccountId }
@@ -176,7 +176,7 @@ fun ConversationElementComposable(
             if (formattedTime.isNotEmpty()) {
                 Text(
                     text = formattedTime,
-                    color = if (isUnread && !conversation.isMuted) unreadGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (isUnread && !conversation.isMuted) unreadColor else MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = if (isUnread && !conversation.isMuted) FontWeight.Bold else FontWeight.Normal
                 )
@@ -195,7 +195,7 @@ fun ConversationElementComposable(
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(unreadGreen)
+                        .background(unreadColor)
                         .padding(horizontal = if (conversation.unreadCount > 0) 6.dp else 4.dp, vertical = 2.dp),
                     contentAlignment = Alignment.Center
                 ) {

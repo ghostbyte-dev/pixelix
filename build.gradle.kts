@@ -17,6 +17,6 @@ flatpakSources {
 
     targetPlatforms.set(setOf("linux-x64", "linux-arm64"))
     platformDependencies.set(setOf(
-        "org.jetbrains.compose.desktop:desktop-jvm-{platform}:1.12.0",
+        "org.jetbrains.compose.desktop:desktop-jvm-{platform}:1.13.0",
     ))
 }

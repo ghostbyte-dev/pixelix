@@ -13,8 +13,6 @@
 # Uncomment the line if you want fastlane to automatically update itself
 # update_fastlane
 
-default_platform(:android)
-
 private_lane :get_android_version_code do
   gradle_file = File.expand_path("../gradle.properties", __dir__)
   gradle_content = File.read(gradle_file)
@@ -65,7 +63,7 @@ platform :android do
       build_type: 'Release'
     )
     upload_to_play_store(
-      track: 'internal',
+      track: 'release',
       aab: 'androidApp/build/outputs/bundle/release/androidApp-release.aab',
       skip_upload_apk: true,
       release_status: 'draft'
@@ -73,7 +71,7 @@ platform :android do
   end
   lane :release do
     github_release
-#    playstore
+    playstore
   end
 end
 
@@ -105,9 +103,15 @@ platform :ios do
       export_method: "app-store"
     )
 
-    upload_to_testflight(
-      api_key: api_key,
-      skip_waiting_for_build_processing: true
+    upload_to_app_store(
+        api_key: api_key,
+        metadata_path: "./fastlane/metadata/ios",
+        skip_screenshots: true,
+        skip_metadata: false,
+        submit_for_review: false,
+        automatic_release: false,
+        precheck_include_in_app_purchases: false,
+        force: true
     )
   end
 end

@@ -63,7 +63,7 @@ platform :android do
       build_type: 'Release'
     )
     upload_to_play_store(
-      track: 'release',
+      track: 'production',
       aab: 'androidApp/build/outputs/bundle/release/androidApp-release.aab',
       skip_upload_apk: true,
       release_status: 'draft'

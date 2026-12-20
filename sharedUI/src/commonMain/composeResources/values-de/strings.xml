@@ -386,6 +386,7 @@
     <string name="value">Wert</string>
     <string name="content_settings">Einstellungen für Inhalte</string>
     <string name="new_post_settings">Einstellungen für neue Beiträge</string>
+    <string name="show_new_post_button">Button für neuen Beitrag in der Navigationsleiste anzeigen</string>
     <string name="use_dynamic_colors">Dynamische Farben verwenden</string>
     <string name="default_timeline_tab">Standard-Tab für die Timeline</string>
     <string name="categories">Kategorien</string>

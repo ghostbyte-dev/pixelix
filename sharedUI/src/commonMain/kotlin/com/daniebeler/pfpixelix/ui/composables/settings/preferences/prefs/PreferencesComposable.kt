@@ -46,6 +46,7 @@ import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.MoreSettingsPref
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.NotificationSettingsPref
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.RepostSettingsPref
+import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.ShowNewPostButtonPref
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.SwipeBetweenTimelines
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.ThemePref
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.UseInAppBrowserPref
@@ -164,6 +165,7 @@ fun PreferencesComposable(
             )
             Spacer(modifier = Modifier.height(6.dp))
 
+            ShowNewPostButtonPref()
             CaptionTemplate(viewModel.suggestionsManager)
             DefaultVisibilityPref(viewModel.capabilities.value)
             if (viewModel.capabilities.value.newPost.supportLicenses) {

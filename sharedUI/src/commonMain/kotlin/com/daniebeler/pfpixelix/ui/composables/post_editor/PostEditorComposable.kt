@@ -106,9 +106,15 @@ fun PostEditorComposable(
     LaunchedEffect(viewModel, navController) {
         viewModel.navigationEffects.collect { effect ->
             when (effect) {
-                PostEditorNavigationEffect.PostCreated -> navController.navigate(Destination.HomeTabOwnProfile) {
-                    launchSingleTop = true
-                    restoreState = true
+                PostEditorNavigationEffect.PostCreated -> {
+                    // Opened on top of another screen: don't leave the finished editor there
+                    if (navController.currentDestination is Destination.NewPost) {
+                        navController.popBackStack()
+                    }
+                    navController.navigate(Destination.HomeTabOwnProfile) {
+                        launchSingleTop = true
+                        restoreState = true
+                    }
                 }
 
                 is PostEditorNavigationEffect.PostUpdated -> {

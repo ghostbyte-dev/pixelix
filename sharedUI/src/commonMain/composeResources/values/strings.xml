@@ -382,6 +382,7 @@
     <string name="content_settings">Content settings</string>
     <string name="app_customization">App customization</string>
     <string name="new_post_settings">New post settings</string>
+    <string name="show_new_post_button">Show new post button in navigation bar</string>
     <string name="use_dynamic_colors">Use dynamic colors</string>
     <string name="default_timeline_tab">Default timeline tab</string>
     <string name="editors_choice_accounts">Editors choice: Accounts</string>

@@ -90,11 +90,13 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import pixelix.app.generated.resources.Res
+import pixelix.app.generated.resources.add_circle
 import pixelix.app.generated.resources.bookmark
 import pixelix.app.generated.resources.default_avatar
 import pixelix.app.generated.resources.home
 import pixelix.app.generated.resources.house
 import pixelix.app.generated.resources.house_strong
+import pixelix.app.generated.resources.new_post
 import pixelix.app.generated.resources.notifications
 import pixelix.app.generated.resources.notifications_strong
 import pixelix.app.generated.resources.profile
@@ -454,6 +456,9 @@ private fun BottomBarFloating(
     var avatar by remember { mutableStateOf<String?>(null) }
     val appComponent = LocalAppComponent.current
     val unreadCount by appComponent.notificationBadgeState.count.collectAsState()
+    val showNewPostButton by appComponent.preferences.showNewPostButtonInNavBarFlow.collectAsState(
+        appComponent.preferences.showNewPostButtonInNavBar
+    )
     LaunchedEffect(Unit) {
         val authService = appComponent.authService
         authService.activeUser.map { authService.getCurrentSession() }.collect {
@@ -474,7 +479,20 @@ private fun BottomBarFloating(
             fabContainerColor = MaterialTheme.colorScheme.error
         )
     ) {
-        HomeTab.entries.forEachIndexed { _, tab ->
+        HomeTab.entries.forEach { tab ->
+            // Not a tab: opens the editor on top of the current screen
+            if (tab == HomeTab.Notifications && showNewPostButton) {
+                IconButton(onClick = {
+                    navController.navigate(Destination.NewPost()) { launchSingleTop = true }
+                }) {
+                    Icon(
+                        imageVector = vectorResource(Res.drawable.add_circle),
+                        modifier = Modifier.size(28.dp),
+                        contentDescription = stringResource(Res.string.new_post)
+                    )
+                }
+            }
+
             val isSelected = currentDestination == tab.destination
 
 

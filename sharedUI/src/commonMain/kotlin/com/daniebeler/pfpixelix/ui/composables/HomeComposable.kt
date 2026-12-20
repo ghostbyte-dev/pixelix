@@ -91,6 +91,9 @@ fun HomeComposable(
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
     val appComponent = LocalAppComponent.current
+    val isNewPostButtonInNavBar by appComponent.preferences.showNewPostButtonInNavBarFlow.collectAsState(
+        appComponent.preferences.showNewPostButtonInNavBar
+    )
 
     if (!viewModel.hasRequestedPushPermission) {
         PushPermissionRequester {
@@ -120,20 +123,22 @@ fun HomeComposable(
                             )
                         }
 
-                        IconButton(onClick = {
-                            navController.navigate(Destination.HomeTabNewPost()) {
-                                launchSingleTop = true
-                                restoreState = false
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    inclusive = false
-                                    saveState = true
+                        if (!isNewPostButtonInNavBar) {
+                            IconButton(onClick = {
+                                navController.navigate(Destination.HomeTabNewPost()) {
+                                    launchSingleTop = true
+                                    restoreState = false
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        inclusive = false
+                                        saveState = true
+                                    }
                                 }
+                            }) {
+                                Icon(
+                                    imageVector = vectorResource(Res.drawable.add_circle),
+                                    contentDescription = "New Post"
+                                )
                             }
-                        }) {
-                            Icon(
-                                imageVector = vectorResource(Res.drawable.add_circle),
-                                contentDescription = "New Post"
-                            )
                         }
 
                         if (viewModel.capabilities.value.general.supportsDMs) {

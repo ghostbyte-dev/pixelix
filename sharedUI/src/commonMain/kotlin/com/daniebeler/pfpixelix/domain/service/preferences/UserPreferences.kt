@@ -112,6 +112,9 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
     var showDirectMessagesWarning by boolean("k_show_direct_messages_warning", true)
     val showDirectMessagesWarningFlow = booleanFlow("k_show_direct_messages_warning", true)
 
+    var showNewPostButtonInNavBar by boolean("k_show_new_post_button_in_nav_bar", false)
+    val showNewPostButtonInNavBarFlow = booleanFlow("k_show_new_post_button_in_nav_bar", false)
+
     var captionTemplate by string("k_caption_template", "")
     val captionTemplateFlow = stringFlow("k_caption_template", "")
 

@@ -67,7 +67,7 @@ fun DefaultLicensePref(
         desc = state.value?.name ?: "No default license",
         trailingContent = null,
         onClick = { showAlert.value = true },
-        shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
+        shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
     )
 }
 

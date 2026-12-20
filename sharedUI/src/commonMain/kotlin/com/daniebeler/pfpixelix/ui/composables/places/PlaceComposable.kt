@@ -111,14 +111,8 @@ fun PlaceComposable(
                 refreshable = false,
                 itemGetsDeleted = { },
                 postGetsUpdated = { },
-                staggeredGridState = staggeredGridState,
-                before = {
-                    viewModel.postsForPlaceState.coordinates?.let { coords ->
-                        MapComposable(
-                            lat = coords.latitude, lon = coords.longitude
-                        )
-                    }
-                })
+                staggeredGridState = staggeredGridState
+            )
         }
     }
 }

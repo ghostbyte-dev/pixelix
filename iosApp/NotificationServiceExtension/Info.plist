@@ -16,6 +16,8 @@
 	<string>$(PRODUCT_PACKAGE_TYPE)</string>
 	<key>CFBundleShortVersionString</key>
 	<string>@APP_VERSION_NAME@</string>
+    <key>CFBundleDisplayName</key>
+    <string>Notification Service Extension</string>
 	<key>CFBundleVersion</key>
 	<string>@APP_VERSION_CODE@</string>
 	<key>NSExtension</key>

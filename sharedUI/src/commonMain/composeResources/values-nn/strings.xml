@@ -418,4 +418,15 @@
     <string name="description">Skildring</string>
     <string name="create">Opprett</string>
     <string name="collection_created">Samling oppretta</string>
+    <string name="inbox">Innboks</string>
+    <string name="primary">Primær</string>
+    <string name="requests">Førespurnadar</string>
+    <string name="hidden">Skjult</string>
+    <string name="accept">Godta</string>
+    <string name="no_conversations">Ingen samtalar enno</string>
+    <string name="no_message_requests">Ingen meldingsførespurnadar</string>
+    <string name="no_hidden_conversations">Ingen skjulte samtalar</string>
+    <string name="hide_conversation">Skjul samtale</string>
+    <string name="conversation_hidden">Samtale skjult</string>
+    <string name="mute_conversation">Demp samtale</string>
 </resources>

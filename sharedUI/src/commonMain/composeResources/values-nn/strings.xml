@@ -429,4 +429,14 @@
     <string name="hide_conversation">Skjul samtale</string>
     <string name="conversation_hidden">Samtale skjult</string>
     <string name="mute_conversation">Demp samtale</string>
+    <string name="conversation_muted">Samtale dempa</string>
+    <string name="group_details">Gruppedetaljar</string>
+    <string name="members">Medlemmar</string>
+    <string name="yesterday">I går</string>
+    <string name="this_message_was_deleted_by_the_user">Denne meldinga er blitt sletta av brukaren.</string>
+    <string name="show_new_post_button">Vis knappen for nytt innlegg i navigeringsfeltet</string>
+    <string name="notification_settings">Varslingsinnstillingar</string>
+    <string name="text_size">Skriftstorleik</string>
+    <string name="text_size_small">Liten</string>
+    <string name="text_size_normal">Normal</string>
 </resources>

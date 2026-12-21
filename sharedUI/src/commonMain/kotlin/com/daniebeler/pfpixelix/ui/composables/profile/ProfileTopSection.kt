@@ -1,10 +1,8 @@
 package com.daniebeler.pfpixelix.ui.composables.profile
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -208,7 +205,7 @@ fun ProfileTopSection(
                                         isMuteInfoAlertOpen = true
                                     }
                                 } else {
-                                    {}
+                                    null
                                 })
                         }
 
@@ -378,15 +375,15 @@ private fun ProfileBadge(
     color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     onClick: (() -> Unit)? = null
 ) {
-    var baseModifier = Modifier.border(BorderStroke(1.dp, color), shape = RoundedCornerShape(8.dp))
-
-    if (onClick != null) {
-        baseModifier = baseModifier.clickable(onClick = onClick)
-    }
-
-    Box(
-        modifier = baseModifier.padding(horizontal = 6.dp)
-    ) {
-        Text(text = text, style = MaterialTheme.typography.labelSmall, color = color)
-    }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = color,
+        maxLines = 1,
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(color.copy(alpha = 0.12f))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 8.dp, vertical = 3.dp)
+    )
 }

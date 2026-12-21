@@ -33,6 +33,11 @@ fun VernissageDirectMessageDto.toDomain(
     val statusId = this.status?.id?.takeIf { it.isNotBlank() } ?: this.id
     val isDeleted = !this.deletedAt.isNullOrBlank() || !this.status?.deletedAt.isNullOrBlank()
 
+    // The count can lag behind the user's own like, so count that one at least
+    val likesCount = this.status?.let { status ->
+        if (status.favourited) maxOf(status.favouritesCount, 1) else status.favouritesCount
+    } ?: 0
+
     return Message(
         hidden = this.status?.sensitive ?: false,
         id = statusId,
@@ -47,6 +52,7 @@ fun VernissageDirectMessageDto.toDomain(
         senderName = senderName,
         senderAvatar = this.author.avatar,
         timestamp = timestamp,
-        isDeleted = isDeleted
+        isDeleted = isDeleted,
+        likesCount = likesCount
     )
 }

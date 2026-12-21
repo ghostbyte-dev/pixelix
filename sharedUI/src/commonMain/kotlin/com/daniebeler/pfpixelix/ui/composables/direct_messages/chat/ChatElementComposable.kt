@@ -51,6 +51,7 @@ import coil3.size.Precision
 import coil3.size.Size
 import com.daniebeler.pfpixelix.domain.model.Message
 import com.daniebeler.pfpixelix.ui.composables.hashtagMentionText.HashtagsMentionsTextView
+import com.daniebeler.pfpixelix.ui.composables.post.HeartRedColor
 import com.daniebeler.pfpixelix.ui.composables.post.VideoPlayerContent
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
@@ -66,6 +67,8 @@ import pixelix.app.generated.resources.close
 import pixelix.app.generated.resources.default_avatar
 import pixelix.app.generated.resources.delete
 import pixelix.app.generated.resources.delete_message
+import pixelix.app.generated.resources.heart_filled
+import pixelix.app.generated.resources.likes_
 import pixelix.app.generated.resources.this_action_cannot_be_undone
 import pixelix.app.generated.resources.this_message_was_deleted_by_the_user
 import pixelix.app.generated.resources.trash
@@ -82,6 +85,7 @@ fun ChatElementComposable(
     senderName: String = "",
     senderAvatar: String = "",
     deleteMessage: () -> Unit,
+    onLikesClick: () -> Unit,
     navController: AppNavigator
 ) {
     val showDeleteMessageDialog = remember { mutableStateOf(false) }
@@ -95,6 +99,7 @@ fun ChatElementComposable(
     val contentAlignment = if (message.isAuthor) Alignment.TopEnd else Alignment.TopStart
 
     val hasMedia = message.media != null
+    val showLikes = message.likesCount > 0 && !message.isDeleted
     var isSingleLineBubble by remember(message.id, message.text, hasMedia) { mutableStateOf(!hasMedia) }
     val isPill = isSingleLineBubble && !hasMedia
     val normalCorner = if (isPill) CornerSize(50) else CornerSize(20.dp)
@@ -161,79 +166,89 @@ fun ChatElementComposable(
                         modifier = Modifier.padding(bottom = 2.dp, start = 4.dp)
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .clip(bubbleShape)
-                        .background(color = backgroundColor)
-                        .combinedClickable(
-                            onClick = {},
-                            onLongClick = {
-                                if (message.isAuthor && !message.isDeleted) {
-                                    showDeleteMessageDialog.value = true
+                Box {
+                    Box(
+                        modifier = Modifier
+                            .padding(bottom = if (showLikes) LikesBadgeOverhang else 0.dp)
+                            .clip(bubbleShape)
+                            .background(color = backgroundColor)
+                            .combinedClickable(
+                                onClick = {},
+                                onLongClick = {
+                                    if (message.isAuthor && !message.isDeleted) {
+                                        showDeleteMessageDialog.value = true
+                                    }
+                                }
+                            )
+                            .padding(horizontal = horizontalPadding, vertical = verticalPadding)
+                    ) {
+                        if (message.isDeleted) {
+                            Column {
+                                Text(
+                                    text = stringResource(Res.string.this_message_was_deleted_by_the_user),
+                                    fontStyle = FontStyle.Italic,
+                                    color = textColor.copy(alpha = 0.8f),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                if (messageTime.isNotEmpty()) {
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        text = messageTime,
+                                        color = textColor.copy(alpha = 0.72f),
+                                        fontSize = 10.sp,
+                                        lineHeight = 12.sp,
+                                        modifier = Modifier.align(Alignment.End)
+                                    )
                                 }
                             }
-                        )
-                        .padding(horizontal = horizontalPadding, vertical = verticalPadding)
-                ) {
-                    if (message.isDeleted) {
-                        Column {
-                            Text(
-                                text = stringResource(Res.string.this_message_was_deleted_by_the_user),
-                                fontStyle = FontStyle.Italic,
-                                color = textColor.copy(alpha = 0.8f),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            if (messageTime.isNotEmpty()) {
-                                Spacer(Modifier.height(2.dp))
-                                Text(
-                                    text = messageTime,
-                                    color = textColor.copy(alpha = 0.72f),
-                                    fontSize = 10.sp,
-                                    lineHeight = 12.sp,
-                                    modifier = Modifier.align(Alignment.End)
-                                )
-                            }
-                        }
-                    } else {
-                        Column {
-                            message.media?.let { media ->
-                                MessageMedia(
-                                    media = media,
-                                    type = message.type,
-                                    onClick = { showMediaDialog = message },
-                                    volumeOn = volumeOn,
-                                    onToggleVolume = { volumeOn = !volumeOn },
-                                    textColor = textColor
-                                )
-                                Spacer(Modifier.height(4.dp))
-                            }
+                        } else {
+                            Column {
+                                message.media?.let { media ->
+                                    MessageMedia(
+                                        media = media,
+                                        type = message.type,
+                                        onClick = { showMediaDialog = message },
+                                        volumeOn = volumeOn,
+                                        onToggleVolume = { volumeOn = !volumeOn },
+                                        textColor = textColor
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                }
 
-                            if (message.text.isNotBlank()) {
-                                MessageTextWithTime(
-                                    text = message.text,
-                                    time = messageTime,
-                                    textColor = textColor,
-                                    linkColor = linkColor,
-                                    hasMedia = hasMedia,
-                                    onSingleLineBubbleChanged = { singleLine ->
-                                        if (isSingleLineBubble != singleLine) {
-                                            isSingleLineBubble = singleLine
-                                        }
-                                    },
-                                    onOpenUrl = {},
-                                    modifier = if (hasMedia) Modifier.fillMaxWidth() else Modifier,
-                                    navController = navController
-                                )
-                            } else if (messageTime.isNotEmpty()) {
-                                Text(
-                                    text = messageTime,
-                                    color = textColor.copy(alpha = 0.72f),
-                                    fontSize = 10.sp,
-                                    lineHeight = 12.sp,
-                                    modifier = Modifier.align(Alignment.End)
-                                )
+                                if (message.text.isNotBlank()) {
+                                    MessageTextWithTime(
+                                        text = message.text,
+                                        time = messageTime,
+                                        textColor = textColor,
+                                        linkColor = linkColor,
+                                        hasMedia = hasMedia,
+                                        onSingleLineBubbleChanged = { singleLine ->
+                                            if (isSingleLineBubble != singleLine) {
+                                                isSingleLineBubble = singleLine
+                                            }
+                                        },
+                                        onOpenUrl = {},
+                                        modifier = if (hasMedia) Modifier.fillMaxWidth() else Modifier,
+                                        navController = navController
+                                    )
+                                } else if (messageTime.isNotEmpty()) {
+                                    Text(
+                                        text = messageTime,
+                                        color = textColor.copy(alpha = 0.72f),
+                                        fontSize = 10.sp,
+                                        lineHeight = 12.sp,
+                                        modifier = Modifier.align(Alignment.End)
+                                    )
+                                }
                             }
                         }
+                    }
+                    if (showLikes) {
+                        LikesBadge(
+                            likesCount = message.likesCount,
+                            onClick = onLikesClick,
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 8.dp)
+                        )
                     }
                 }
             }
@@ -270,6 +285,40 @@ fun ChatElementComposable(
 
         showMediaDialog?.let {
             MediaDialogChat(it, volumeOn = volumeOn, onToggleVolume = { volumeOn = !volumeOn }, closeDialog = { showMediaDialog = null })
+        }
+    }
+}
+
+/** How far the likes badge hangs out below the message bubble. */
+private val LikesBadgeOverhang = 18.dp
+
+@Composable
+private fun LikesBadge(likesCount: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.background)
+            .padding(1.5.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = vectorResource(Res.drawable.heart_filled),
+            contentDescription = stringResource(Res.string.likes_),
+            tint = HeartRedColor,
+            modifier = Modifier.size(15.dp)
+        )
+        if (likesCount > 1) {
+            Text(
+                text = likesCount.toString(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp,
+                lineHeight = 14.sp
+            )
         }
     }
 }

@@ -71,6 +71,7 @@ import com.daniebeler.pfpixelix.domain.service.platform.PlatformFeatures
 import com.daniebeler.pfpixelix.ui.composables.MaxWidthTopBar
 import com.daniebeler.pfpixelix.ui.composables.states.ErrorComposable
 import com.daniebeler.pfpixelix.ui.composables.states.ErrorComposableDialog
+import com.daniebeler.pfpixelix.ui.composables.post.LikesBottomSheet
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
 import com.daniebeler.pfpixelix.ui.composables.widgets.CustomPullToRefreshBox
 import com.daniebeler.pfpixelix.ui.composables.widgets.InfiniteListHandler
@@ -119,6 +120,10 @@ fun ChatComposable(
     val suggestionsState by viewModel.hashtagMentionsSuggestionsManager.suggestionsState.collectAsStateWithLifecycle()
     val capabilities by viewModel.capabilities.collectAsState()
     val groupBottomSheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+    )
+    val likesBottomSheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
     )
@@ -249,6 +254,7 @@ fun ChatComposable(
                                                     senderName = senderName,
                                                     senderAvatar = senderAvatar,
                                                     deleteMessage = { viewModel.deleteMessage(message.id) },
+                                                    onLikesClick = { viewModel.showLikedBy(message) },
                                                     navController = navController
                                                 )
                                             }
@@ -701,6 +707,21 @@ fun ChatComposable(
                         }
                     }
                 }
+            }
+        }
+
+        viewModel.likedByState?.let { likedByState ->
+            ModalBottomSheet(
+                onDismissRequest = { viewModel.hideLikedBy() },
+                sheetState = likesBottomSheetState
+            ) {
+                LikesBottomSheet(
+                    likedByState = likedByState,
+                    onAccountClick = { account ->
+                        viewModel.hideLikedBy()
+                        navController.navigate(Destination.Profile(account.id, account.acct))
+                    }
+                )
             }
         }
 

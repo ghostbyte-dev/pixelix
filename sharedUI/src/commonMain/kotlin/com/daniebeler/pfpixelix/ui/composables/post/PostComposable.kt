@@ -986,7 +986,12 @@ private fun PostBottomSheet(
                 )
             }
 
-            BottomSheetType.Likes -> LikesBottomSheet(viewModel, navController)
+            BottomSheetType.Likes -> LikesBottomSheet(
+                likedByState = viewModel.likedByState,
+                onAccountClick = { account ->
+                    navController.navigate(Destination.Profile(account.id, account.acct))
+                }
+            )
             BottomSheetType.None -> {}
         }
     }

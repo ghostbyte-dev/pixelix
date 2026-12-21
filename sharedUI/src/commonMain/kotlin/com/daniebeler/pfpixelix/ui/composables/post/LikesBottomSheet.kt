@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -26,8 +25,6 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.daniebeler.pfpixelix.domain.model.Account
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
-import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
-import com.daniebeler.pfpixelix.ui.navigation.Destination
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import pixelix.app.generated.resources.Res
@@ -37,11 +34,12 @@ import pixelix.app.generated.resources.no_likes_yet
 
 @Composable
 fun LikesBottomSheet(
-    viewModel: PostViewModel, navController: AppNavigator
+    likedByState: LikedByState,
+    onAccountClick: (Account) -> Unit
 ) {
     Column(
         Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .padding(12.dp)
     ) {
         Text(
@@ -52,19 +50,19 @@ fun LikesBottomSheet(
         HorizontalDivider(Modifier.padding(12.dp))
 
         LazyColumn {
-            items(viewModel.likedByState.likedBy, key = {
+            items(likedByState.likedBy, key = {
                 it.id
             }) { account ->
-                LikedByAccountElement(account, navController)
+                LikedByAccountElement(account, onClick = { onAccountClick(account) })
             }
 
-            if (viewModel.likedByState.isLoading) {
+            if (likedByState.isLoading) {
                 item {
                     LoadingComposable()
                 }
             }
 
-            if (!viewModel.likedByState.isLoading && viewModel.likedByState.likedBy.isEmpty()) {
+            if (!likedByState.isLoading && likedByState.likedBy.isEmpty()) {
                 item {
                     Row(
                         Modifier
@@ -72,7 +70,7 @@ fun LikesBottomSheet(
                             .fillMaxWidth(),
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        Text(text = stringResource(Res.string.no_likes_yet))
+                        Text(text = likedByState.error.ifEmpty { stringResource(Res.string.no_likes_yet) })
                     }
                 }
             }
@@ -81,14 +79,12 @@ fun LikesBottomSheet(
 }
 
 @Composable
-private fun LikedByAccountElement(account: Account, navController: AppNavigator) {
+private fun LikedByAccountElement(account: Account, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .fillMaxWidth()
-            .clickable {
-                navController.navigate(Destination.Profile(account.id, account.acct))
-            }, verticalAlignment = Alignment.CenterVertically
+            .clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically
     ) {
         AsyncImage(
             model = account.avatar,

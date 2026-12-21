@@ -17,6 +17,7 @@ import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesService
 import com.daniebeler.pfpixelix.domain.service.general.Session
 import com.daniebeler.pfpixelix.domain.service.suggestions.HashtagMentionsSuggestionsManager
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
+import com.daniebeler.pfpixelix.ui.composables.post.LikedByState
 import com.daniebeler.pfpixelix.ui.events.PushNotificationIntentHandler
 import com.daniebeler.pfpixelix.utils.toKmpUri
 import dev.zacsweers.metro.ContributesIntoMap
@@ -24,6 +25,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import io.github.vinceglb.filekit.PlatformFile
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -50,6 +52,11 @@ class ChatViewModel(
     var newMessageState by mutableStateOf(NewMessageState())
     var selectedImage by mutableStateOf<PlatformFile?>(null)
         private set
+
+    /** Who liked the message whose likes sheet is open, or null while the sheet is closed. */
+    var likedByState by mutableStateOf<LikedByState?>(null)
+        private set
+    private var likedByJob: Job? = null
 
     val canSendMessage: Boolean
         get() = chatState.conversationId != null && newMessage.text.length <= 500 &&
@@ -353,6 +360,23 @@ class ChatViewModel(
                 }
             }
         }.launchIn(viewModelScope)
+    }
+
+    fun showLikedBy(message: Message) {
+        likedByJob?.cancel()
+        likedByState = LikedByState(isLoading = true)
+        likedByJob = directMessagesService.getLikedBy(message).onEach { result ->
+            likedByState = when (result) {
+                is Resource.Success -> LikedByState(likedBy = result.data)
+                is Resource.Error -> LikedByState(error = result.message)
+                is Resource.Loading -> LikedByState(isLoading = true)
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun hideLikedBy() {
+        likedByJob?.cancel()
+        likedByState = null
     }
 
     fun hideConversation(onSuccess: (() -> Unit)? = null) {

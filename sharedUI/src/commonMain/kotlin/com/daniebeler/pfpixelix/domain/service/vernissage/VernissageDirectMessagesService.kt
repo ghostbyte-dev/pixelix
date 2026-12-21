@@ -362,6 +362,10 @@ class VernissageDirectMessagesService(
         )
     }
 
+    override fun getLikedBy(message: Message) = loadResource<List<Account>> {
+        api.getFavourited(message.id).data.map { it.toDomain() }
+    }
+
     override fun deleteMessage(conversationId: String, messageId: String) = loadResource<Boolean> {
         api.deletePost(messageId)
         true

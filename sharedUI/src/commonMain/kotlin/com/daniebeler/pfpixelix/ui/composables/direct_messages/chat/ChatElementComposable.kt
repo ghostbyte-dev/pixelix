@@ -106,6 +106,7 @@ fun ChatElementComposable(
     deleteMessage: () -> Unit,
     onToggleLike: () -> Unit,
     onLikesClick: () -> Unit,
+    openUrl: (url: String) -> Unit,
     navController: AppNavigator
 ) {
     var showMenu by remember { mutableStateOf(false) }
@@ -241,7 +242,7 @@ fun ChatElementComposable(
                                                 isSingleLineBubble = singleLine
                                             }
                                         },
-                                        onOpenUrl = {},
+                                        onOpenUrl = openUrl,
                                         modifier = if (hasMedia) Modifier.fillMaxWidth() else Modifier,
                                         navController = navController
                                     )

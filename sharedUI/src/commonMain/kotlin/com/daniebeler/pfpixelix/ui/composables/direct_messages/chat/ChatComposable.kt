@@ -257,6 +257,7 @@ fun ChatComposable(
                                                     onToggleLike = {
                                                         viewModel.toggleLike(message, onError = { snackbarPresenter(it) })
                                                     },
+                                                    openUrl = { url -> viewModel.openUrl(url) },
                                                     onLikesClick = { viewModel.showLikedBy(message) },
                                                     navController = navController
                                                 )

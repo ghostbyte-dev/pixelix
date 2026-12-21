@@ -15,6 +15,7 @@ import com.daniebeler.pfpixelix.domain.model.NewMessage
 import com.daniebeler.pfpixelix.domain.service.general.AuthService
 import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesService
 import com.daniebeler.pfpixelix.domain.service.general.Session
+import com.daniebeler.pfpixelix.domain.service.platform.Platform
 import com.daniebeler.pfpixelix.domain.service.suggestions.HashtagMentionsSuggestionsManager
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.ui.composables.post.LikedByState
@@ -37,6 +38,7 @@ import kotlinx.coroutines.launch
 class ChatViewModel(
     private val directMessagesService: DirectMessagesService,
     private val authService: AuthService,
+    private val platform: Platform,
     val hashtagMentionsSuggestionsManager: HashtagMentionsSuggestionsManager,
     pushNotificationIntentHandler: PushNotificationIntentHandler,
     session: Session
@@ -361,6 +363,10 @@ class ChatViewModel(
                 }
             }
         }.launchIn(viewModelScope)
+    }
+
+    fun openUrl(url: String) {
+        platform.openUrl(url)
     }
 
     fun toggleLike(message: Message, onError: (String) -> Unit) {

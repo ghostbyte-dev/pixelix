@@ -119,7 +119,7 @@ fun ProfileTopSection(
                             Text(
                                 text = StringFormat.groupDigits(account.postsCount),
                                 fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.titleLarge
+                                style = MaterialTheme.typography.titleMedium
                             )
                             Text(
                                 text = postsLabel,
@@ -139,7 +139,7 @@ fun ProfileTopSection(
                             Text(
                                 text = StringFormat.groupDigits(account.followersCount),
                                 fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.titleLarge
+                                style = MaterialTheme.typography.titleMedium
                             )
                             Text(
                                 text = followerLabel,
@@ -159,11 +159,11 @@ fun ProfileTopSection(
                             Text(
                                 text = StringFormat.groupDigits(account.followingCount),
                                 fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.titleLarge
+                                style = MaterialTheme.typography.titleMedium
                             )
                             Text(
                                 text = followingLabel,
-                                style = MaterialTheme.typography.labelMedium
+                                style = MaterialTheme.typography.labelSmall
                             )
                         }
                     }

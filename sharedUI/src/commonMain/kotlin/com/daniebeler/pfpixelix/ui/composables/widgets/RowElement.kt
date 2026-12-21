@@ -21,7 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.vectorResource
 
@@ -42,7 +42,7 @@ fun ButtonRowElement(
         Column(verticalArrangement = Arrangement.Center) {
             Text(text = text, color = color)
             if (smallText.isNotBlank()) {
-                Text(text = smallText, fontSize = 12.sp, lineHeight = 6.sp, color = color)
+                Text(text = smallText, style = MaterialTheme.typography.bodySmall, lineHeight = 0.5.em, color = color)
             }
         }
     }

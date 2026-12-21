@@ -27,7 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import com.daniebeler.pfpixelix.domain.service.platform.PlatformFeatures
 import com.daniebeler.pfpixelix.ui.composables.MaxWidthTopBar
 import com.daniebeler.pfpixelix.ui.composables.post.PostComposable
@@ -75,12 +75,12 @@ fun SinglePostComposable(
                     Text(
                         text = stringResource(Res.string.post),
                         fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
+                        style = MaterialTheme.typography.titleLarge
                     )
                     Text(
                         text = stringResource(
                             Res.string.by, (viewModel.postState.post?.account?.username ?: "")
-                        ), fontSize = 12.sp, lineHeight = 6.sp
+                        ), style = MaterialTheme.typography.bodySmall, lineHeight = 0.5.em
                     )
                 }
             }, navigationIcon = {

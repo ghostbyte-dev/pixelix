@@ -24,7 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import coil3.compose.AsyncImage
 import com.daniebeler.pfpixelix.domain.model.Account
 import com.daniebeler.pfpixelix.domain.model.Relationship
@@ -107,14 +107,14 @@ fun AccountListItem(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = account.shortUsername,
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = " \u2022 ${account.domain}",
                     color = MaterialTheme.colorScheme.secondary,
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
@@ -135,7 +135,7 @@ fun AccountListItem(
                         text = " \u2022 ${StringFormat.groupDigits(account.followersCount)} ${
                             pluralStringResource(Res.plurals.follower, account.followersCount)
                         }",
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -242,7 +242,7 @@ private fun AccountRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = account.displayname,
-                        lineHeight = 8.sp,
+                        lineHeight = 0.5.em,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -252,9 +252,9 @@ private fun AccountRow(
                             text = " \u2022 ${StringFormat.groupDigits(account.followersCount)} ${
                                 pluralStringResource(Res.plurals.follower, account.followersCount)
                             }",
-                            fontSize = 12.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
-                            lineHeight = 8.sp,
+                            lineHeight = 0.67.em,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -266,14 +266,14 @@ private fun AccountRow(
                 val username = account.username.substringBefore("@")
                 Text(
                     text = username,
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = " \u2022 ${account.domain}",
                     color = MaterialTheme.colorScheme.secondary,
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)

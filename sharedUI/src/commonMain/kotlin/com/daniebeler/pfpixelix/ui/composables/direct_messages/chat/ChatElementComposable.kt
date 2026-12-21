@@ -54,7 +54,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
@@ -210,8 +210,8 @@ fun ChatElementComposable(
                                     Text(
                                         text = messageTime,
                                         color = textColor.copy(alpha = 0.72f),
-                                        fontSize = 10.sp,
-                                        lineHeight = 12.sp,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        lineHeight = 1.2.em,
                                         modifier = Modifier.align(Alignment.End)
                                     )
                                 }
@@ -250,8 +250,8 @@ fun ChatElementComposable(
                                     Text(
                                         text = messageTime,
                                         color = textColor.copy(alpha = 0.72f),
-                                        fontSize = 10.sp,
-                                        lineHeight = 12.sp,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        lineHeight = 1.2.em,
                                         modifier = Modifier.align(Alignment.End)
                                     )
                                 }
@@ -434,8 +434,8 @@ private fun LikesBadge(likesCount: Int, onClick: () -> Unit, modifier: Modifier 
             Text(
                 text = likesCount.toString(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 12.sp,
-                lineHeight = 14.sp
+                style = MaterialTheme.typography.labelMedium,
+                lineHeight = 1.17.em
             )
         }
     }
@@ -492,8 +492,8 @@ private fun MessageTextWithTime(
                 Text(
                     text = time,
                     color = textColor.copy(alpha = 0.72f),
-                    fontSize = 10.sp,
-                    lineHeight = 12.sp
+                    style = MaterialTheme.typography.labelSmall,
+                    lineHeight = 1.2.em
                 )
             }
         }

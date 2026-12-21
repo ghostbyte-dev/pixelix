@@ -26,7 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import com.daniebeler.pfpixelix.ui.composables.MaxWidthTopBar
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import dev.zacsweers.metrox.viewmodel.metroViewModel
@@ -77,11 +77,11 @@ fun FollowersMainComposable(
                                     .ifBlank { viewModel.accountState.account?.shortUsername }
                                     ?: "",
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp)
+                                style = MaterialTheme.typography.titleLarge)
                             Text(
                                 text = viewModel.accountState.account?.acct ?: "",
-                                fontSize = 12.sp,
-                                lineHeight = 6.sp
+                                style = MaterialTheme.typography.bodySmall,
+                                lineHeight = 0.5.em
                             )
                         }
                     }, navigationIcon = {

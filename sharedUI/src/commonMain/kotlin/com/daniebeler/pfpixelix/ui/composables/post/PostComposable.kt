@@ -62,7 +62,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
@@ -357,7 +357,7 @@ private fun PostHeader(
                     text = post.account.displayname.orEmpty().ifBlank { post.account.username },
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    lineHeight = 8.sp,
+                    lineHeight = 0.57.em,
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 1,
                     modifier = Modifier.weight(1f, fill = false)
@@ -368,7 +368,7 @@ private fun PostHeader(
             Text(
                 text = timeAgoText,
                 style = MaterialTheme.typography.labelMedium,
-                lineHeight = 8.sp,
+                lineHeight = 0.67.em,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -452,7 +452,11 @@ private fun PostMediaSection(
                 HorizontalDivider()
             }
 
-            val textSize = if (isMasonry) 14.sp else 18.sp
+            val textSize = if (isMasonry) {
+                MaterialTheme.typography.bodyMedium.fontSize
+            } else {
+                MaterialTheme.typography.bodyLarge.fontSize
+            }
 
             HashtagsMentionsTextView(
                 text = post.content,
@@ -563,7 +567,7 @@ private fun PostMediaContent(
             ) {
                 Text(
                     text = "${pagerState.currentPage + 1}/${post.mediaAttachments.count()}",
-                    fontSize = 13.sp
+                    style = MaterialTheme.typography.labelMedium
                 )
             }
 
@@ -644,7 +648,7 @@ private fun PostActionBar(
                         Spacer(Modifier.width(4.dp))
                         Text(
                             text = post.favouritesCount.toString(),
-                            fontSize = 14.sp,
+                            style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -667,7 +671,7 @@ private fun PostActionBar(
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 text = post.replyCount.toString(),
-                                fontSize = 14.sp,
+                                style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Medium
                             )
                         }
@@ -701,7 +705,7 @@ private fun PostActionBar(
                         Spacer(Modifier.width(4.dp))
                         Text(
                             text = post.reblogCount.toString(),
-                            fontSize = 14.sp,
+                            style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -920,20 +924,20 @@ private fun PostLikedByRow(
     if (post.likedBy?.username?.isNotBlank() != true || post.likedBy.id.isNullOrBlank()) return
 
     Row {
-        Text(text = stringResource(Res.string.liked_by) + " ", fontSize = 14.sp)
+        Text(text = stringResource(Res.string.liked_by) + " ", style = MaterialTheme.typography.bodyMedium)
         Text(
             text = post.likedBy.username,
-            fontSize = 14.sp,
+            style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.clickable {
                 navController.navigate(Destination.Profile(post.likedBy.id, post.likedBy.username))
             })
         if (post.favouritesCount > 1) {
-            Text(text = " ${stringResource(Res.string.and)} ", fontSize = 14.sp)
+            Text(text = " ${stringResource(Res.string.and)} ", style = MaterialTheme.typography.bodyMedium)
             Text(
                 text = "${post.favouritesCount - 1} ${stringResource(Res.string.others)}",
                 fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
+                style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.clickable(onClick = onLikesClick)
             )
         }

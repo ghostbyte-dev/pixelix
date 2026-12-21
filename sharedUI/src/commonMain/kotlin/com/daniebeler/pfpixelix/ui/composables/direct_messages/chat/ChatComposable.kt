@@ -62,7 +62,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.daniebeler.pfpixelix.LocalSnackbarPresenter
@@ -510,22 +510,22 @@ fun ChatComposable(
                                 if (otherAccounts.size > 1) {
                                     Text(
                                         text = "${otherAccounts.size} participants",
-                                        fontSize = 12.sp,
-                                        lineHeight = 14.sp,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        lineHeight = 1.17.em,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 } else if (chat.url.isNotEmpty()) {
                                     Text(
                                         text = chat.url.substringAfter("https://").substringBefore("/"),
-                                        fontSize = 12.sp,
-                                        lineHeight = 14.sp,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        lineHeight = 1.17.em,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 } else if (chat.username.isNotEmpty()) {
                                     Text(
                                         text = "@${chat.username}",
-                                        fontSize = 12.sp,
-                                        lineHeight = 14.sp,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        lineHeight = 1.17.em,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 }
@@ -628,13 +628,13 @@ fun ChatComposable(
                 ) {
                     Text(
                         text = stringResource(Res.string.group_details),
-                        fontSize = 18.sp,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
                     Text(
                         text = "${groupAccounts.size} ${stringResource(Res.string.members)}",
-                        fontSize = 14.sp,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 12.dp)
                     )
@@ -682,7 +682,7 @@ fun ChatComposable(
                                         Text(
                                             text = displayName,
                                             fontWeight = FontWeight.SemiBold,
-                                            fontSize = 15.sp,
+                                            style = MaterialTheme.typography.titleSmall,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -690,7 +690,7 @@ fun ChatComposable(
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text(
                                                 text = "(You)",
-                                                fontSize = 12.sp,
+                                                style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.primary,
                                                 fontWeight = FontWeight.Bold
                                             )
@@ -700,7 +700,7 @@ fun ChatComposable(
                                     if (account.username.isNotEmpty() || account.acct.isNotEmpty()) {
                                         Text(
                                             text = "@${account.acct.ifEmpty { account.username }}",
-                                            fontSize = 12.sp,
+                                            style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis

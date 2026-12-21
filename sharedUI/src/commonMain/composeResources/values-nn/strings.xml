@@ -439,4 +439,20 @@
     <string name="text_size">Skriftstorleik</string>
     <string name="text_size_small">Liten</string>
     <string name="text_size_normal">Normal</string>
+    <string name="text_size_large">Stor</string>
+    <string name="text_size_extra_large">Ekstra stor</string>
+    <string name="collection_create_failed">Kunne ikkje opprette samling</string>
+    <string name="collection_create_not_supported_server">Denne tenaren støttar ikkje å opprette samlingar.</string>
+    <string name="delete_collection">Slett samling</string>
+    <string name="delete_collection_confirmation">Er du sikker på at du vil slette denne samlinga?</string>
+    <string name="collection_deleted">Samlinga er sletta</string>
+    <string name="collection_delete_failed">Kunne ikkje slette samlinga</string>
+    <string name="collection_delete_not_supported_server">Denne tenaren støttar ikkje å slette samlingar.</string>
+    <string name="error">Feil</string>
+    <string name="select_from_gallery">Vel frå galleriet</string>
+    <string name="select_from_files">Vel frå filer</string>
+    <plurals name="view_more_replies">
+        <item quantity="one">Vis eitt svar til</item>
+        <item quantity="other">Vis %1$d svar til</item>
+    </plurals>
 </resources>

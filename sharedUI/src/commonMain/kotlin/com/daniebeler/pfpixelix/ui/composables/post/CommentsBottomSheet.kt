@@ -52,8 +52,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -64,6 +67,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -320,6 +324,20 @@ fun CommentsBottomSheet(
 }
 
 
+/** Vertical line in the start indentation, spanning all nested replies of a reply. */
+private fun Modifier.threadLine(color: Color): Modifier = drawBehind {
+    val offset = 8.dp.toPx()
+    val x = if (layoutDirection == LayoutDirection.Rtl) size.width - offset else offset
+    val strokeWidth = 1.dp.toPx()
+    drawLine(
+        color = color,
+        start = Offset(x, strokeWidth / 2),
+        end = Offset(x, size.height - strokeWidth / 2),
+        strokeWidth = strokeWidth,
+        cap = StrokeCap.Round
+    )
+}
+
 @Composable
 private fun ReplyElement(
     reply: ReplyNode,
@@ -328,8 +346,12 @@ private fun ReplyElement(
     myAccountId: String?,
     openUrl: (url: String) -> Unit,
     viewModel: PostViewModel,
-    instance: Instance?
+    instance: Instance?,
+    isNested: Boolean = false
 ) {
+    val avatarSize = if (isNested) 28.dp else 36.dp
+    // Aligns everything below the header with the reply text
+    val contentIndent = avatarSize + 12.dp
 
     var timeAgo: String by remember { mutableStateOf("") }
     var replyCount: Int by remember { mutableIntStateOf(reply.post.replyCount) }
@@ -366,7 +388,7 @@ private fun ReplyElement(
                     AsyncImage(
                         model = reply.post.account.avatar,
                         contentDescription = "",
-                        modifier = Modifier.height(36.dp).width(36.dp).clip(CircleShape).clickable {
+                        modifier = Modifier.height(avatarSize).width(avatarSize).clip(CircleShape).clickable {
                             navController.navigate(
                                 Destination.Profile(
                                     reply.post.account.id,
@@ -423,7 +445,7 @@ private fun ReplyElement(
                     }
                 }
 
-                Row(Modifier.padding(48.dp, 0.dp, 0.dp, 0.dp)) {
+                Row(Modifier.padding(start = contentIndent)) {
                     TextButton(onClick = { openAddReplyDialog.value = true }) {
                         Text(
                             text = stringResource(Res.string.reply),
@@ -456,8 +478,13 @@ private fun ReplyElement(
         }
 
         if (reply.childrenState is ReplyChildrenState.NotLoaded && replyCount > 0) {
-            Box(modifier = Modifier.padding(48.dp, 0.dp, 0.dp, 0.dp)) {
-                TextButton(onClick = { viewModel.loadReplies(reply.post.id) }) {
+            Box(modifier = Modifier.padding(start = contentIndent)) {
+                // Shorter than the default button to sit closer to the reply button above
+                TextButton(
+                    onClick = { viewModel.loadReplies(reply.post.id) },
+                    modifier = Modifier.height(32.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp)
+                ) {
                     Text(
                         text = pluralStringResource(
                             Res.plurals.view_more_replies, replyCount, replyCount
@@ -467,18 +494,22 @@ private fun ReplyElement(
             }
         }
         if (reply.childrenState is ReplyChildrenState.Loading) {
-            Box(modifier = Modifier.padding(48.dp, 0.dp, 0.dp, 0.dp)) {
+            Box(modifier = Modifier.padding(start = contentIndent)) {
                 LoadingComposable(Modifier.fillMaxWidth().padding(vertical = 50.dp))
             }
         } else if (reply.childrenState is ReplyChildrenState.Error) {
-            Box(modifier = Modifier.padding(48.dp, 0.dp, 0.dp, 0.dp)) {
+            Box(modifier = Modifier.padding(start = contentIndent)) {
                 ErrorComposable(
                     reply.childrenState.message,
                     Modifier.fillMaxWidth().padding(vertical = 50.dp)
                 )
             }
-        } else if (reply.childrenState is ReplyChildrenState.Loaded) {
-            Box(Modifier.padding(20.dp, 0.dp, 0.dp, 0.dp)) {
+        } else if (reply.childrenState is ReplyChildrenState.Loaded && reply.childrenState.nodes.isNotEmpty()) {
+            Box(
+                Modifier
+                    .threadLine(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    .padding(20.dp, 0.dp, 0.dp, 0.dp)
+            ) {
                 val childrenState = reply.childrenState
                 Column {
                     childrenState.nodes.forEach {
@@ -487,7 +518,8 @@ private fun ReplyElement(
                                 viewModel.deleteReply(it.post.id)
                                 replyCount--
                             }, myAccountId = myAccountId, openUrl = openUrl, instance = viewModel.instance,
-                            viewModel = viewModel
+                            viewModel = viewModel,
+                            isNested = true
                         )
                     }
                 }

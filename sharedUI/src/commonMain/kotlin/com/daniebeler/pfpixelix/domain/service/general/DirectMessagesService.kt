@@ -3,12 +3,14 @@ package com.daniebeler.pfpixelix.domain.service.general
 import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.model.Chat
 import com.daniebeler.pfpixelix.domain.model.Conversation
+import com.daniebeler.pfpixelix.domain.model.MediaAttachment
 import com.daniebeler.pfpixelix.domain.model.Message
 import com.daniebeler.pfpixelix.domain.model.NewMessage
 import com.daniebeler.pfpixelix.domain.model.PagePaginatedResponse
 import com.daniebeler.pfpixelix.domain.service.pixelfed.PixelfedDirectMessagesService
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.domain.service.vernissage.VernissageDirectMessagesService
+import com.daniebeler.pfpixelix.utils.KmpUri
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +36,9 @@ interface DirectMessagesService {
     fun getUnreadCount(): Flow<Resource<Int>>
 
     fun getChatMessages(conversationId: String, maxId: String? = null, page: Int = 1): Flow<Resource<Chat>>
+
+    /** Uploads an image, whose id can then be sent in [NewMessage.mediaIds]. */
+    fun uploadImage(uri: KmpUri): Flow<Resource<MediaAttachment>>
 
     fun sendMessage(newMessage: NewMessage): Flow<Resource<Message>>
 
@@ -85,6 +90,8 @@ class DirectMessagesServiceDelegate(
         maxId: String?,
         page: Int
     ): Flow<Resource<Chat>> = current.getChatMessages(conversationId, maxId, page)
+
+    override fun uploadImage(uri: KmpUri): Flow<Resource<MediaAttachment>> = current.uploadImage(uri)
 
     override fun sendMessage(newMessage: NewMessage): Flow<Resource<Message>> = flow {
         var success = false

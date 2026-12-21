@@ -10,6 +10,7 @@ import co.touchlab.kermit.Logger
 import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.model.Chat
 import com.daniebeler.pfpixelix.domain.model.Conversation
+import com.daniebeler.pfpixelix.domain.model.Message
 import com.daniebeler.pfpixelix.domain.model.NewMessage
 import com.daniebeler.pfpixelix.domain.service.general.AuthService
 import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesService
@@ -17,13 +18,16 @@ import com.daniebeler.pfpixelix.domain.service.general.Session
 import com.daniebeler.pfpixelix.domain.service.suggestions.HashtagMentionsSuggestionsManager
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.ui.events.PushNotificationIntentHandler
+import com.daniebeler.pfpixelix.utils.toKmpUri
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import io.github.vinceglb.filekit.PlatformFile
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding<ViewModel>())
@@ -47,9 +51,9 @@ class ChatViewModel(
     var selectedImage by mutableStateOf<PlatformFile?>(null)
         private set
 
-    // TODO: allow sending with an image once the upload api is implemented
     val canSendMessage: Boolean
-        get() = chatState.conversationId != null && newMessage.text.length <= 500 && selectedImage == null
+        get() = chatState.conversationId != null && newMessage.text.length <= 500 &&
+                (newMessage.text.isNotBlank() || selectedImage != null)
 
     init {
         pushNotificationIntentHandler.pushRefreshSignals.onEach {
@@ -274,44 +278,58 @@ class ChatViewModel(
 
     fun sendMessage() {
         val conversationId = chatState.conversationId ?: return
-        if (!canSendMessage) return
-        val newMsg = NewMessage(
-            conversationId = conversationId,
-            message = newMessage.text,
-            type = "text"
-        )
+        if (!canSendMessage || newMessageState.isLoading) return
+        val text = newMessage
+        val image = selectedImage
         newMessage = TextFieldValue()
-        directMessagesService.sendMessage(newMsg).onEach { result ->
-            newMessageState = when (result) {
-                is Resource.Success -> {
-                    val currentMessages = chatState.chat?.messages ?: emptyList()
-                    val messages = listOf(result.data) + currentMessages
-                    val chat = chatState.chat?.copy(messages = messages) ?: Chat(
-                        avatar = "",
-                        id = conversationId,
-                        isLocal = true,
-                        messages = messages,
-                        muted = false,
-                        name = "",
-                        timeAgo = "",
-                        url = "",
-                        username = ""
-                    )
-                    chatState = chatState.copy(chat = chat)
-                    NewMessageState(message = result.data)
-                }
+        selectedImage = null
+        newMessageState = NewMessageState(isLoading = true)
 
-                is Resource.Error -> {
-                    NewMessageState(error = result.message)
-                }
-
-                is Resource.Loading -> {
-                    NewMessageState(
-                        isLoading = true
-                    )
+        viewModelScope.launch {
+            val mediaIds = image?.let {
+                when (val upload = directMessagesService.uploadImage(it.toKmpUri()).last()) {
+                    is Resource.Success -> listOf(upload.data.id)
+                    else -> {
+                        onSendFailed(upload.message.orEmpty(), text, image)
+                        return@launch
+                    }
                 }
             }
-        }.launchIn(viewModelScope)
+            val message = NewMessage(
+                conversationId = conversationId,
+                message = text.text.takeIf { it.isNotBlank() },
+                type = "text",
+                mediaIds = mediaIds
+            )
+            when (val result = directMessagesService.sendMessage(message).last()) {
+                is Resource.Success -> onMessageSent(conversationId, result.data)
+                else -> onSendFailed(result.message.orEmpty(), text, image)
+            }
+        }
+    }
+
+    private fun onMessageSent(conversationId: String, message: Message) {
+        val messages = listOf(message) + chatState.chat?.messages.orEmpty()
+        val chat = chatState.chat?.copy(messages = messages) ?: Chat(
+            avatar = "",
+            id = conversationId,
+            isLocal = true,
+            messages = messages,
+            muted = false,
+            name = "",
+            timeAgo = "",
+            url = "",
+            username = ""
+        )
+        chatState = chatState.copy(chat = chat)
+        newMessageState = NewMessageState(message = message)
+    }
+
+    /** Puts the unsent message back into the input, unless a new one was started meanwhile. */
+    private fun onSendFailed(error: String, text: TextFieldValue, image: PlatformFile?) {
+        if (newMessage.text.isEmpty()) newMessage = text
+        if (selectedImage == null) selectedImage = image
+        newMessageState = NewMessageState(error = error.ifBlank { "Unknown Error" })
     }
 
     fun deleteMessage(messageId: String) {

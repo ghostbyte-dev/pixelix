@@ -18,6 +18,7 @@ import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.Vernissa
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageReadDirectMessagesRequestDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageSendMessageRequestDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.toDomain
+import com.daniebeler.pfpixelix.utils.KmpUri
 import com.daniebeler.pfpixelix.utils.timeAgo
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
@@ -27,7 +28,8 @@ import kotlinx.serialization.json.Json
 class VernissageDirectMessagesService(
     private val api: VernissageApi,
     private val json: Json,
-    private val session: Session
+    private val session: Session,
+    private val postEditorService: VernissagePostEditorService
 ): DirectMessagesService {
 
     private val conversationParticipants = mutableMapOf<String, List<String>>()
@@ -311,6 +313,8 @@ class VernissageDirectMessagesService(
             accounts = participantAccounts
         )
     }
+
+    override fun uploadImage(uri: KmpUri) = postEditorService.uploadMedia(uri)
 
     override fun sendMessage(newMessage: NewMessage) = loadResource<Message> {
         val targetConversationId = realConversationIdMap[newMessage.conversationId] ?: newMessage.conversationId

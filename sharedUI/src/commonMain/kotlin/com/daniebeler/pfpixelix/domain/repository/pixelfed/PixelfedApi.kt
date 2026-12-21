@@ -406,6 +406,18 @@ interface PixelfedApi {
         @Body request: PixelfedSendMessageRequestDto
     ): PixelfedDirectMessageItemDto
 
+    @POST("api/v1.2/direct/conversations/{id}/messages/{messageId}/like")
+    suspend fun likeMessage(
+        @Path("id") conversationId: String,
+        @Path("messageId") messageId: String
+    )
+
+    @DELETE("api/v1.2/direct/conversations/{id}/messages/{messageId}/like")
+    suspend fun unlikeMessage(
+        @Path("id") conversationId: String,
+        @Path("messageId") messageId: String
+    )
+
     @DELETE("api/v1.1/direct/conversations/{id}/messages/{messageId}")
     suspend fun deleteMessage(
         @Path("id") conversationId: String,

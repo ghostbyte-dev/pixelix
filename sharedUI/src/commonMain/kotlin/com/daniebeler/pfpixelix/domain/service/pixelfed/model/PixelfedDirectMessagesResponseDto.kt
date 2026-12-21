@@ -50,6 +50,7 @@ fun PixelfedDirectMessageItemDto.toDomain(): Message {
         senderId = this.senderId,
         timestamp = this.createdAt.orEmpty(),
         likesCount = maxOf(this.likesCount, if (this.liked) 1 else 0),
+        liked = this.liked,
         likedByIds = this.likedBy
     )
 }

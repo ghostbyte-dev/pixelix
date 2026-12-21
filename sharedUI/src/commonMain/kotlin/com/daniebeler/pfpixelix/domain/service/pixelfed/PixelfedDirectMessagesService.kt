@@ -114,6 +114,14 @@ class PixelfedDirectMessagesService(
         response.toDomain(conversationId)
     }
 
+    override fun setMessageLiked(conversationId: String, messageId: String, liked: Boolean) = loadResource<Unit> {
+        if (liked) {
+            api.likeMessage(conversationId = conversationId, messageId = messageId)
+        } else {
+            api.unlikeMessage(conversationId = conversationId, messageId = messageId)
+        }
+    }
+
     override fun getLikedBy(message: Message) = loadResource<List<Account>> {
         coroutineScope {
             message.likedByIds.map { accountId ->

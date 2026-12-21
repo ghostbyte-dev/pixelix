@@ -362,6 +362,10 @@ class VernissageDirectMessagesService(
         )
     }
 
+    override fun setMessageLiked(conversationId: String, messageId: String, liked: Boolean) = loadResource<Unit> {
+        if (liked) api.likePost(messageId) else api.unlikePost(messageId)
+    }
+
     override fun getLikedBy(message: Message) = loadResource<List<Account>> {
         api.getFavourited(message.id).data.map { it.toDomain() }
     }

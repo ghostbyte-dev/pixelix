@@ -254,6 +254,9 @@ fun ChatComposable(
                                                     senderName = senderName,
                                                     senderAvatar = senderAvatar,
                                                     deleteMessage = { viewModel.deleteMessage(message.id) },
+                                                    onToggleLike = {
+                                                        viewModel.toggleLike(message, onError = { snackbarPresenter(it) })
+                                                    },
                                                     onLikesClick = { viewModel.showLikedBy(message) },
                                                     navController = navController
                                                 )

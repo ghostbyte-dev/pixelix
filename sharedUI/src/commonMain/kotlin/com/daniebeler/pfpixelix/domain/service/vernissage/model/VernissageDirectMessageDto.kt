@@ -53,6 +53,7 @@ fun VernissageDirectMessageDto.toDomain(
         senderAvatar = this.author.avatar,
         timestamp = timestamp,
         isDeleted = isDeleted,
-        likesCount = likesCount
+        likesCount = likesCount,
+        liked = this.status?.favourited ?: false
     )
 }

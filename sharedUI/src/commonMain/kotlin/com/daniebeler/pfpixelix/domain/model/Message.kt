@@ -16,6 +16,8 @@ data class Message(
     val timestamp: String = "",
     val isDeleted: Boolean = false,
     val likesCount: Int = 0,
+    /** Whether the current user likes this message. */
+    val liked: Boolean = false,
     /** Only filled if the server sends the likers along with the message. */
     val likedByIds: List<String> = emptyList()
 )

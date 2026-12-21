@@ -278,6 +278,9 @@
     <string name="read_less">Read Less</string>
     <string name="joined_date">Joined %1$s</string>
     <string name="delete_message">Delete message</string>
+    <string name="like">Like</string>
+    <string name="unlike">Unlike</string>
+    <string name="copy_text">Copy text</string>
     <string name="this_message_was_deleted_by_the_user">This message was deleted by the user.</string>
     <string name="video_player_not_supported">Video player is not supported</string>
     <string name="blur_sensitive_content">Blur sensitive content</string>

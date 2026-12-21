@@ -57,6 +57,7 @@ class ChatViewModel(
     var likedByState by mutableStateOf<LikedByState?>(null)
         private set
     private var likedByJob: Job? = null
+    private val pendingLikes = mutableSetOf<String>()
 
     val canSendMessage: Boolean
         get() = chatState.conversationId != null && newMessage.text.length <= 500 &&
@@ -360,6 +361,42 @@ class ChatViewModel(
                 }
             }
         }.launchIn(viewModelScope)
+    }
+
+    fun toggleLike(message: Message, onError: (String) -> Unit) {
+        val conversationId = chatState.conversationId ?: return
+        if (!pendingLikes.add(message.id)) return
+        val liked = !message.liked
+        val accountId = currentAccountId
+
+        updateMessage(message.id) {
+            it.copy(
+                liked = liked,
+                likesCount = (it.likesCount + if (liked) 1 else -1).coerceAtLeast(0),
+                likedByIds = if (liked) it.likedByIds + accountId else it.likedByIds - accountId
+            )
+        }
+        viewModelScope.launch {
+            val result = directMessagesService.setMessageLiked(conversationId, message.id, liked).last()
+            if (result is Resource.Error) {
+                updateMessage(message.id) {
+                    it.copy(
+                        liked = message.liked,
+                        likesCount = message.likesCount,
+                        likedByIds = message.likedByIds
+                    )
+                }
+                onError(result.message)
+            }
+            pendingLikes.remove(message.id)
+        }
+    }
+
+    private fun updateMessage(messageId: String, update: (Message) -> Message) {
+        val chat = chatState.chat ?: return
+        chatState = chatState.copy(
+            chat = chat.copy(messages = chat.messages.map { if (it.id == messageId) update(it) else it })
+        )
     }
 
     fun showLikedBy(message: Message) {

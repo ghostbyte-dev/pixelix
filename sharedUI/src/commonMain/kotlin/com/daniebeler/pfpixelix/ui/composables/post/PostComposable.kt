@@ -333,7 +333,7 @@ private fun PostHeader(
             Text(
                 stringResource(
                     Res.string.reblogged_by, reblogAccount.displayname ?: reblogAccount.username
-                ), fontSize = 11.sp
+                ), style = MaterialTheme.typography.labelMedium
             )
         }
     }
@@ -353,7 +353,7 @@ private fun PostHeader(
         Column(modifier = Modifier.padding(start = 8.dp).weight(1f)) {
             Text(
                 text = post.account.displayname.orEmpty().ifBlank { post.account.username },
-                fontSize = 14.sp,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 lineHeight = 8.sp,
                 overflow = TextOverflow.Ellipsis,
@@ -362,7 +362,7 @@ private fun PostHeader(
             Spacer(Modifier.height(2.dp))
             Text(
                 text = timeAgoText,
-                fontSize = 12.sp,
+                style = MaterialTheme.typography.labelMedium,
                 lineHeight = 8.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

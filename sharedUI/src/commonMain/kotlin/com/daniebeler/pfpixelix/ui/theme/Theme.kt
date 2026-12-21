@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.daniebeler.pfpixelix.di.LocalAppComponent
 import com.daniebeler.pfpixelix.domain.model.AppAccentColor
+import com.daniebeler.pfpixelix.domain.model.AppTextSize
 import com.daniebeler.pfpixelix.domain.model.AppThemeMode.DARK
 import com.daniebeler.pfpixelix.domain.model.AppThemeMode.FOLLOW_SYSTEM
 import com.daniebeler.pfpixelix.domain.model.AppThemeMode.LIGHT
@@ -706,9 +707,12 @@ fun PixelixTheme(
     val useDynamicColors by prefs.useDynamicColorsFlow.collectAsState(prefs.useDynamicColors)
     val colorScheme = generateColorScheme(nightModeValue, useDynamicColors, lightColorScheme, darkColorScheme)
 
+    val appTextSize by prefs.appTextSizeFlow.collectAsState(prefs.appTextSize)
+    val fontScale = AppTextSize.getScale(appTextSize)
+
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = Typography,
+        typography = Typography.scaled(fontScale),
         content = {
             Surface(modifier = Modifier.fillMaxSize(), content = content)
         }

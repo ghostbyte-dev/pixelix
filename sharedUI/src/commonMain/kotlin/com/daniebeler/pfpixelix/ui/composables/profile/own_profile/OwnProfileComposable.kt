@@ -99,10 +99,11 @@ fun OwnProfileComposable(
                                         .ifBlank { viewModel.accountState.account?.shortUsername }
                                         ?: "",
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp)
+                                    style = MaterialTheme.typography.titleLarge)
                                 Text(
                                     text = viewModel.accountState.account?.acct ?: "",
-                                    fontSize = 12.sp,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Normal,
                                     lineHeight = 6.sp
                                 )
                             }

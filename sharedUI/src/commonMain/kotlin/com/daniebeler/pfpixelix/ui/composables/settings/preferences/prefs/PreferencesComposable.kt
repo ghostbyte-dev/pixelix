@@ -48,6 +48,7 @@ import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.RepostSettingsPref
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.ShowNewPostButtonPref
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.SwipeBetweenTimelines
+import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.TextSizePref
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.ThemePref
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.UseInAppBrowserPref
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
@@ -145,6 +146,7 @@ fun PreferencesComposable(
             }
 
             ThemePref(isFirst = !PlatformFeatures.customAppIcon && !showNotificationSettings)
+            TextSizePref()
             DefaultHomeTab()
 
             if (PlatformFeatures.inAppBrowser) {

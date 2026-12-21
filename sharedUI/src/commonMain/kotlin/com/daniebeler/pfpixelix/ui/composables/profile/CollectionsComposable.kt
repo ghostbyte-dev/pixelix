@@ -78,7 +78,7 @@ fun CollectionsComposable(
             Text(
                 text = stringResource(Res.string.collections),
                 fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
+                style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(start = 12.dp)
             )
 
@@ -103,7 +103,7 @@ fun CollectionsComposable(
                         )
 
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(text = it.title, fontSize = 14.sp)
+                        Text(text = it.title, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
                 if (addNewButton) {

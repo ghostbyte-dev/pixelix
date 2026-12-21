@@ -21,6 +21,7 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 
@@ -43,6 +44,12 @@ class ChatViewModel(
     var chatState by mutableStateOf(ChatState())
     var newMessage by mutableStateOf(TextFieldValue())
     var newMessageState by mutableStateOf(NewMessageState())
+    var selectedImage by mutableStateOf<PlatformFile?>(null)
+        private set
+
+    // TODO: allow sending with an image once the upload api is implemented
+    val canSendMessage: Boolean
+        get() = chatState.conversationId != null && newMessage.text.length <= 500 && selectedImage == null
 
     init {
         pushNotificationIntentHandler.pushRefreshSignals.onEach {
@@ -56,6 +63,14 @@ class ChatViewModel(
     fun changeNewMessageText(value: TextFieldValue) {
         newMessage = value
         hashtagMentionsSuggestionsManager.changeText(value, viewModelScope)
+    }
+
+    fun selectImage(image: PlatformFile) {
+        selectedImage = image
+    }
+
+    fun removeSelectedImage() {
+        selectedImage = null
     }
 
     fun initializeChat(conversationId: String?, accountId: String?) {
@@ -259,7 +274,7 @@ class ChatViewModel(
 
     fun sendMessage() {
         val conversationId = chatState.conversationId ?: return
-        if (newMessage.text.length > 500) return
+        if (!canSendMessage) return
         val newMsg = NewMessage(
             conversationId = conversationId,
             message = newMessage.text,

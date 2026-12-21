@@ -79,6 +79,9 @@ import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
 import com.daniebeler.pfpixelix.utils.formatLocalizedOnlyDate
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import io.github.vinceglb.filekit.dialogs.FileKitMode
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.painterResource
@@ -99,6 +102,8 @@ import pixelix.app.generated.resources.members
 import pixelix.app.generated.resources.menu_two
 import pixelix.app.generated.resources.message
 import pixelix.app.generated.resources.mute_conversation
+import pixelix.app.generated.resources.photo
+import pixelix.app.generated.resources.select_from_gallery
 import pixelix.app.generated.resources.send
 import pixelix.app.generated.resources.unhide_conversation
 import pixelix.app.generated.resources.unmute_conversation
@@ -127,6 +132,15 @@ fun ChatComposable(
     LaunchedEffect(conversationId, accountId) {
         viewModel.initializeChat(conversationId = conversationId, accountId = accountId)
     }
+
+    val imagePicker = rememberFilePickerLauncher(
+        type = FileKitType.Image,
+        mode = FileKitMode.Single,
+        onError = { error ->
+            viewModel.newMessageState = NewMessageState(error = error.message.orEmpty())
+        },
+        onResult = { image -> image?.let { viewModel.selectImage(it) } }
+    )
 
     LaunchedEffect(viewModel.newMessageState) {
         if (viewModel.newMessageState.message != null) {
@@ -277,6 +291,15 @@ fun ChatComposable(
                             .padding(bottom = if (viewModel.hashtagMentionsSuggestionsManager.suggestionsOpen && suggestionsState.suggestions.isNotEmpty()) 30.dp else 0.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
+                        viewModel.selectedImage?.let { image ->
+                            Box(Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
+                                SelectedImagePreview(
+                                    image = image,
+                                    onRemove = { viewModel.removeSelectedImage() },
+                                    modifier = Modifier.padding(bottom = 8.dp)
+                                )
+                            }
+                        }
                         Row(
                             modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
                             verticalAlignment = Alignment.Bottom
@@ -285,6 +308,17 @@ fun ChatComposable(
                                 value = viewModel.newMessage,
                                 onValueChange = { viewModel.changeNewMessageText(it) },
                                 placeholder = { Text(stringResource(Res.string.message)) },
+                                trailingIcon = {
+                                    IconButton(
+                                        onClick = { imagePicker.launch() },
+                                        enabled = !viewModel.newMessageState.isLoading
+                                    ) {
+                                        Icon(
+                                            imageVector = vectorResource(Res.drawable.photo),
+                                            contentDescription = stringResource(Res.string.select_from_gallery)
+                                        )
+                                    }
+                                },
                                 singleLine = false,
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -318,7 +352,7 @@ fun ChatComposable(
                                     onClick = {
                                         viewModel.sendMessage()
                                     },
-                                    enabled = viewModel.chatState.conversationId != null && viewModel.newMessage.text.length <= 500,
+                                    enabled = viewModel.canSendMessage,
                                     modifier = Modifier.height(56.dp).width(56.dp),
                                     shape = CircleShape,
                                     contentPadding = PaddingValues(12.dp)

@@ -424,4 +424,8 @@
     <string name="members">Liikmed</string>
     <string name="this_message_was_deleted_by_the_user">Kasutaja on selle sõnumi kustutanud.</string>
     <string name="show_new_post_button">Näita menüüribal uue postituse nuppu</string>
+    <plurals name="view_more_replies">
+        <item quantity="one">Vaata veel %1$d vastust</item>
+        <item quantity="other">Vaata veel %1$d vastust</item>
+    </plurals>
 </resources>

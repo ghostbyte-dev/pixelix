@@ -57,6 +57,7 @@ fun HashtagsMentionsTextView(
     textStyle: SpanStyle = SpanStyle(color = MaterialTheme.colorScheme.onBackground),
     primaryStyle: SpanStyle = SpanStyle(color = MaterialTheme.colorScheme.primary),
     lineHeight: TextUnit = TextUnit.Unspecified,
+    selectable: Boolean = true
 ) {
     var expanded by remember { mutableStateOf(false) }
     val maxLines = if (expanded) Int.MAX_VALUE else maximumLines
@@ -215,7 +216,7 @@ fun HashtagsMentionsTextView(
         }
 
     Column(modifier = Modifier.animateContentSize()) {
-        SelectionContainer {
+        val textContent = @Composable {
             Text(
                 text = annotatedString,
                 style = if (textSize != null) {
@@ -237,6 +238,7 @@ fun HashtagsMentionsTextView(
                 inlineContent = inlineContentMap
             )
         }
+        if (selectable) SelectionContainer { textContent() } else textContent()
         if (showReadMoreButtonState) {
             Text(
                 text = if (expanded) stringResource(Res.string.read_less) else stringResource(Res.string.read_more),

@@ -135,7 +135,7 @@ import pixelix.app.generated.resources.this_action_cannot_be_undone
 import pixelix.app.generated.resources.trash
 import kotlin.time.Duration.Companion.milliseconds
 
-private val HeartRedColor = Color(0xFFDD2E44)
+internal val HeartRedColor = Color(0xFFDD2E44)
 
 private enum class BottomSheetType { None, Comments, Menu, Likes }
 

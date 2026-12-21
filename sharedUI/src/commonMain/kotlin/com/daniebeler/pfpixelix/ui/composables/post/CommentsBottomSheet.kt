@@ -2,6 +2,7 @@ package com.daniebeler.pfpixelix.ui.composables.post
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,6 +82,7 @@ import com.daniebeler.pfpixelix.ui.composables.widgets.SuggestionsBar
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
 import com.daniebeler.pfpixelix.utils.timeAgo
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import pixelix.app.generated.resources.Res
@@ -96,6 +98,7 @@ import pixelix.app.generated.resources.reply
 import pixelix.app.generated.resources.send
 import pixelix.app.generated.resources.this_action_cannot_be_undone
 import pixelix.app.generated.resources.trash
+import pixelix.app.generated.resources.view_more_replies
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -338,31 +341,32 @@ private fun ReplyElement(
     LaunchedEffect(reply.post.createdAt) {
         timeAgo = timeAgo(reply.post.createdAt)
     }
+    // Deleting is only offered for own replies.
+    val onLongClick: (() -> Unit)? = if (reply.post.account.id == myAccountId) {
+        { showDeleteReplyDialog.value = true }
+    } else null
+
     Column(modifier = Modifier.padding(vertical = 8.dp)) {
-        Row {
-            AsyncImage(
-                model = reply.post.account.avatar,
-                contentDescription = "",
-                modifier = Modifier.height(42.dp).width(42.dp).clip(CircleShape).clickable {
-                    navController.navigate(
-                        Destination.Profile(
-                            reply.post.account.id,
-                            reply.post.account.username
-                        )
+        // Centers the heart on this reply only, excluding its nested replies.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().then(
+                        if (onLongClick != null) {
+                            Modifier.combinedClickable(
+                                interactionSource = null,
+                                indication = null,
+                                onLongClickLabel = stringResource(Res.string.delete_reply),
+                                onLongClick = onLongClick,
+                                onClick = {}
+                            )
+                        } else Modifier
                     )
-                })
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column {
-                Row {
-                    Text(
-                        text = reply.post.account.acct,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.clickable {
+                ) {
+                    AsyncImage(
+                        model = reply.post.account.avatar,
+                        contentDescription = "",
+                        modifier = Modifier.height(36.dp).width(36.dp).clip(CircleShape).clickable {
                             navController.navigate(
                                 Destination.Profile(
                                     reply.post.account.id,
@@ -371,81 +375,103 @@ private fun ReplyElement(
                             )
                         })
 
-                    Text(
-                        text = " • $timeAgo",
-                        fontSize = 12.sp,
-                        overflow = TextOverflow.Ellipsis,
-                        maxLines = 1
-                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row {
+                            Text(
+                                text = reply.post.account.acct,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false).clickable {
+                                    navController.navigate(
+                                        Destination.Profile(
+                                            reply.post.account.id,
+                                            reply.post.account.username
+                                        )
+                                    )
+                                })
+
+                            Text(
+                                text = " • $timeAgo",
+                                fontSize = 12.sp,
+                                overflow = TextOverflow.Ellipsis,
+                                maxLines = 1
+                            )
+                        }
+
+                        if (reply.post.content.isNotBlank()) {
+                            HashtagsMentionsTextView(
+                                text = reply.post.content,
+                                mentions = reply.post.mentions,
+                                emojis = reply.post.emojis,
+                                navController = navController,
+                                openUrl = { url -> openUrl(url) },
+                                // Text selection would swallow the long press
+                                selectable = onLongClick == null
+                            )
+                        }
+
+                        ReplyMedia(
+                            reply = reply.post,
+                            viewModel = viewModel,
+                            modifier = Modifier.padding(top = 8.dp),
+                            onLongClick = onLongClick
+                        )
+                    }
                 }
 
-                HashtagsMentionsTextView(
-                    text = reply.post.content,
-                    mentions = reply.post.mentions,
-                    emojis = reply.post.emojis,
-                    navController = navController,
-                    openUrl = { url -> openUrl(url) })
-            }
-        }
-
-        Row(Modifier.padding(54.dp, 0.dp, 0.dp, 0.dp)) {
-            if (reply.post.account.id == myAccountId) {
-                IconButton(onClick = { showDeleteReplyDialog.value = true }) {
-                    Icon(
-                        imageVector = vectorResource(Res.drawable.trash),
-                        contentDescription = "",
-                        tint = MaterialTheme.colorScheme.error
-                    )
+                Row(Modifier.padding(48.dp, 0.dp, 0.dp, 0.dp)) {
+                    TextButton(onClick = { openAddReplyDialog.value = true }) {
+                        Text(
+                            text = stringResource(Res.string.reply),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
-            TextButton(onClick = { openAddReplyDialog.value = true }) {
-                Text(
-                    text = stringResource(Res.string.reply),
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
 
-            if (reply.post.favourited) {
-                IconButton(onClick = {
+            IconButton(onClick = {
+                if (reply.post.favourited) {
                     viewModel.unlikeReply(reply.post.id)
-                }) {
+                } else {
+                    viewModel.likeReply(reply.post.id)
+                }
+            }) {
+                if (reply.post.favourited) {
                     Icon(
                         imageVector = vectorResource(Res.drawable.heart_filled),
-                        contentDescription = "",
-                        tint = MaterialTheme.colorScheme.primary
+                        contentDescription = "unlike reply",
+                        tint = HeartRedColor
                     )
-                }
-            } else {
-                IconButton(onClick = {
-                    viewModel.likeReply(reply.post.id)
-                }) {
+                } else {
                     Icon(
                         imageVector = vectorResource(Res.drawable.heart),
-                        contentDescription = ""
+                        contentDescription = "like reply"
                     )
                 }
             }
         }
 
         if (reply.childrenState is ReplyChildrenState.NotLoaded && replyCount > 0) {
-            Box(modifier = Modifier.padding(54.dp, 0.dp, 0.dp, 0.dp)) {
+            Box(modifier = Modifier.padding(48.dp, 0.dp, 0.dp, 0.dp)) {
                 TextButton(onClick = { viewModel.loadReplies(reply.post.id) }) {
                     Text(
-                        text = if (replyCount == 1) {
-                            "view $replyCount reply"
-                        } else {
-                            "view $replyCount replies"
-                        }, fontSize = 12.sp
+                        text = pluralStringResource(
+                            Res.plurals.view_more_replies, replyCount, replyCount
+                        ), fontSize = 12.sp
                     )
                 }
             }
         }
         if (reply.childrenState is ReplyChildrenState.Loading) {
-            Box(modifier = Modifier.padding(54.dp, 0.dp, 0.dp, 0.dp)) {
+            Box(modifier = Modifier.padding(48.dp, 0.dp, 0.dp, 0.dp)) {
                 LoadingComposable(Modifier.fillMaxWidth().padding(vertical = 50.dp))
             }
         } else if (reply.childrenState is ReplyChildrenState.Error) {
-            Box(modifier = Modifier.padding(54.dp, 0.dp, 0.dp, 0.dp)) {
+            Box(modifier = Modifier.padding(48.dp, 0.dp, 0.dp, 0.dp)) {
                 ErrorComposable(
                     reply.childrenState.message,
                     Modifier.fillMaxWidth().padding(vertical = 50.dp)

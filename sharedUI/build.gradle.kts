@@ -1,7 +1,14 @@
 @file:OptIn(ExperimentalWasmDsl::class)
 
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.time.Duration
 
 plugins {
     alias(libs.plugins.androidLibrary)
@@ -237,6 +244,67 @@ val generateVersionResources = tasks.register("generateVersionResources") {
                 """.trimIndent() + "\n"
             )
         }
+    }
+}
+
+// Refreshes the bundled server list. Run it by hand before a release and commit the result, it is
+// deliberately not part of the build: ./gradlew :sharedUI:updateServerList
+tasks.register("updateServerList") {
+    group = "pixelix"
+    description = "Updates files/servers.json with the active servers known to Fedisea"
+
+    val serversFile = layout.projectDirectory.file("src/commonMain/composeResources/files/servers.json").asFile
+    val allowShrinking = providers.gradleProperty("allowShrinking").isPresent
+
+    doLast {
+        // Key in servers.json to the case-sensitive software name on Fedisea
+        val platforms = mapOf(
+            "mastodon" to "mastodon",
+            "pixelfed" to "pixelfed",
+            "vernissage" to "Vernissage"
+        )
+        val pageSize = 1000
+        val domainRegex = Regex("[a-z0-9-]+(\\.[a-z0-9-]+)+")
+        val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20)).build()
+
+        fun fetchPage(software: String, page: Int): Map<*, *> {
+            val url = "https://api.fedisea.surf/v1/instances" +
+                "?software=$software&size=$pageSize&page=$page&sort=activeUsersMonth&order=desc"
+            val request = HttpRequest.newBuilder(URI(url)).timeout(Duration.ofSeconds(60)).build()
+            val response = client.send(request, HttpResponse.BodyHandlers.ofString())
+            if (response.statusCode() != 200) throw GradleException("$url returned ${response.statusCode()}")
+            return JsonSlurper().parseText(response.body()) as Map<*, *>
+        }
+
+        fun fetchActiveDomains(software: String): Set<String> {
+            val domains = sortedSetOf<String>()
+            var page = 0
+            while (true) {
+                val response = fetchPage(software, page++)
+                val servers = (response["data"] as List<*>).map { it as Map<*, *> }
+                // Sorted by activity, so the first inactive server ends the list
+                val active = servers.takeWhile { ((it["activeUsersMonth"] as? Number)?.toInt() ?: 0) > 0 }
+                active.map { it["domain"].toString().lowercase() }.filterTo(domains) { domainRegex.matches(it) }
+                if (active.size < servers.size || response["hasNext"] != true) return domains
+            }
+        }
+
+        val oldDomains = (JsonSlurper().parse(serversFile) as Map<*, *>).mapValues { (it.value as List<*>).size }
+        val newDomains = platforms.mapValues { (_, software) -> fetchActiveDomains(software) }
+
+        // Nothing is written if the response looks broken
+        newDomains.forEach { (platform, domains) ->
+            val oldSize = oldDomains[platform] ?: 0
+            logger.lifecycle("$platform: $oldSize -> ${domains.size} servers")
+            if (domains.isEmpty()) throw GradleException("Fedisea returned no active $platform servers")
+            if (domains.size < oldSize / 2 && !allowShrinking) {
+                throw GradleException("$platform lost more than half of its servers, pass -PallowShrinking if that is correct")
+            }
+        }
+        val duplicates = newDomains.values.flatten().groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+        if (duplicates.isNotEmpty()) throw GradleException("Listed for several platforms: $duplicates")
+
+        serversFile.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(newDomains)) + "\n")
     }
 }
 

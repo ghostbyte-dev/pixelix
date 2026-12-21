@@ -87,7 +87,6 @@ import com.daniebeler.pfpixelix.utils.zoomable.rememberZoomState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import net.engawapg.lib.zoomable.snapBackZoomable
@@ -133,7 +132,6 @@ import pixelix.app.generated.resources.software
 import pixelix.app.generated.resources.tag
 import pixelix.app.generated.resources.this_action_cannot_be_undone
 import pixelix.app.generated.resources.trash
-import kotlin.time.Duration.Companion.milliseconds
 
 internal val HeartRedColor = Color(0xFFDD2E44)
 
@@ -1035,15 +1033,8 @@ fun PostImage(
     navController: AppNavigator,
     pinned: Boolean
 ) {
-    var showHeart by remember { mutableStateOf(false) }
-    val scale = animateFloatAsState(if (showHeart) 1f else 0f, label = "heart_filled animation")
+    val likeHearts = remember { LikeHeartsState() }
     var imageLoaded by remember(mediaAttachment) { mutableStateOf(false) }
-    LaunchedEffect(showHeart) {
-        if (showHeart) {
-            delay(1000.milliseconds)
-            showHeart = false
-        }
-    }
     var showMediaDialog by remember { mutableStateOf<MediaAttachment?>(null) }
     var altText by remember { mutableStateOf("") }
 
@@ -1084,11 +1075,11 @@ fun PostImage(
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onDoubleTap = if (viewModel.isDoubleTapEnabled) {
-                        {
+                        { tapPosition ->
+                            likeHearts.add(tapPosition)
                             CoroutineScope(Dispatchers.Default).launch {
                                 viewModel.likePost(postId, updatePost)
                                 like()
-                                showHeart = true
                             }
                         }
                     } else null, onTap = {
@@ -1151,12 +1142,7 @@ fun PostImage(
             }
         }
 
-        Icon(
-            imageVector = vectorResource(Res.drawable.heart_filled),
-            contentDescription = null,
-            tint = HeartRedColor,
-            modifier = Modifier.size(80.dp).align(Alignment.Center).scale(scale.value).zIndex(100f)
-        )
+        LikeHearts(likeHearts, Modifier.matchParentSize().zIndex(100f))
 
         if (altText.isNotBlank()) {
             AlertDialog(

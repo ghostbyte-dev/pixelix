@@ -72,6 +72,7 @@ import com.daniebeler.pfpixelix.di.AppComponent
 import com.daniebeler.pfpixelix.di.LocalAppComponent
 import com.daniebeler.pfpixelix.ui.composables.profile.own_profile.AccountSwitchBottomSheet
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.PreferencesComposable
+import com.daniebeler.pfpixelix.ui.composables.widgets.LocalServerPlatforms
 import com.daniebeler.pfpixelix.ui.composables.widgets.ReverseModalNavigationDrawer
 import com.daniebeler.pfpixelix.ui.events.GlobalNavigationEvent
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
@@ -145,9 +146,14 @@ fun App(
         }
     }
 
+    LaunchedEffect(Unit) {
+        appComponent.serverPlatformService.load()
+    }
+    val serverPlatforms by appComponent.serverPlatformService.platforms.collectAsState()
 
     CompositionLocalProvider(
         LocalAppComponent provides appComponent,
+        LocalServerPlatforms provides serverPlatforms,
         LocalMetroViewModelFactory provides appComponent.metroViewModelFactory
     ) {
         PixelixTheme {

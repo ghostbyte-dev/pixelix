@@ -209,8 +209,7 @@ class OtherProfileViewModel(
             }
 
             if (accountState.account != null) {
-                domain = accountState.account?.url?.substringAfter("https://")?.substringBefore("/")
-                    ?: ""
+                domain = accountState.account?.domain.orEmpty()
             }
         }.launchIn(viewModelScope)
     }
@@ -238,8 +237,7 @@ class OtherProfileViewModel(
             }
 
             if (accountState.account != null) {
-                domain = accountState.account?.url?.substringAfter("https://")?.substringBefore("/")
-                    ?: ""
+                domain = accountState.account?.domain.orEmpty()
             }
         }.launchIn(viewModelScope)
     }

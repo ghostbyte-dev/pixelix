@@ -118,10 +118,8 @@ fun AccountSwitchBottomSheet(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                val domain =
-                                    account.url.substringAfter("https://").substringBefore("/")
                                 Text(
-                                    text = " \u2022 $domain",
+                                    text = " \u2022 ${account.domain}",
                                     color = MaterialTheme.colorScheme.secondary,
                                     fontSize = 12.sp,
                                     maxLines = 1,

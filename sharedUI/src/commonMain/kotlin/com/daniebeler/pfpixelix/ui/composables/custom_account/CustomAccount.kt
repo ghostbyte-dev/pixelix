@@ -29,6 +29,7 @@ import coil3.compose.AsyncImage
 import com.daniebeler.pfpixelix.domain.model.Account
 import com.daniebeler.pfpixelix.domain.model.Relationship
 import com.daniebeler.pfpixelix.ui.composables.widgets.FollowButton
+import com.daniebeler.pfpixelix.ui.composables.widgets.PlatformIcon
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
 import com.daniebeler.pfpixelix.utils.StringFormat
@@ -110,14 +111,15 @@ fun AccountListItem(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                val domain = account.url.substringAfter("https://").substringBefore("/")
                 Text(
-                    text = " \u2022 $domain",
+                    text = " \u2022 ${account.domain}",
                     color = MaterialTheme.colorScheme.secondary,
                     fontSize = 12.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
+                PlatformIcon(account)
             }
         },
         content = {
@@ -268,14 +270,15 @@ private fun AccountRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                val domain = account.url.substringAfter("https://").substringBefore("/")
                 Text(
-                    text = " \u2022 $domain",
+                    text = " \u2022 ${account.domain}",
                     color = MaterialTheme.colorScheme.secondary,
                     fontSize = 12.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
+                PlatformIcon(account)
             }
         }
 

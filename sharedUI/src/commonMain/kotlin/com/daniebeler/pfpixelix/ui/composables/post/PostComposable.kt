@@ -78,6 +78,7 @@ import com.daniebeler.pfpixelix.ui.composables.hashtagMentionText.HashtagsMentio
 import com.daniebeler.pfpixelix.ui.composables.post.reply.OwnReplyState
 import com.daniebeler.pfpixelix.ui.composables.states.ErrorComposableDialog
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
+import com.daniebeler.pfpixelix.ui.composables.widgets.PlatformIcon
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
 import com.daniebeler.pfpixelix.utils.formatLocalized
@@ -351,14 +352,18 @@ private fun PostHeader(
             modifier = Modifier.height(36.dp).width(36.dp).clip(CircleShape)
         )
         Column(modifier = Modifier.padding(start = 8.dp).weight(1f)) {
-            Text(
-                text = post.account.displayname.orEmpty().ifBlank { post.account.username },
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                lineHeight = 8.sp,
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 1
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = post.account.displayname.orEmpty().ifBlank { post.account.username },
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 8.sp,
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                PlatformIcon(post.account)
+            }
             Spacer(Modifier.height(2.dp))
             Text(
                 text = timeAgoText,

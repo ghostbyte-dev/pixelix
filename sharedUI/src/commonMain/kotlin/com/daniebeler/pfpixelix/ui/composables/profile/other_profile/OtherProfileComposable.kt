@@ -633,8 +633,7 @@ fun AlertTopSection(account: Account) {
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = " • " + (account.url.substringAfter("https://")
-                            .substringBefore("/")),
+                        text = " • " + account.domain,
                         color = MaterialTheme.colorScheme.secondary,
                         fontSize = 12.sp,
                         maxLines = 1,

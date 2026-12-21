@@ -20,11 +20,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.daniebeler.pfpixelix.domain.model.Account
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
+import com.daniebeler.pfpixelix.ui.composables.widgets.PlatformIcon
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import pixelix.app.generated.resources.Res
@@ -96,7 +98,15 @@ private fun LikedByAccountElement(account: Account, onClick: () -> Unit) {
         )
         Spacer(modifier = Modifier.width(10.dp))
         Column {
-            Text(text = "@${account.username}")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "@${account.username}",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                PlatformIcon(account)
+            }
             Text(
                 text = "${account.followersCount} " + pluralStringResource(Res.plurals.follower, account.followersCount),
                 fontSize = 14.sp,

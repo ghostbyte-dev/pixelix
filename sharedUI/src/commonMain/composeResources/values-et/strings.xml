@@ -295,7 +295,7 @@
     <string name="notification">Teavitus</string>
     <string name="accept_follow_request">Kinnita jälgimispäring</string>
     <string name="reject_follow_request">Keeldu jälgimispäringust</string>
-    <string name="reason">Põhjuks</string>
+    <string name="reason">Põhjus</string>
     <string name="caption_template">Selgitusteksti mall</string>
     <string name="send">Saada</string>
     <string name="default_visibility">Vaikimisi nähtavus</string>
@@ -428,4 +428,12 @@
         <item quantity="one">Vaata veel %1$d vastust</item>
         <item quantity="other">Vaata veel %1$d vastust</item>
     </plurals>
+    <string name="text_size">Teksti suurus</string>
+    <string name="text_size_small">Väike</string>
+    <string name="text_size_normal">Tavaline</string>
+    <string name="text_size_large">Suur</string>
+    <string name="text_size_extra_large">Väga suur</string>
+    <string name="like">Meeldib</string>
+    <string name="unlike">Ei meeldi</string>
+    <string name="copy_text">Kopeeri tekst</string>
 </resources>

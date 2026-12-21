@@ -1,1 +1,0 @@
-Pixelix: cliente Pixelfed para subir, ver y compartir fotos.

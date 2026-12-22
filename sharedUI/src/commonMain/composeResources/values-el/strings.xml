@@ -168,7 +168,7 @@
     <string name="select_recipient">Επιλογή παραλήπτη</string>
     <string name="new_direct_message">Νέο Άμεσο Μήνυμα</string>
     <string name="warning">Προειδοποίηση</string>
-    <string name="direct_messages_encryption_description">"Τα απευθείας μηνύματα στο Pixelfed δεν είναι κρυπτογραφημένα από άκρο σε άκρο. Να προσέχεις κατά την κοινή χρήση ευαίσθητων δεδομένων. "</string>
+    <string name="direct_messages_encryption_description">Τα απευθείας μηνύματα στο Fediverse δεν είναι κρυπτογραφημένα από άκρο σε άκρο. Να προσέχεις κατά την κοινή χρήση ευαίσθητων δεδομένων.</string>
     <string name="confirm">Επιβεβαίωση</string>
     <string name="beginning_of_chat_note">Αυτή είναι η αρχή της συνομιλίας σου με αυτόν τον χρήστη. Μην ξεχνάς να δείχνεις σεβασμό.</string>
     <string name="rate_us">Αξιολόγησέ μας</string>
@@ -418,4 +418,9 @@
     <string name="unpinning">ξεκαρφιτσώνεται...</string>
     <string name="pinning">καρφιτσώνεται...</string>
     <string name="error">Σφάλμα</string>
+    <string name="text_size">Μέγεθος κειμένου</string>
+    <string name="text_size_small">Μικρό</string>
+    <string name="text_size_normal">Κανονικό</string>
+    <string name="text_size_large">Μεγάλο</string>
+    <string name="text_size_extra_large">Πολύ μεγάλο</string>
 </resources>

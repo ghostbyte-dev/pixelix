@@ -464,4 +464,13 @@
     <string name="like">Gilla</string>
     <string name="unlike">Avgilla</string>
     <string name="copy_text">Kopiera text</string>
+    <string name="tip_jar_title">Dricksburk</string>
+    <string name="tip_jar_headline">Stöd Pixelix</string>
+    <string name="tip_jar_desc">Pixelix byggs och underhålls på vår fritid. Om du uppskattar att använda appen hjälper ett litet bidrag oss att fortsätta förbättra den och täcka våra kostnader.</string>
+    <string name="tip_jar_note">Dricks är engångsköp och låser inte upp några funktioner. Tack för ditt stöd!</string>
+    <string name="tip_jar_load_error">Dricks kunde inte laddas. Kontrollera din anslutning och försök igen.</string>
+    <string name="tip_jar_retry">Försök igen</string>
+    <string name="tip_jar_thank_you">Tack så mycket för ditt stöd! ❤️</string>
+    <string name="tip_jar_pending">Ditt dricks väntar på godkännande. Tack!</string>
+    <string name="tip_jar_failed">Köpet kunde inte slutföras. Du har inte debiterats.</string>
 </resources>

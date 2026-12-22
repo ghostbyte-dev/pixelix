@@ -461,4 +461,7 @@
         <item quantity="one">Visa %1$d mer svar</item>
         <item quantity="other">Visa %1$d mera svar</item>
     </plurals>
+    <string name="like">Gilla</string>
+    <string name="unlike">Avgilla</string>
+    <string name="copy_text">Kopiera text</string>
 </resources>

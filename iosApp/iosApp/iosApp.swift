@@ -12,6 +12,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
         WebPushKeyProviderHolder.shared.provider = SwiftWebPushKeyProvider()
+        TipJarProviderHolder.shared.provider = SwiftTipJarProvider()
         UNUserNotificationCenter.current().delegate = self
         return true
     }

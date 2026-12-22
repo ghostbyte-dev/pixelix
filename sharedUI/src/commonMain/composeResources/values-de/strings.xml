@@ -415,6 +415,15 @@
     <string name="sponsor_desc">Pixelix wird in unserer Freizeit entwickelt und gepflegt. Wenn dir die Nutzung gefällt, kannst du uns dabei unterstützen, die laufende Entwicklung und die Infrastrukturkosten zu finanzieren.</string>
     <string name="sponsor_btn_title">Spenden</string>
     <string name="sponsor_btn_desc">Unterstütze die Entwickler mit einem Kaffee</string>
+    <string name="tip_jar_title">Trinkgeld</string>
+    <string name="tip_jar_headline">Unterstütze Pixelix</string>
+    <string name="tip_jar_desc">Pixelix wird in unserer Freizeit entwickelt und gepflegt. Wenn dir die App gefällt, hilft uns ein kleines Trinkgeld, sie weiter zu verbessern und unsere Kosten zu decken.</string>
+    <string name="tip_jar_note">Trinkgelder sind einmalige Käufe und schalten keine Funktionen frei. Danke für deine Unterstützung!</string>
+    <string name="tip_jar_load_error">Die Trinkgelder konnten nicht geladen werden. Bitte prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="tip_jar_retry">Erneut versuchen</string>
+    <string name="tip_jar_thank_you">Vielen Dank für deine Unterstützung! ❤️</string>
+    <string name="tip_jar_pending">Dein Trinkgeld wartet noch auf Bestätigung. Danke!</string>
+    <string name="tip_jar_failed">Der Kauf konnte nicht abgeschlossen werden. Dir wurde nichts berechnet.</string>
     <string name="report_title">Fehler melden</string>
     <string name="report_desc">Etwas gefunden, das nicht richtig funktioniert? Lass es uns wissen, damit wir es beheben können. Jeder Fehlerbericht hilft, Pixelix für alle zu verbessern.</string>
     <string name="report_btn_title">Problem melden</string>

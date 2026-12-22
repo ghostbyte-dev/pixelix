@@ -42,6 +42,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.daniebeler.pfpixelix.di.LocalAppComponent
+import com.daniebeler.pfpixelix.domain.service.platform.PlatformFeatures
 import com.daniebeler.pfpixelix.ui.composables.contribute.ContributeBottomSheet
 import com.daniebeler.pfpixelix.ui.composables.timelines.global_timeline.GlobalTimelineComposable
 import com.daniebeler.pfpixelix.ui.composables.timelines.home_timeline.HomeTimelineComposable
@@ -65,6 +66,8 @@ import pixelix.app.generated.resources.local
 import pixelix.app.generated.resources.local_timeline_explained
 import pixelix.app.generated.resources.mail
 import pixelix.app.generated.resources.settings
+import pixelix.app.generated.resources.tip_jar
+import pixelix.app.generated.resources.tip_jar_title
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -120,6 +123,17 @@ fun HomeComposable(
                                 imageVector = vectorResource(Res.drawable.coffee),
                                 contentDescription = "Coffee"
                             )
+                        }
+
+                        if (PlatformFeatures.supportsTipJar) {
+                            IconButton(onClick = {
+                                navController.navigate(Destination.TipJar)
+                            }) {
+                                Icon(
+                                    imageVector = vectorResource(Res.drawable.tip_jar),
+                                    contentDescription = stringResource(Res.string.tip_jar_title)
+                                )
+                            }
                         }
 
                         if (!isNewPostButtonInNavBar) {

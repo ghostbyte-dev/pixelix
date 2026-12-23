@@ -62,7 +62,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.daniebeler.pfpixelix.LocalSnackbarPresenter
@@ -71,6 +71,7 @@ import com.daniebeler.pfpixelix.domain.service.platform.PlatformFeatures
 import com.daniebeler.pfpixelix.ui.composables.MaxWidthTopBar
 import com.daniebeler.pfpixelix.ui.composables.states.ErrorComposable
 import com.daniebeler.pfpixelix.ui.composables.states.ErrorComposableDialog
+import com.daniebeler.pfpixelix.ui.composables.post.LikesBottomSheet
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
 import com.daniebeler.pfpixelix.ui.composables.widgets.CustomPullToRefreshBox
 import com.daniebeler.pfpixelix.ui.composables.widgets.InfiniteListHandler
@@ -119,6 +120,10 @@ fun ChatComposable(
     val suggestionsState by viewModel.hashtagMentionsSuggestionsManager.suggestionsState.collectAsStateWithLifecycle()
     val capabilities by viewModel.capabilities.collectAsState()
     val groupBottomSheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+    )
+    val likesBottomSheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
     )
@@ -249,6 +254,11 @@ fun ChatComposable(
                                                     senderName = senderName,
                                                     senderAvatar = senderAvatar,
                                                     deleteMessage = { viewModel.deleteMessage(message.id) },
+                                                    onToggleLike = {
+                                                        viewModel.toggleLike(message, onError = { snackbarPresenter(it) })
+                                                    },
+                                                    openUrl = { url -> viewModel.openUrl(url) },
+                                                    onLikesClick = { viewModel.showLikedBy(message) },
                                                     navController = navController
                                                 )
                                             }
@@ -500,22 +510,22 @@ fun ChatComposable(
                                 if (otherAccounts.size > 1) {
                                     Text(
                                         text = "${otherAccounts.size} participants",
-                                        fontSize = 12.sp,
-                                        lineHeight = 14.sp,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        lineHeight = 1.17.em,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 } else if (chat.url.isNotEmpty()) {
                                     Text(
                                         text = chat.url.substringAfter("https://").substringBefore("/"),
-                                        fontSize = 12.sp,
-                                        lineHeight = 14.sp,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        lineHeight = 1.17.em,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 } else if (chat.username.isNotEmpty()) {
                                     Text(
                                         text = "@${chat.username}",
-                                        fontSize = 12.sp,
-                                        lineHeight = 14.sp,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        lineHeight = 1.17.em,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 }
@@ -618,13 +628,13 @@ fun ChatComposable(
                 ) {
                     Text(
                         text = stringResource(Res.string.group_details),
-                        fontSize = 18.sp,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
                     Text(
                         text = "${groupAccounts.size} ${stringResource(Res.string.members)}",
-                        fontSize = 14.sp,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 12.dp)
                     )
@@ -672,7 +682,7 @@ fun ChatComposable(
                                         Text(
                                             text = displayName,
                                             fontWeight = FontWeight.SemiBold,
-                                            fontSize = 15.sp,
+                                            style = MaterialTheme.typography.titleSmall,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -680,7 +690,7 @@ fun ChatComposable(
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text(
                                                 text = "(You)",
-                                                fontSize = 12.sp,
+                                                style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.primary,
                                                 fontWeight = FontWeight.Bold
                                             )
@@ -690,7 +700,7 @@ fun ChatComposable(
                                     if (account.username.isNotEmpty() || account.acct.isNotEmpty()) {
                                         Text(
                                             text = "@${account.acct.ifEmpty { account.username }}",
-                                            fontSize = 12.sp,
+                                            style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -701,6 +711,21 @@ fun ChatComposable(
                         }
                     }
                 }
+            }
+        }
+
+        viewModel.likedByState?.let { likedByState ->
+            ModalBottomSheet(
+                onDismissRequest = { viewModel.hideLikedBy() },
+                sheetState = likesBottomSheetState
+            ) {
+                LikesBottomSheet(
+                    likedByState = likedByState,
+                    onAccountClick = { account ->
+                        viewModel.hideLikedBy()
+                        navController.navigate(Destination.Profile(account.id, account.acct))
+                    }
+                )
             }
         }
 

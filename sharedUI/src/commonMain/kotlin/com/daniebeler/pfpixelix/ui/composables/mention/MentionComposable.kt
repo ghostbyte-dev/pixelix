@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -32,7 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import com.daniebeler.pfpixelix.domain.model.Post
 import com.daniebeler.pfpixelix.domain.service.platform.PlatformFeatures
 import com.daniebeler.pfpixelix.ui.composables.post.PostComposable
@@ -80,7 +81,7 @@ fun MentionComposable(
                 Text(
                     text = stringResource(
                         Res.string.by, (viewModel.postState.post?.account?.username ?: "")
-                    ), fontSize = 12.sp, lineHeight = 6.sp
+                    ), style = MaterialTheme.typography.bodySmall, lineHeight = 0.5.em
                 )
             }
         }, navigationIcon = {

@@ -2,7 +2,9 @@ package com.daniebeler.pfpixelix.ui.composables.direct_messages.chat
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,8 +20,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,20 +32,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
@@ -51,6 +65,7 @@ import coil3.size.Precision
 import coil3.size.Size
 import com.daniebeler.pfpixelix.domain.model.Message
 import com.daniebeler.pfpixelix.ui.composables.hashtagMentionText.HashtagsMentionsTextView
+import com.daniebeler.pfpixelix.ui.composables.post.HeartRedColor
 import com.daniebeler.pfpixelix.ui.composables.post.VideoPlayerContent
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
@@ -63,12 +78,19 @@ import org.jetbrains.compose.resources.vectorResource
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.cancel
 import pixelix.app.generated.resources.close
+import pixelix.app.generated.resources.copy
+import pixelix.app.generated.resources.copy_text
 import pixelix.app.generated.resources.default_avatar
 import pixelix.app.generated.resources.delete
 import pixelix.app.generated.resources.delete_message
+import pixelix.app.generated.resources.heart
+import pixelix.app.generated.resources.heart_filled
+import pixelix.app.generated.resources.like
+import pixelix.app.generated.resources.likes_
 import pixelix.app.generated.resources.this_action_cannot_be_undone
 import pixelix.app.generated.resources.this_message_was_deleted_by_the_user
 import pixelix.app.generated.resources.trash
+import pixelix.app.generated.resources.unlike
 import kotlin.math.ceil
 import kotlin.math.max
 
@@ -82,8 +104,12 @@ fun ChatElementComposable(
     senderName: String = "",
     senderAvatar: String = "",
     deleteMessage: () -> Unit,
+    onToggleLike: () -> Unit,
+    onLikesClick: () -> Unit,
+    openUrl: (url: String) -> Unit,
     navController: AppNavigator
 ) {
+    var showMenu by remember { mutableStateOf(false) }
     val showDeleteMessageDialog = remember { mutableStateOf(false) }
     var showMediaDialog by remember { mutableStateOf<Message?>(null) }
     var volumeOn by rememberSaveable { mutableStateOf(true) }
@@ -95,6 +121,7 @@ fun ChatElementComposable(
     val contentAlignment = if (message.isAuthor) Alignment.TopEnd else Alignment.TopStart
 
     val hasMedia = message.media != null
+    val showLikes = message.likesCount > 0 && !message.isDeleted
     var isSingleLineBubble by remember(message.id, message.text, hasMedia) { mutableStateOf(!hasMedia) }
     val isPill = isSingleLineBubble && !hasMedia
     val normalCorner = if (isPill) CornerSize(50) else CornerSize(20.dp)
@@ -161,80 +188,90 @@ fun ChatElementComposable(
                         modifier = Modifier.padding(bottom = 2.dp, start = 4.dp)
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .clip(bubbleShape)
-                        .background(color = backgroundColor)
-                        .combinedClickable(
-                            onClick = {},
-                            onLongClick = {
-                                if (message.isAuthor && !message.isDeleted) {
-                                    showDeleteMessageDialog.value = true
+                Box {
+                    Box(
+                        modifier = Modifier
+                            .padding(bottom = if (showLikes) LikesBadgeOverhang else 0.dp)
+                            .clip(bubbleShape)
+                            .background(color = backgroundColor)
+                            .longPressable(enabled = !message.isDeleted) { showMenu = true }
+                            .padding(horizontal = horizontalPadding, vertical = verticalPadding)
+                    ) {
+                        if (message.isDeleted) {
+                            Column {
+                                Text(
+                                    text = stringResource(Res.string.this_message_was_deleted_by_the_user),
+                                    fontStyle = FontStyle.Italic,
+                                    color = textColor.copy(alpha = 0.8f),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                if (messageTime.isNotEmpty()) {
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        text = messageTime,
+                                        color = textColor.copy(alpha = 0.72f),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        lineHeight = 1.2.em,
+                                        modifier = Modifier.align(Alignment.End)
+                                    )
                                 }
                             }
-                        )
-                        .padding(horizontal = horizontalPadding, vertical = verticalPadding)
-                ) {
-                    if (message.isDeleted) {
-                        Column {
-                            Text(
-                                text = stringResource(Res.string.this_message_was_deleted_by_the_user),
-                                fontStyle = FontStyle.Italic,
-                                color = textColor.copy(alpha = 0.8f),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            if (messageTime.isNotEmpty()) {
-                                Spacer(Modifier.height(2.dp))
-                                Text(
-                                    text = messageTime,
-                                    color = textColor.copy(alpha = 0.72f),
-                                    fontSize = 10.sp,
-                                    lineHeight = 12.sp,
-                                    modifier = Modifier.align(Alignment.End)
-                                )
-                            }
-                        }
-                    } else {
-                        Column {
-                            message.media?.let { media ->
-                                MessageMedia(
-                                    media = media,
-                                    type = message.type,
-                                    onClick = { showMediaDialog = message },
-                                    volumeOn = volumeOn,
-                                    onToggleVolume = { volumeOn = !volumeOn },
-                                    textColor = textColor
-                                )
-                                Spacer(Modifier.height(4.dp))
-                            }
+                        } else {
+                            Column {
+                                message.media?.let { media ->
+                                    MessageMedia(
+                                        media = media,
+                                        type = message.type,
+                                        onClick = { showMediaDialog = message },
+                                        volumeOn = volumeOn,
+                                        onToggleVolume = { volumeOn = !volumeOn },
+                                        textColor = textColor
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                }
 
-                            if (message.text.isNotBlank()) {
-                                MessageTextWithTime(
-                                    text = message.text,
-                                    time = messageTime,
-                                    textColor = textColor,
-                                    linkColor = linkColor,
-                                    hasMedia = hasMedia,
-                                    onSingleLineBubbleChanged = { singleLine ->
-                                        if (isSingleLineBubble != singleLine) {
-                                            isSingleLineBubble = singleLine
-                                        }
-                                    },
-                                    onOpenUrl = {},
-                                    modifier = if (hasMedia) Modifier.fillMaxWidth() else Modifier,
-                                    navController = navController
-                                )
-                            } else if (messageTime.isNotEmpty()) {
-                                Text(
-                                    text = messageTime,
-                                    color = textColor.copy(alpha = 0.72f),
-                                    fontSize = 10.sp,
-                                    lineHeight = 12.sp,
-                                    modifier = Modifier.align(Alignment.End)
-                                )
+                                if (message.text.isNotBlank()) {
+                                    MessageTextWithTime(
+                                        text = message.text,
+                                        time = messageTime,
+                                        textColor = textColor,
+                                        linkColor = linkColor,
+                                        hasMedia = hasMedia,
+                                        onSingleLineBubbleChanged = { singleLine ->
+                                            if (isSingleLineBubble != singleLine) {
+                                                isSingleLineBubble = singleLine
+                                            }
+                                        },
+                                        onOpenUrl = openUrl,
+                                        modifier = if (hasMedia) Modifier.fillMaxWidth() else Modifier,
+                                        navController = navController
+                                    )
+                                } else if (messageTime.isNotEmpty()) {
+                                    Text(
+                                        text = messageTime,
+                                        color = textColor.copy(alpha = 0.72f),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        lineHeight = 1.2.em,
+                                        modifier = Modifier.align(Alignment.End)
+                                    )
+                                }
                             }
                         }
                     }
+                    if (showLikes) {
+                        LikesBadge(
+                            likesCount = message.likesCount,
+                            onClick = onLikesClick,
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 8.dp)
+                        )
+                    }
+                    MessageMenu(
+                        message = message,
+                        expanded = showMenu,
+                        onDismiss = { showMenu = false },
+                        onToggleLike = onToggleLike,
+                        onDelete = { showDeleteMessageDialog.value = true }
+                    )
                 }
             }
         }
@@ -270,6 +307,136 @@ fun ChatElementComposable(
 
         showMediaDialog?.let {
             MediaDialogChat(it, volumeOn = volumeOn, onToggleVolume = { volumeOn = !volumeOn }, closeDialog = { showMediaDialog = null })
+        }
+    }
+}
+
+/**
+ * Detects long presses on the whole element, even on children that handle taps themselves, like
+ * links, mentions and media. Those children still receive normal taps.
+ */
+@Composable
+private fun Modifier.longPressable(enabled: Boolean, onLongPress: () -> Unit): Modifier {
+    if (!enabled) return this
+    val haptics = LocalHapticFeedback.current
+    val currentOnLongPress by rememberUpdatedState(onLongPress)
+
+    return this
+        .semantics {
+            onLongClick {
+                currentOnLongPress()
+                true
+            }
+        }
+        .pointerInput(haptics) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                if (awaitLongPressOrCancellation(down.id) == null) return@awaitEachGesture
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                currentOnLongPress()
+                // Consume the rest before the children see it, so releasing doesn't also open the link
+                do {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    event.changes.forEach { it.consume() }
+                } while (event.changes.any { it.pressed })
+            }
+        }
+}
+
+@Composable
+private fun MessageMenu(
+    message: Message,
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    onToggleLike: () -> Unit,
+    onDelete: () -> Unit
+) {
+    @Suppress("DEPRECATION") // LocalClipboard can't create text entries in common code
+    val clipboard = LocalClipboardManager.current
+
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        DropdownMenuItem(
+            text = { Text(stringResource(if (message.liked) Res.string.unlike else Res.string.like)) },
+            leadingIcon = {
+                Icon(
+                    imageVector = vectorResource(if (message.liked) Res.drawable.heart_filled else Res.drawable.heart),
+                    contentDescription = null,
+                    tint = if (message.liked) HeartRedColor else LocalContentColor.current,
+                    modifier = Modifier.size(24.dp)
+                )
+            },
+            onClick = {
+                onDismiss()
+                onToggleLike()
+            }
+        )
+        if (message.text.isNotBlank()) {
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.copy_text)) },
+                leadingIcon = {
+                Icon(
+                    imageVector = vectorResource(Res.drawable.copy),
+                    contentDescription = null,
+                    tint = if (message.liked) HeartRedColor else LocalContentColor.current,
+                    modifier = Modifier.size(24.dp)
+                )
+            },
+                onClick = {
+                    onDismiss()
+                    clipboard.setText(AnnotatedString(message.text))
+                }
+            )
+        }
+        if (message.isAuthor) {
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = vectorResource(Res.drawable.trash),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(24.dp)
+                    )
+                },
+                onClick = {
+                    onDismiss()
+                    onDelete()
+                }
+            )
+        }
+    }
+}
+
+/** How far the likes badge hangs out below the message bubble. */
+private val LikesBadgeOverhang = 18.dp
+
+@Composable
+private fun LikesBadge(likesCount: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.background)
+            .padding(1.5.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = vectorResource(Res.drawable.heart_filled),
+            contentDescription = stringResource(Res.string.likes_),
+            tint = HeartRedColor,
+            modifier = Modifier.size(15.dp)
+        )
+        if (likesCount > 1) {
+            Text(
+                text = likesCount.toString(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium,
+                lineHeight = 1.17.em
+            )
         }
     }
 }
@@ -317,14 +484,16 @@ private fun MessageTextWithTime(
                     onSingleLineBubbleChanged(!hasMedia && lineCount <= 1 && canFit)
                 },
                 textStyle = SpanStyle(color = textColor),
-                primaryStyle = SpanStyle(color = linkColor, fontWeight = FontWeight.Bold)
+                primaryStyle = SpanStyle(color = linkColor, fontWeight = FontWeight.Bold),
+                // Text selection would swallow the long press that opens the message menu
+                selectable = false
             )
             if (time.isNotEmpty()) {
                 Text(
                     text = time,
                     color = textColor.copy(alpha = 0.72f),
-                    fontSize = 10.sp,
-                    lineHeight = 12.sp
+                    style = MaterialTheme.typography.labelSmall,
+                    lineHeight = 1.2.em
                 )
             }
         }

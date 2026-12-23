@@ -40,7 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import com.daniebeler.pfpixelix.LocalSnackbarPresenter
 import com.daniebeler.pfpixelix.ui.composables.MaxWidthTopBar
 import com.daniebeler.pfpixelix.ui.composables.profile.ViewEnum
@@ -295,13 +295,13 @@ fun CollectionComposable(
                                 Text(
                                     viewModel.collectionState.collection!!.title,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp
+                                    style = MaterialTheme.typography.titleLarge
                                 )
                                 Text(
                                     stringResource(
                                         Res.string.by,
                                         viewModel.collectionState.collection!!.username
-                                    ), fontSize = 12.sp, lineHeight = 6.sp
+                                    ), style = MaterialTheme.typography.bodySmall, lineHeight = 0.5.em
                                 )
                             }
                         }

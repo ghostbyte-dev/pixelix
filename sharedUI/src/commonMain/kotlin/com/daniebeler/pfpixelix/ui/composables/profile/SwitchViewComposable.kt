@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -16,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.vectorResource
 import pixelix.app.generated.resources.Res
@@ -47,9 +47,9 @@ fun SwitchViewComposable(
             postsCount?.let {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = postsCount.toString(), fontWeight = FontWeight.Bold, fontSize = 18.sp
+                        text = postsCount.toString(), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium
                     )
-                    Text(text = " " + pluralStringResource(Res.plurals.posts, postsCount), fontSize = 12.sp)
+                    Text(text = " " + pluralStringResource(Res.plurals.posts, postsCount), style = MaterialTheme.typography.bodySmall)
                 }
             } ?: Box {}
 

@@ -1,6 +1,7 @@
 package com.daniebeler.pfpixelix.domain.service.general
 
 import com.daniebeler.pfpixelix.di.AppScope
+import com.daniebeler.pfpixelix.domain.model.Account
 import com.daniebeler.pfpixelix.domain.model.Chat
 import com.daniebeler.pfpixelix.domain.model.Conversation
 import com.daniebeler.pfpixelix.domain.model.MediaAttachment
@@ -41,6 +42,10 @@ interface DirectMessagesService {
     fun uploadImage(uri: KmpUri): Flow<Resource<MediaAttachment>>
 
     fun sendMessage(newMessage: NewMessage): Flow<Resource<Message>>
+
+    fun setMessageLiked(conversationId: String, messageId: String, liked: Boolean): Flow<Resource<Unit>>
+
+    fun getLikedBy(message: Message): Flow<Resource<List<Account>>>
 
     fun deleteMessage(conversationId: String, messageId: String): Flow<Resource<Boolean>>
 
@@ -105,6 +110,11 @@ class DirectMessagesServiceDelegate(
             readTracker.markAccepted(newMessage.conversationId)
         }
     }
+
+    override fun setMessageLiked(conversationId: String, messageId: String, liked: Boolean): Flow<Resource<Unit>> =
+        current.setMessageLiked(conversationId, messageId, liked)
+
+    override fun getLikedBy(message: Message): Flow<Resource<List<Account>>> = current.getLikedBy(message)
 
     override fun deleteMessage(conversationId: String, messageId: String): Flow<Resource<Boolean>> =
         current.deleteMessage(conversationId, messageId)

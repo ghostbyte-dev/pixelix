@@ -278,6 +278,9 @@
     <string name="read_less">Read Less</string>
     <string name="joined_date">Joined %1$s</string>
     <string name="delete_message">Delete message</string>
+    <string name="like">Like</string>
+    <string name="unlike">Unlike</string>
+    <string name="copy_text">Copy text</string>
     <string name="this_message_was_deleted_by_the_user">This message was deleted by the user.</string>
     <string name="video_player_not_supported">Video player is not supported</string>
     <string name="blur_sensitive_content">Blur sensitive content</string>
@@ -409,6 +412,15 @@
     <string name="sponsor_desc">Pixelix is built and maintained in our free time. If you enjoy using it, you can help support ongoing development and infrastructure costs.</string>
     <string name="sponsor_btn_title">Sponsor</string>
     <string name="sponsor_btn_desc">Support the creators with a coffee</string>
+    <string name="tip_jar_title">Tip Jar</string>
+    <string name="tip_jar_headline">Support Pixelix</string>
+    <string name="tip_jar_desc">Pixelix is built and maintained in our free time. If you enjoy using it, a small tip helps us keep improving the app and cover our costs.</string>
+    <string name="tip_jar_note">Tips are one-time purchases and do not unlock any features. Thank you for your support!</string>
+    <string name="tip_jar_load_error">The tips could not be loaded. Please check your connection and try again.</string>
+    <string name="tip_jar_retry">Try again</string>
+    <string name="tip_jar_thank_you">Thank you so much for your support! ❤️</string>
+    <string name="tip_jar_pending">Your tip is waiting for approval. Thank you!</string>
+    <string name="tip_jar_failed">The purchase could not be completed. You have not been charged.</string>
     <string name="report_title">Report a bug</string>
     <string name="report_desc">Found something that isn’t working correctly? Let us know so we can fix it. Every report helps improve Pixelix for everyone.</string>
     <string name="report_btn_title">Report an issue</string>

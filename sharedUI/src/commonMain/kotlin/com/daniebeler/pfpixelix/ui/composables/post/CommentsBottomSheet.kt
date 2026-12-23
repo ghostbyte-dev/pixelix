@@ -69,7 +69,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -403,7 +402,7 @@ private fun ReplyElement(
                         Row {
                             Text(
                                 text = reply.post.account.acct,
-                                fontSize = 12.sp,
+                                style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -418,7 +417,7 @@ private fun ReplyElement(
 
                             Text(
                                 text = " • $timeAgo",
-                                fontSize = 12.sp,
+                                style = MaterialTheme.typography.bodySmall,
                                 overflow = TextOverflow.Ellipsis,
                                 maxLines = 1
                             )
@@ -488,7 +487,7 @@ private fun ReplyElement(
                     Text(
                         text = pluralStringResource(
                             Res.plurals.view_more_replies, replyCount, replyCount
-                        ), fontSize = 12.sp
+                        ), style = MaterialTheme.typography.labelMedium
                     )
                 }
             }

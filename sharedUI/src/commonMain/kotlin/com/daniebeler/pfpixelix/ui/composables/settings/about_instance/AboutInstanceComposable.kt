@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.daniebeler.pfpixelix.domain.service.general.BackendType
 import com.daniebeler.pfpixelix.ui.composables.custom_account.AccountListItem
@@ -96,7 +95,7 @@ fun AboutInstanceComposable(
                         Text(
                             text = stringResource(Res.string.stats),
                             fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
+                            style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.padding(12.dp, 0.dp)
                         )
 
@@ -108,22 +107,22 @@ fun AboutInstanceComposable(
                                 Text(
                                     text = StringFormat.groupDigits(
                                         viewModel.instanceState.instance?.stats?.userCount
-                                    ), fontWeight = FontWeight.Bold, fontSize = 18.sp
+                                    ), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge
                                 )
-                                Text(text = stringResource(Res.string.users), fontSize = 12.sp)
+                                Text(text = stringResource(Res.string.users), style = MaterialTheme.typography.bodySmall)
                             }
 
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
                                     text = StringFormat.groupDigits(
                                         viewModel.instanceState.instance?.stats?.statusCount
-                                    ), fontWeight = FontWeight.Bold, fontSize = 18.sp
+                                    ), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge
                                 )
                                 Text(
                                     text = pluralStringResource(
                                         Res.plurals.posts,
                                         viewModel.instanceState.instance?.stats?.statusCount ?: 0
-                                    ), fontSize = 12.sp
+                                    ), style = MaterialTheme.typography.bodySmall
                                 )
                             }
                         }
@@ -134,7 +133,7 @@ fun AboutInstanceComposable(
                             Text(
                                 text = stringResource(Res.string.admin),
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp,
+                                style = MaterialTheme.typography.titleMedium,
                                 modifier = Modifier.padding(12.dp, 0.dp)
                             )
 
@@ -160,7 +159,7 @@ fun AboutInstanceComposable(
                         Text(
                             text = "Legal",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
+                            style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.padding(start = 12.dp, bottom = 8.dp)
                         )
 
@@ -204,7 +203,7 @@ fun AboutInstanceComposable(
                         Text(
                             text = stringResource(Res.string.rules),
                             fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
+                            style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.padding(start = 12.dp, bottom = 8.dp)
                         )
                     }
@@ -252,7 +251,7 @@ fun AboutInstanceComposable(
                         Text(
                             text = stringResource(Res.string.instance_version),
                             fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
+                            style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.padding(12.dp, 0.dp)
                         )
 

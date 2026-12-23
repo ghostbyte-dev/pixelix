@@ -344,8 +344,17 @@ interface PixelfedApi {
         @Body request: PixelfedStartConversationRequestDto
     ): PixelfedConversationDto
 
-    @GET("api/v1.1/direct/conversations/{id}/messages")
+    @GET("api/v1.2/direct/conversations/{id}/messages")
     suspend fun getChatMessages(
+        @Path("id") conversationId: String,
+        @Query("limit") limit: Int = 20,
+        @Query("max_id") maxId: String? = null,
+        @Query("min_id") minId: String? = null
+    ): PixelfedDirectMessagesResponseDto
+
+    /** For servers that don't have the v1.2 endpoint yet, its messages contain no likes. */
+    @GET("api/v1.1/direct/conversations/{id}/messages")
+    suspend fun getChatMessagesLegacy(
         @Path("id") conversationId: String,
         @Query("limit") limit: Int = 20,
         @Query("max_id") maxId: String? = null,
@@ -396,6 +405,18 @@ interface PixelfedApi {
         @Path("id") conversationId: String,
         @Body request: PixelfedSendMessageRequestDto
     ): PixelfedDirectMessageItemDto
+
+    @POST("api/v1.2/direct/conversations/{id}/messages/{messageId}/like")
+    suspend fun likeMessage(
+        @Path("id") conversationId: String,
+        @Path("messageId") messageId: String
+    )
+
+    @DELETE("api/v1.2/direct/conversations/{id}/messages/{messageId}/like")
+    suspend fun unlikeMessage(
+        @Path("id") conversationId: String,
+        @Path("messageId") messageId: String
+    )
 
     @DELETE("api/v1.1/direct/conversations/{id}/messages/{messageId}")
     suspend fun deleteMessage(

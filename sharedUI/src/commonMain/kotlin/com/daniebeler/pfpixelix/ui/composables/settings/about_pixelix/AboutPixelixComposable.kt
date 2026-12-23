@@ -29,7 +29,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.daniebeler.pfpixelix.ui.composables.widgets.ButtonRowElement
 import com.daniebeler.pfpixelix.ui.composables.widgets.ScreenScaffold
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
@@ -83,18 +82,18 @@ fun AboutPixelixComposable(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
-                        text = "Pixelix", fontSize = 36.sp, fontWeight = FontWeight.Bold
+                        text = "Pixelix", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold
                     )
 
                     Text(
                         text = "Version ${stringResource(Res.string.version_name)} (${stringResource(Res.string.version_code)})",
-                        fontSize = 16.sp,
+                        style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.secondary
                     )
 
                     Text(
                         text = stringResource(Res.string.version_commit_hash),
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.secondary,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 16.dp)
@@ -135,7 +134,7 @@ fun AboutPixelixComposable(
 
                 Text(
                     text = stringResource(Res.string.developed_by),
-                    fontSize = 18.sp,
+                    style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(12.dp, 0.dp).fillMaxWidth(),
                     textAlign = TextAlign.Center
                 )

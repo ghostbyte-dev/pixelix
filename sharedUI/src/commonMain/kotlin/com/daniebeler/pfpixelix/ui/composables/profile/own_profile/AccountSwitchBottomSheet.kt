@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +28,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.daniebeler.pfpixelix.domain.model.Credentials
 import com.daniebeler.pfpixelix.domain.model.credentialsToAccount
@@ -51,7 +49,6 @@ import pixelix.app.generated.resources.default_avatar
 import pixelix.app.generated.resources.remove
 import pixelix.app.generated.resources.remove_account
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AccountSwitchBottomSheet(
     navController: AppNavigator,
@@ -114,16 +111,14 @@ fun AccountSwitchBottomSheet(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     text = account.username,
-                                    fontSize = 12.sp,
+                                    style = MaterialTheme.typography.bodySmall,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                val domain =
-                                    account.url.substringAfter("https://").substringBefore("/")
                                 Text(
-                                    text = " \u2022 $domain",
+                                    text = " \u2022 ${account.domain}",
                                     color = MaterialTheme.colorScheme.secondary,
-                                    fontSize = 12.sp,
+                                    style = MaterialTheme.typography.bodySmall,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )

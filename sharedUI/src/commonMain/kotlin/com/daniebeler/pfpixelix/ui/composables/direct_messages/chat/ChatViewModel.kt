@@ -15,8 +15,10 @@ import com.daniebeler.pfpixelix.domain.model.NewMessage
 import com.daniebeler.pfpixelix.domain.service.general.AuthService
 import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesService
 import com.daniebeler.pfpixelix.domain.service.general.Session
+import com.daniebeler.pfpixelix.domain.service.platform.Platform
 import com.daniebeler.pfpixelix.domain.service.suggestions.HashtagMentionsSuggestionsManager
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
+import com.daniebeler.pfpixelix.ui.composables.post.LikedByState
 import com.daniebeler.pfpixelix.ui.events.PushNotificationIntentHandler
 import com.daniebeler.pfpixelix.utils.toKmpUri
 import dev.zacsweers.metro.ContributesIntoMap
@@ -24,6 +26,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import io.github.vinceglb.filekit.PlatformFile
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -35,6 +38,7 @@ import kotlinx.coroutines.launch
 class ChatViewModel(
     private val directMessagesService: DirectMessagesService,
     private val authService: AuthService,
+    private val platform: Platform,
     val hashtagMentionsSuggestionsManager: HashtagMentionsSuggestionsManager,
     pushNotificationIntentHandler: PushNotificationIntentHandler,
     session: Session
@@ -50,6 +54,12 @@ class ChatViewModel(
     var newMessageState by mutableStateOf(NewMessageState())
     var selectedImage by mutableStateOf<PlatformFile?>(null)
         private set
+
+    /** Who liked the message whose likes sheet is open, or null while the sheet is closed. */
+    var likedByState by mutableStateOf<LikedByState?>(null)
+        private set
+    private var likedByJob: Job? = null
+    private val pendingLikes = mutableSetOf<String>()
 
     val canSendMessage: Boolean
         get() = chatState.conversationId != null && newMessage.text.length <= 500 &&
@@ -353,6 +363,63 @@ class ChatViewModel(
                 }
             }
         }.launchIn(viewModelScope)
+    }
+
+    fun openUrl(url: String) {
+        platform.openUrl(url)
+    }
+
+    fun toggleLike(message: Message, onError: (String) -> Unit) {
+        val conversationId = chatState.conversationId ?: return
+        if (!pendingLikes.add(message.id)) return
+        val liked = !message.liked
+        val accountId = currentAccountId
+
+        updateMessage(message.id) {
+            it.copy(
+                liked = liked,
+                likesCount = (it.likesCount + if (liked) 1 else -1).coerceAtLeast(0),
+                likedByIds = if (liked) it.likedByIds + accountId else it.likedByIds - accountId
+            )
+        }
+        viewModelScope.launch {
+            val result = directMessagesService.setMessageLiked(conversationId, message.id, liked).last()
+            if (result is Resource.Error) {
+                updateMessage(message.id) {
+                    it.copy(
+                        liked = message.liked,
+                        likesCount = message.likesCount,
+                        likedByIds = message.likedByIds
+                    )
+                }
+                onError(result.message)
+            }
+            pendingLikes.remove(message.id)
+        }
+    }
+
+    private fun updateMessage(messageId: String, update: (Message) -> Message) {
+        val chat = chatState.chat ?: return
+        chatState = chatState.copy(
+            chat = chat.copy(messages = chat.messages.map { if (it.id == messageId) update(it) else it })
+        )
+    }
+
+    fun showLikedBy(message: Message) {
+        likedByJob?.cancel()
+        likedByState = LikedByState(isLoading = true)
+        likedByJob = directMessagesService.getLikedBy(message).onEach { result ->
+            likedByState = when (result) {
+                is Resource.Success -> LikedByState(likedBy = result.data)
+                is Resource.Error -> LikedByState(error = result.message)
+                is Resource.Loading -> LikedByState(isLoading = true)
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun hideLikedBy() {
+        likedByJob?.cancel()
+        likedByState = null
     }
 
     fun hideConversation(onSuccess: (() -> Unit)? = null) {

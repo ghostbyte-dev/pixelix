@@ -30,6 +30,11 @@ android {
         buildConfig = true
     }
 
+    dependenciesInfo {
+      includeInApk = false
+      includeInBundle = false
+    }
+
     signingConfigs {
         create("release") {
             storeFile = file(System.getenv("KEYSTORE_PATH") ?: "release.keystore")

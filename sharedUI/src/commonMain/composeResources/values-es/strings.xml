@@ -379,4 +379,34 @@
         <item quantity="many">Hace %1$d años</item>
         <item quantity="other">Hace %1$d años</item>
     </plurals>
+    <string name="posts_title">Publicaciones</string>
+    <string name="trending_accounts">Perfiles en tendencia</string>
+    <string name="trending_hashtags">Hashtags en tendencia</string>
+    <string name="trending_posts">Publicaciones en tendencia</string>
+    <string name="no_categories">Sin categorías</string>
+    <string name="no_cameras">Sin cámaras</string>
+    <string name="no_lenses">Sin lentes</string>
+    <string name="no_films">Sin películas</string>
+    <string name="text_size">Tamaño del texto</string>
+    <string name="text_size_small">Pequeño</string>
+    <string name="text_size_normal">Normal</string>
+    <string name="text_size_large">Grande</string>
+    <string name="text_size_extra_large">Extra grande</string>
+    <string name="inbox">Bandeja de entrada</string>
+    <string name="primary">Primario</string>
+    <string name="requests">Solicitudes</string>
+    <string name="hidden">Oculto</string>
+    <string name="accept">Aceptar</string>
+    <string name="no_conversations">Aún no hay conversaciones</string>
+    <string name="no_message_requests">Sin solicitudes de mensajes</string>
+    <string name="no_hidden_conversations">Sin conversaciones ocultas</string>
+    <string name="hide_conversation">Ocultar conversación</string>
+    <string name="unhide_conversation">Mostrar conversación</string>
+    <string name="conversation_hidden">Conversación oculta</string>
+    <string name="conversation_unhidden">Conversación sin ocultar</string>
+    <string name="mute_conversation">Silenciar conversación</string>
+    <string name="unmute_conversation">Reactivar conversación</string>
+    <string name="conversation_muted">Conversación silenciada</string>
+    <string name="conversation_unmuted">Conversación sin silenciar</string>
+    <string name="group_details">Detalles del grupo</string>
 </resources>

@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -44,6 +45,7 @@ import pixelix.app.generated.resources.tip_jar_load_error
 import pixelix.app.generated.resources.tip_jar_note
 import pixelix.app.generated.resources.tip_jar_pending
 import pixelix.app.generated.resources.tip_jar_retry
+import pixelix.app.generated.resources.tip_jar_signature
 import pixelix.app.generated.resources.tip_jar_thank_you
 import pixelix.app.generated.resources.tip_jar_title
 
@@ -89,12 +91,7 @@ fun TipJarComposable(
                     textAlign = TextAlign.Center
                 )
 
-                Text(
-                    text = stringResource(Res.string.tip_jar_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
+                PersonalNoteCard()
 
                 Spacer(Modifier.height(12.dp))
 
@@ -134,6 +131,31 @@ fun TipJarComposable(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun PersonalNoteCard() {
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(horizontal = 20.dp, vertical = 18.dp)
+    ) {
+        Text(
+            text = stringResource(Res.string.tip_jar_desc),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = "— " + stringResource(Res.string.tip_jar_signature),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            fontStyle = FontStyle.Italic,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.End,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 

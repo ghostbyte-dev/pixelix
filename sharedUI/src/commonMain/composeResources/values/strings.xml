@@ -413,9 +413,10 @@
     <string name="sponsor_btn_title">Sponsor</string>
     <string name="sponsor_btn_desc">Support the creators with a coffee</string>
     <string name="tip_jar_title">Tip Jar</string>
-    <string name="tip_jar_headline">Support Pixelix</string>
-    <string name="tip_jar_desc">Pixelix is built and maintained in our free time. If you enjoy using it, a small tip helps us keep improving the app and cover our costs.</string>
-    <string name="tip_jar_note">Tips are one-time purchases and do not unlock any features. Thank you for your support!</string>
+    <string name="tip_jar_headline">Buy us a coffee ☕</string>
+    <string name="tip_jar_desc">Hi! We are Daniel and Emanuel, two brothers building Pixelix in our free time, alongside university and other projects. If you enjoy the app, a small tip makes our day and helps us keep it going.</string>
+    <string name="tip_jar_signature">Daniel &amp; Emanuel</string>
+    <string name="tip_jar_note">Tips don't unlock anything. Pixelix stays free for everyone, with or without a tip.</string>
     <string name="tip_jar_load_error">The tips could not be loaded. Please check your connection and try again.</string>
     <string name="tip_jar_retry">Try again</string>
     <string name="tip_jar_thank_you">Thank you so much for your support! ❤️</string>

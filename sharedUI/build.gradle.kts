@@ -261,8 +261,14 @@ tasks.register("updateServerList") {
         val platforms = mapOf(
             "mastodon" to "mastodon",
             "pixelfed" to "pixelfed",
-            "vernissage" to "Vernissage"
+            "vernissage" to "Vernissage",
+            "lemmy" to "lemmy",
+            "loops" to "loops",
+            "misskey" to "misskey",
+            "peertube" to "peertube"
         )
+        // Most of these servers don't report active users, so a missing count doesn't mean inactive
+        val platformsWithoutActivity = setOf("misskey")
         val pageSize = 1000
         val domainRegex = Regex("[a-z0-9-]+(\\.[a-z0-9-]+)+")
         val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20)).build()
@@ -276,21 +282,26 @@ tasks.register("updateServerList") {
             return JsonSlurper().parseText(response.body()) as Map<*, *>
         }
 
-        fun fetchActiveDomains(software: String): Set<String> {
+        fun fetchActiveDomains(software: String, keepUnknownActivity: Boolean): Set<String> {
             val domains = sortedSetOf<String>()
             var page = 0
             while (true) {
                 val response = fetchPage(software, page++)
                 val servers = (response["data"] as List<*>).map { it as Map<*, *> }
-                // Sorted by activity, so the first inactive server ends the list
-                val active = servers.takeWhile { ((it["activeUsersMonth"] as? Number)?.toInt() ?: 0) > 0 }
+                val active = servers.filter {
+                    (it["activeUsersMonth"] as? Number)?.let { users -> users.toInt() > 0 } ?: keepUnknownActivity
+                }
                 active.map { it["domain"].toString().lowercase() }.filterTo(domains) { domainRegex.matches(it) }
-                if (active.size < servers.size || response["hasNext"] != true) return domains
+                // Sorted by activity with unknown counts last, so the first inactive server ends the list
+                val reachedInactive = !keepUnknownActivity && active.size < servers.size
+                if (reachedInactive || response["hasNext"] != true) return domains
             }
         }
 
         val oldDomains = (JsonSlurper().parse(serversFile) as Map<*, *>).mapValues { (it.value as List<*>).size }
-        val newDomains = platforms.mapValues { (_, software) -> fetchActiveDomains(software) }
+        val newDomains = platforms.mapValues { (platform, software) ->
+            fetchActiveDomains(software, keepUnknownActivity = platform in platformsWithoutActivity)
+        }
 
         // Nothing is written if the response looks broken
         newDomains.forEach { (platform, domains) ->

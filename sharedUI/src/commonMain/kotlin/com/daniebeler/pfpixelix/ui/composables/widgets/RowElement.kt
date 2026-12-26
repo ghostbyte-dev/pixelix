@@ -19,7 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import org.jetbrains.compose.resources.DrawableResource
@@ -68,7 +68,7 @@ fun ButtonRowElement(
 
 @Composable
 fun ButtonRowElement(
-    image: ImageBitmap,
+    image: Painter,
     roundedImage: Boolean = true,
     text: String,
     onClick: () -> Unit,

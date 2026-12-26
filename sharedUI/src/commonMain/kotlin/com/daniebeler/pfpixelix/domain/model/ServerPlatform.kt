@@ -4,5 +4,9 @@ package com.daniebeler.pfpixelix.domain.model
 enum class ServerPlatform(val key: String) {
     MASTODON("mastodon"),
     PIXELFED("pixelfed"),
-    VERNISSAGE("vernissage")
+    VERNISSAGE("vernissage"),
+    LEMMY("lemmy"),
+    LOOPS("loops"),
+    MISSKEY("misskey"),
+    PEERTUBE("peertube")
 }

@@ -13,7 +13,11 @@ import com.daniebeler.pfpixelix.domain.model.ServerPlatform
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import pixelix.app.generated.resources.Res
+import pixelix.app.generated.resources.lemmy_logo
+import pixelix.app.generated.resources.loops_logo
 import pixelix.app.generated.resources.mastodon_logo
+import pixelix.app.generated.resources.misskey_logo
+import pixelix.app.generated.resources.peertube_logo
 import pixelix.app.generated.resources.pixelfed_logo
 import pixelix.app.generated.resources.vernissage_logo
 
@@ -38,4 +42,8 @@ private val ServerPlatform.logo: DrawableResource
         ServerPlatform.MASTODON -> Res.drawable.mastodon_logo
         ServerPlatform.PIXELFED -> Res.drawable.pixelfed_logo
         ServerPlatform.VERNISSAGE -> Res.drawable.vernissage_logo
+        ServerPlatform.LEMMY -> Res.drawable.lemmy_logo
+        ServerPlatform.LOOPS -> Res.drawable.loops_logo
+        ServerPlatform.MISSKEY -> Res.drawable.misskey_logo
+        ServerPlatform.PEERTUBE -> Res.drawable.peertube_logo
     }

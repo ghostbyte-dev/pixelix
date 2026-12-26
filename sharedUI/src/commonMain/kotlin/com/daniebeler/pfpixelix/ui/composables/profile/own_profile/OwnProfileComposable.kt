@@ -42,7 +42,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import com.daniebeler.pfpixelix.domain.service.platform.PlatformFeatures
 import com.daniebeler.pfpixelix.ui.composables.MaxWidthTopBar
 import com.daniebeler.pfpixelix.ui.composables.profile.CollectionsComposable
@@ -99,11 +99,12 @@ fun OwnProfileComposable(
                                         .ifBlank { viewModel.accountState.account?.shortUsername }
                                         ?: "",
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp)
+                                    style = MaterialTheme.typography.titleLarge)
                                 Text(
                                     text = viewModel.accountState.account?.acct ?: "",
-                                    fontSize = 12.sp,
-                                    lineHeight = 6.sp
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Normal,
+                                    lineHeight = 0.43.em
                                 )
                             }
                         }

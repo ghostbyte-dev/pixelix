@@ -40,7 +40,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.DrawableResource
@@ -104,7 +103,7 @@ fun IconSelectionComposable(
             modifier = Modifier.clip(
                 RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
             ), title = {
-                Text("Icon Selection", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text("Icon Selection", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
             }, navigationIcon = {
                 IconButton(onClick = {
                     navController.popBackStack()

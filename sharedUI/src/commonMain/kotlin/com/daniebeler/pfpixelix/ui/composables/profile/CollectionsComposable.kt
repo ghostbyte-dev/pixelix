@@ -31,7 +31,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.daniebeler.pfpixelix.LocalSnackbarPresenter
 import com.daniebeler.pfpixelix.ui.composables.widgets.InfiniteListHandler
@@ -78,7 +77,7 @@ fun CollectionsComposable(
             Text(
                 text = stringResource(Res.string.collections),
                 fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
+                style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(start = 12.dp)
             )
 
@@ -103,7 +102,7 @@ fun CollectionsComposable(
                         )
 
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(text = it.title, fontSize = 14.sp)
+                        Text(text = it.title, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
                 if (addNewButton) {
@@ -133,7 +132,7 @@ fun CollectionsComposable(
                             }
 
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text(text = stringResource(Res.string.new_), fontSize = 14.sp)
+                            Text(text = stringResource(Res.string.new_), style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }

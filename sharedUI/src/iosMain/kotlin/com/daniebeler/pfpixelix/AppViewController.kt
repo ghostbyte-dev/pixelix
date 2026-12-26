@@ -7,7 +7,10 @@ import coil3.SingletonImageLoader
 import com.daniebeler.pfpixelix.di.AppComponent
 import com.daniebeler.pfpixelix.domain.service.icon.IosAppIconManager
 import com.daniebeler.pfpixelix.utils.KmpContext
+import com.daniebeler.pfpixelix.domain.service.tipjar.TipJarServiceHolder
+import com.daniebeler.pfpixelix.utils.IosTipJarService
 import com.daniebeler.pfpixelix.utils.PushNotificationHandlerHolder
+import com.daniebeler.pfpixelix.utils.TipJarProviderHolder
 import com.daniebeler.pfpixelix.utils.configureLogger
 import dev.zacsweers.metro.createGraphFactory
 import platform.UIKit.UIViewController
@@ -30,6 +33,10 @@ fun AppViewController(urlCallback: IosUrlCallback): UIViewController {
     )
 
     configureLogger()
+
+    TipJarProviderHolder.provider?.let {
+        TipJarServiceHolder.service = IosTipJarService(it)
+    }
 
     SingletonImageLoader.setSafe {
         appComponent.provideImageLoader()

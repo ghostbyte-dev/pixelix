@@ -14,7 +14,7 @@ import com.daniebeler.pfpixelix.ui.composables.widgets.ButtonRowElement
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
 import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.imageResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.about_pixelix
@@ -94,8 +94,8 @@ fun ModalBottomSheetContent(
         HorizontalDivider(Modifier.padding(12.dp))
 
         ButtonRowElement(
-            image = if (backendType == BackendType.PIXELFED) imageResource(Res.drawable.pixelfed_logo) else imageResource(
-                Res.drawable.vernissage_logo
+            image = painterResource(
+                if (backendType == BackendType.PIXELFED) Res.drawable.pixelfed_logo else Res.drawable.vernissage_logo
             ),
             roundedImage = false,
             text = stringResource(Res.string.about_x, instanceDomain),
@@ -105,7 +105,7 @@ fun ModalBottomSheetContent(
             })
 
         ButtonRowElement(
-            image = imageResource(appIcon),
+            image = painterResource(appIcon),
             text = stringResource(Res.string.about_pixelix),
             onClick = {
                 closeBottomSheet()

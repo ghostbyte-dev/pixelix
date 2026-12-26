@@ -8,6 +8,7 @@ actual object PlatformFeatures {
     actual val addCollection = true
     actual val supportsDynamicColors = true
     actual val supportsSponsorship = true
+    actual val supportsTipJar = false
     actual val supportsPullToRefresh = true
     actual val pushDistributorSelector = true
     actual val supportsPushNotifications = true

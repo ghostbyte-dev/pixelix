@@ -2,6 +2,7 @@ package com.daniebeler.pfpixelix.ui.composables.post
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,8 +52,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -63,8 +67,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -81,6 +85,7 @@ import com.daniebeler.pfpixelix.ui.composables.widgets.SuggestionsBar
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
 import com.daniebeler.pfpixelix.utils.timeAgo
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import pixelix.app.generated.resources.Res
@@ -96,6 +101,7 @@ import pixelix.app.generated.resources.reply
 import pixelix.app.generated.resources.send
 import pixelix.app.generated.resources.this_action_cannot_be_undone
 import pixelix.app.generated.resources.trash
+import pixelix.app.generated.resources.view_more_replies
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -317,6 +323,20 @@ fun CommentsBottomSheet(
 }
 
 
+/** Vertical line in the start indentation, spanning all nested replies of a reply. */
+private fun Modifier.threadLine(color: Color): Modifier = drawBehind {
+    val offset = 8.dp.toPx()
+    val x = if (layoutDirection == LayoutDirection.Rtl) size.width - offset else offset
+    val strokeWidth = 1.dp.toPx()
+    drawLine(
+        color = color,
+        start = Offset(x, strokeWidth / 2),
+        end = Offset(x, size.height - strokeWidth / 2),
+        strokeWidth = strokeWidth,
+        cap = StrokeCap.Round
+    )
+}
+
 @Composable
 private fun ReplyElement(
     reply: ReplyNode,
@@ -325,8 +345,12 @@ private fun ReplyElement(
     myAccountId: String?,
     openUrl: (url: String) -> Unit,
     viewModel: PostViewModel,
-    instance: Instance?
+    instance: Instance?,
+    isNested: Boolean = false
 ) {
+    val avatarSize = if (isNested) 28.dp else 36.dp
+    // Aligns everything below the header with the reply text
+    val contentIndent = avatarSize + 12.dp
 
     var timeAgo: String by remember { mutableStateOf("") }
     var replyCount: Int by remember { mutableIntStateOf(reply.post.replyCount) }
@@ -338,31 +362,32 @@ private fun ReplyElement(
     LaunchedEffect(reply.post.createdAt) {
         timeAgo = timeAgo(reply.post.createdAt)
     }
+    // Deleting is only offered for own replies.
+    val onLongClick: (() -> Unit)? = if (reply.post.account.id == myAccountId) {
+        { showDeleteReplyDialog.value = true }
+    } else null
+
     Column(modifier = Modifier.padding(vertical = 8.dp)) {
-        Row {
-            AsyncImage(
-                model = reply.post.account.avatar,
-                contentDescription = "",
-                modifier = Modifier.height(42.dp).width(42.dp).clip(CircleShape).clickable {
-                    navController.navigate(
-                        Destination.Profile(
-                            reply.post.account.id,
-                            reply.post.account.username
-                        )
+        // Centers the heart on this reply only, excluding its nested replies.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().then(
+                        if (onLongClick != null) {
+                            Modifier.combinedClickable(
+                                interactionSource = null,
+                                indication = null,
+                                onLongClickLabel = stringResource(Res.string.delete_reply),
+                                onLongClick = onLongClick,
+                                onClick = {}
+                            )
+                        } else Modifier
                     )
-                })
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column {
-                Row {
-                    Text(
-                        text = reply.post.account.acct,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.clickable {
+                ) {
+                    AsyncImage(
+                        model = reply.post.account.avatar,
+                        contentDescription = "",
+                        modifier = Modifier.height(avatarSize).width(avatarSize).clip(CircleShape).clickable {
                             navController.navigate(
                                 Destination.Profile(
                                     reply.post.account.id,
@@ -371,88 +396,119 @@ private fun ReplyElement(
                             )
                         })
 
-                    Text(
-                        text = " • $timeAgo",
-                        fontSize = 12.sp,
-                        overflow = TextOverflow.Ellipsis,
-                        maxLines = 1
-                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row {
+                            Text(
+                                text = reply.post.account.acct,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false).clickable {
+                                    navController.navigate(
+                                        Destination.Profile(
+                                            reply.post.account.id,
+                                            reply.post.account.username
+                                        )
+                                    )
+                                })
+
+                            Text(
+                                text = " • $timeAgo",
+                                style = MaterialTheme.typography.bodySmall,
+                                overflow = TextOverflow.Ellipsis,
+                                maxLines = 1
+                            )
+                        }
+
+                        if (reply.post.content.isNotBlank()) {
+                            HashtagsMentionsTextView(
+                                text = reply.post.content,
+                                mentions = reply.post.mentions,
+                                emojis = reply.post.emojis,
+                                navController = navController,
+                                openUrl = { url -> openUrl(url) },
+                                // Text selection would swallow the long press
+                                selectable = onLongClick == null
+                            )
+                        }
+
+                        ReplyMedia(
+                            reply = reply.post,
+                            viewModel = viewModel,
+                            modifier = Modifier.padding(top = 8.dp),
+                            onLongClick = onLongClick
+                        )
+                    }
                 }
 
-                HashtagsMentionsTextView(
-                    text = reply.post.content,
-                    mentions = reply.post.mentions,
-                    emojis = reply.post.emojis,
-                    navController = navController,
-                    openUrl = { url -> openUrl(url) })
-            }
-        }
-
-        Row(Modifier.padding(54.dp, 0.dp, 0.dp, 0.dp)) {
-            if (reply.post.account.id == myAccountId) {
-                IconButton(onClick = { showDeleteReplyDialog.value = true }) {
-                    Icon(
-                        imageVector = vectorResource(Res.drawable.trash),
-                        contentDescription = "",
-                        tint = MaterialTheme.colorScheme.error
-                    )
+                Row(Modifier.padding(start = contentIndent)) {
+                    TextButton(onClick = { openAddReplyDialog.value = true }) {
+                        Text(
+                            text = stringResource(Res.string.reply),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
-            TextButton(onClick = { openAddReplyDialog.value = true }) {
-                Text(
-                    text = stringResource(Res.string.reply),
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
 
-            if (reply.post.favourited) {
-                IconButton(onClick = {
+            IconButton(onClick = {
+                if (reply.post.favourited) {
                     viewModel.unlikeReply(reply.post.id)
-                }) {
+                } else {
+                    viewModel.likeReply(reply.post.id)
+                }
+            }) {
+                if (reply.post.favourited) {
                     Icon(
                         imageVector = vectorResource(Res.drawable.heart_filled),
-                        contentDescription = "",
-                        tint = MaterialTheme.colorScheme.primary
+                        contentDescription = "unlike reply",
+                        tint = HeartRedColor
                     )
-                }
-            } else {
-                IconButton(onClick = {
-                    viewModel.likeReply(reply.post.id)
-                }) {
+                } else {
                     Icon(
                         imageVector = vectorResource(Res.drawable.heart),
-                        contentDescription = ""
+                        contentDescription = "like reply"
                     )
                 }
             }
         }
 
         if (reply.childrenState is ReplyChildrenState.NotLoaded && replyCount > 0) {
-            Box(modifier = Modifier.padding(54.dp, 0.dp, 0.dp, 0.dp)) {
-                TextButton(onClick = { viewModel.loadReplies(reply.post.id) }) {
+            Box(modifier = Modifier.padding(start = contentIndent)) {
+                // Shorter than the default button to sit closer to the reply button above
+                TextButton(
+                    onClick = { viewModel.loadReplies(reply.post.id) },
+                    modifier = Modifier.height(32.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp)
+                ) {
                     Text(
-                        text = if (replyCount == 1) {
-                            "view $replyCount reply"
-                        } else {
-                            "view $replyCount replies"
-                        }, fontSize = 12.sp
+                        text = pluralStringResource(
+                            Res.plurals.view_more_replies, replyCount, replyCount
+                        ), style = MaterialTheme.typography.labelMedium
                     )
                 }
             }
         }
         if (reply.childrenState is ReplyChildrenState.Loading) {
-            Box(modifier = Modifier.padding(54.dp, 0.dp, 0.dp, 0.dp)) {
+            Box(modifier = Modifier.padding(start = contentIndent)) {
                 LoadingComposable(Modifier.fillMaxWidth().padding(vertical = 50.dp))
             }
         } else if (reply.childrenState is ReplyChildrenState.Error) {
-            Box(modifier = Modifier.padding(54.dp, 0.dp, 0.dp, 0.dp)) {
+            Box(modifier = Modifier.padding(start = contentIndent)) {
                 ErrorComposable(
                     reply.childrenState.message,
                     Modifier.fillMaxWidth().padding(vertical = 50.dp)
                 )
             }
-        } else if (reply.childrenState is ReplyChildrenState.Loaded) {
-            Box(Modifier.padding(20.dp, 0.dp, 0.dp, 0.dp)) {
+        } else if (reply.childrenState is ReplyChildrenState.Loaded && reply.childrenState.nodes.isNotEmpty()) {
+            Box(
+                Modifier
+                    .threadLine(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    .padding(20.dp, 0.dp, 0.dp, 0.dp)
+            ) {
                 val childrenState = reply.childrenState
                 Column {
                     childrenState.nodes.forEach {
@@ -461,7 +517,8 @@ private fun ReplyElement(
                                 viewModel.deleteReply(it.post.id)
                                 replyCount--
                             }, myAccountId = myAccountId, openUrl = openUrl, instance = viewModel.instance,
-                            viewModel = viewModel
+                            viewModel = viewModel,
+                            isNested = true
                         )
                     }
                 }

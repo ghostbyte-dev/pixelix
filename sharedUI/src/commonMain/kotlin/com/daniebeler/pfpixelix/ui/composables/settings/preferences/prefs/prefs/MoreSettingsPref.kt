@@ -25,7 +25,7 @@ fun MoreSettingsPref(openUrl: () -> Unit) {
                 imageVector = vectorResource(Res.drawable.open), contentDescription = null
             )
         },
-        shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
+        shapes = ListItemDefaults.segmentedShapes(index = 2, count = 5),
         onClick = openUrl
     )
 }

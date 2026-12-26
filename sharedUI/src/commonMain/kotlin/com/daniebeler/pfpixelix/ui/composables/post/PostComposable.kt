@@ -62,7 +62,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
@@ -78,6 +78,7 @@ import com.daniebeler.pfpixelix.ui.composables.hashtagMentionText.HashtagsMentio
 import com.daniebeler.pfpixelix.ui.composables.post.reply.OwnReplyState
 import com.daniebeler.pfpixelix.ui.composables.states.ErrorComposableDialog
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
+import com.daniebeler.pfpixelix.ui.composables.widgets.PlatformIcon
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
 import com.daniebeler.pfpixelix.utils.formatLocalized
@@ -87,7 +88,6 @@ import com.daniebeler.pfpixelix.utils.zoomable.rememberZoomState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import net.engawapg.lib.zoomable.snapBackZoomable
@@ -133,9 +133,8 @@ import pixelix.app.generated.resources.software
 import pixelix.app.generated.resources.tag
 import pixelix.app.generated.resources.this_action_cannot_be_undone
 import pixelix.app.generated.resources.trash
-import kotlin.time.Duration.Companion.milliseconds
 
-private val HeartRedColor = Color(0xFFDD2E44)
+internal val HeartRedColor = Color(0xFFDD2E44)
 
 private enum class BottomSheetType { None, Comments, Menu, Likes }
 
@@ -335,7 +334,7 @@ private fun PostHeader(
             Text(
                 stringResource(
                     Res.string.reblogged_by, reblogAccount.displayname ?: reblogAccount.username
-                ), fontSize = 11.sp
+                ), style = MaterialTheme.typography.labelMedium
             )
         }
     }
@@ -353,19 +352,23 @@ private fun PostHeader(
             modifier = Modifier.height(36.dp).width(36.dp).clip(CircleShape)
         )
         Column(modifier = Modifier.padding(start = 8.dp).weight(1f)) {
-            Text(
-                text = post.account.displayname.orEmpty().ifBlank { post.account.username },
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                lineHeight = 8.sp,
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 1
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = post.account.displayname.orEmpty().ifBlank { post.account.username },
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 0.57.em,
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                PlatformIcon(post.account)
+            }
             Spacer(Modifier.height(2.dp))
             Text(
                 text = timeAgoText,
-                fontSize = 12.sp,
-                lineHeight = 8.sp,
+                style = MaterialTheme.typography.labelMedium,
+                lineHeight = 0.67.em,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -449,7 +452,11 @@ private fun PostMediaSection(
                 HorizontalDivider()
             }
 
-            val textSize = if (isMasonry) 14.sp else 18.sp
+            val textSize = if (isMasonry) {
+                MaterialTheme.typography.bodyMedium.fontSize
+            } else {
+                MaterialTheme.typography.bodyLarge.fontSize
+            }
 
             HashtagsMentionsTextView(
                 text = post.content,
@@ -560,7 +567,7 @@ private fun PostMediaContent(
             ) {
                 Text(
                     text = "${pagerState.currentPage + 1}/${post.mediaAttachments.count()}",
-                    fontSize = 13.sp
+                    style = MaterialTheme.typography.labelMedium
                 )
             }
 
@@ -641,7 +648,7 @@ private fun PostActionBar(
                         Spacer(Modifier.width(4.dp))
                         Text(
                             text = post.favouritesCount.toString(),
-                            fontSize = 14.sp,
+                            style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -664,7 +671,7 @@ private fun PostActionBar(
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 text = post.replyCount.toString(),
-                                fontSize = 14.sp,
+                                style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Medium
                             )
                         }
@@ -698,7 +705,7 @@ private fun PostActionBar(
                         Spacer(Modifier.width(4.dp))
                         Text(
                             text = post.reblogCount.toString(),
-                            fontSize = 14.sp,
+                            style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -917,20 +924,20 @@ private fun PostLikedByRow(
     if (post.likedBy?.username?.isNotBlank() != true || post.likedBy.id.isNullOrBlank()) return
 
     Row {
-        Text(text = stringResource(Res.string.liked_by) + " ", fontSize = 14.sp)
+        Text(text = stringResource(Res.string.liked_by) + " ", style = MaterialTheme.typography.bodyMedium)
         Text(
             text = post.likedBy.username,
-            fontSize = 14.sp,
+            style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.clickable {
                 navController.navigate(Destination.Profile(post.likedBy.id, post.likedBy.username))
             })
         if (post.favouritesCount > 1) {
-            Text(text = " ${stringResource(Res.string.and)} ", fontSize = 14.sp)
+            Text(text = " ${stringResource(Res.string.and)} ", style = MaterialTheme.typography.bodyMedium)
             Text(
                 text = "${post.favouritesCount - 1} ${stringResource(Res.string.others)}",
                 fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
+                style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.clickable(onClick = onLikesClick)
             )
         }
@@ -988,7 +995,12 @@ private fun PostBottomSheet(
                 )
             }
 
-            BottomSheetType.Likes -> LikesBottomSheet(viewModel, navController)
+            BottomSheetType.Likes -> LikesBottomSheet(
+                likedByState = viewModel.likedByState,
+                onAccountClick = { account ->
+                    navController.navigate(Destination.Profile(account.id, account.acct))
+                }
+            )
             BottomSheetType.None -> {}
         }
     }
@@ -1035,15 +1047,8 @@ fun PostImage(
     navController: AppNavigator,
     pinned: Boolean
 ) {
-    var showHeart by remember { mutableStateOf(false) }
-    val scale = animateFloatAsState(if (showHeart) 1f else 0f, label = "heart_filled animation")
+    val likeHearts = remember { LikeHeartsState() }
     var imageLoaded by remember(mediaAttachment) { mutableStateOf(false) }
-    LaunchedEffect(showHeart) {
-        if (showHeart) {
-            delay(1000.milliseconds)
-            showHeart = false
-        }
-    }
     var showMediaDialog by remember { mutableStateOf<MediaAttachment?>(null) }
     var altText by remember { mutableStateOf("") }
 
@@ -1084,11 +1089,11 @@ fun PostImage(
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onDoubleTap = if (viewModel.isDoubleTapEnabled) {
-                        {
+                        { tapPosition ->
+                            likeHearts.add(tapPosition)
                             CoroutineScope(Dispatchers.Default).launch {
                                 viewModel.likePost(postId, updatePost)
                                 like()
-                                showHeart = true
                             }
                         }
                     } else null, onTap = {
@@ -1151,12 +1156,7 @@ fun PostImage(
             }
         }
 
-        Icon(
-            imageVector = vectorResource(Res.drawable.heart_filled),
-            contentDescription = null,
-            tint = HeartRedColor,
-            modifier = Modifier.size(80.dp).align(Alignment.Center).scale(scale.value).zIndex(100f)
-        )
+        LikeHearts(likeHearts, Modifier.matchParentSize().zIndex(100f))
 
         if (altText.isNotBlank()) {
             AlertDialog(

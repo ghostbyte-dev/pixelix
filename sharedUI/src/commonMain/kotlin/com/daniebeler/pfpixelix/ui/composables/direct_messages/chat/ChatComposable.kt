@@ -62,7 +62,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.daniebeler.pfpixelix.LocalSnackbarPresenter
@@ -71,6 +71,7 @@ import com.daniebeler.pfpixelix.domain.service.platform.PlatformFeatures
 import com.daniebeler.pfpixelix.ui.composables.MaxWidthTopBar
 import com.daniebeler.pfpixelix.ui.composables.states.ErrorComposable
 import com.daniebeler.pfpixelix.ui.composables.states.ErrorComposableDialog
+import com.daniebeler.pfpixelix.ui.composables.post.LikesBottomSheet
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
 import com.daniebeler.pfpixelix.ui.composables.widgets.CustomPullToRefreshBox
 import com.daniebeler.pfpixelix.ui.composables.widgets.InfiniteListHandler
@@ -79,6 +80,9 @@ import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
 import com.daniebeler.pfpixelix.utils.formatLocalizedOnlyDate
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import io.github.vinceglb.filekit.dialogs.FileKitMode
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.painterResource
@@ -99,6 +103,8 @@ import pixelix.app.generated.resources.members
 import pixelix.app.generated.resources.menu_two
 import pixelix.app.generated.resources.message
 import pixelix.app.generated.resources.mute_conversation
+import pixelix.app.generated.resources.photo
+import pixelix.app.generated.resources.select_from_gallery
 import pixelix.app.generated.resources.send
 import pixelix.app.generated.resources.unhide_conversation
 import pixelix.app.generated.resources.unmute_conversation
@@ -117,6 +123,10 @@ fun ChatComposable(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
     )
+    val likesBottomSheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+    )
     var showGroupDetailsBottomSheet by remember { mutableStateOf(false) }
     val snackbarPresenter = LocalSnackbarPresenter.current
     val conversationHiddenMessage = stringResource(Res.string.conversation_hidden)
@@ -127,6 +137,15 @@ fun ChatComposable(
     LaunchedEffect(conversationId, accountId) {
         viewModel.initializeChat(conversationId = conversationId, accountId = accountId)
     }
+
+    val imagePicker = rememberFilePickerLauncher(
+        type = FileKitType.Image,
+        mode = FileKitMode.Single,
+        onError = { error ->
+            viewModel.newMessageState = NewMessageState(error = error.message.orEmpty())
+        },
+        onResult = { image -> image?.let { viewModel.selectImage(it) } }
+    )
 
     LaunchedEffect(viewModel.newMessageState) {
         if (viewModel.newMessageState.message != null) {
@@ -235,6 +254,11 @@ fun ChatComposable(
                                                     senderName = senderName,
                                                     senderAvatar = senderAvatar,
                                                     deleteMessage = { viewModel.deleteMessage(message.id) },
+                                                    onToggleLike = {
+                                                        viewModel.toggleLike(message, onError = { snackbarPresenter(it) })
+                                                    },
+                                                    openUrl = { url -> viewModel.openUrl(url) },
+                                                    onLikesClick = { viewModel.showLikedBy(message) },
                                                     navController = navController
                                                 )
                                             }
@@ -277,6 +301,15 @@ fun ChatComposable(
                             .padding(bottom = if (viewModel.hashtagMentionsSuggestionsManager.suggestionsOpen && suggestionsState.suggestions.isNotEmpty()) 30.dp else 0.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
+                        viewModel.selectedImage?.let { image ->
+                            Box(Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
+                                SelectedImagePreview(
+                                    image = image,
+                                    onRemove = { viewModel.removeSelectedImage() },
+                                    modifier = Modifier.padding(bottom = 8.dp)
+                                )
+                            }
+                        }
                         Row(
                             modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
                             verticalAlignment = Alignment.Bottom
@@ -285,6 +318,17 @@ fun ChatComposable(
                                 value = viewModel.newMessage,
                                 onValueChange = { viewModel.changeNewMessageText(it) },
                                 placeholder = { Text(stringResource(Res.string.message)) },
+                                trailingIcon = {
+                                    IconButton(
+                                        onClick = { imagePicker.launch() },
+                                        enabled = !viewModel.newMessageState.isLoading
+                                    ) {
+                                        Icon(
+                                            imageVector = vectorResource(Res.drawable.photo),
+                                            contentDescription = stringResource(Res.string.select_from_gallery)
+                                        )
+                                    }
+                                },
                                 singleLine = false,
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -318,7 +362,7 @@ fun ChatComposable(
                                     onClick = {
                                         viewModel.sendMessage()
                                     },
-                                    enabled = viewModel.chatState.conversationId != null && viewModel.newMessage.text.length <= 500,
+                                    enabled = viewModel.canSendMessage,
                                     modifier = Modifier.height(56.dp).width(56.dp),
                                     shape = CircleShape,
                                     contentPadding = PaddingValues(12.dp)
@@ -466,22 +510,22 @@ fun ChatComposable(
                                 if (otherAccounts.size > 1) {
                                     Text(
                                         text = "${otherAccounts.size} participants",
-                                        fontSize = 12.sp,
-                                        lineHeight = 14.sp,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        lineHeight = 1.17.em,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 } else if (chat.url.isNotEmpty()) {
                                     Text(
                                         text = chat.url.substringAfter("https://").substringBefore("/"),
-                                        fontSize = 12.sp,
-                                        lineHeight = 14.sp,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        lineHeight = 1.17.em,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 } else if (chat.username.isNotEmpty()) {
                                     Text(
                                         text = "@${chat.username}",
-                                        fontSize = 12.sp,
-                                        lineHeight = 14.sp,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        lineHeight = 1.17.em,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 }
@@ -584,13 +628,13 @@ fun ChatComposable(
                 ) {
                     Text(
                         text = stringResource(Res.string.group_details),
-                        fontSize = 18.sp,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
                     Text(
                         text = "${groupAccounts.size} ${stringResource(Res.string.members)}",
-                        fontSize = 14.sp,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 12.dp)
                     )
@@ -638,7 +682,7 @@ fun ChatComposable(
                                         Text(
                                             text = displayName,
                                             fontWeight = FontWeight.SemiBold,
-                                            fontSize = 15.sp,
+                                            style = MaterialTheme.typography.titleSmall,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -646,7 +690,7 @@ fun ChatComposable(
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text(
                                                 text = "(You)",
-                                                fontSize = 12.sp,
+                                                style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.primary,
                                                 fontWeight = FontWeight.Bold
                                             )
@@ -656,7 +700,7 @@ fun ChatComposable(
                                     if (account.username.isNotEmpty() || account.acct.isNotEmpty()) {
                                         Text(
                                             text = "@${account.acct.ifEmpty { account.username }}",
-                                            fontSize = 12.sp,
+                                            style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -667,6 +711,21 @@ fun ChatComposable(
                         }
                     }
                 }
+            }
+        }
+
+        viewModel.likedByState?.let { likedByState ->
+            ModalBottomSheet(
+                onDismissRequest = { viewModel.hideLikedBy() },
+                sheetState = likesBottomSheetState
+            ) {
+                LikesBottomSheet(
+                    likedByState = likedByState,
+                    onAccountClick = { account ->
+                        viewModel.hideLikedBy()
+                        navController.navigate(Destination.Profile(account.id, account.acct))
+                    }
+                )
             }
         }
 

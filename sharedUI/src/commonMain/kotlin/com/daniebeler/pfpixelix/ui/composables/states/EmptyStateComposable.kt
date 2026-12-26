@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.daniebeler.pfpixelix.domain.service.platform.PlatformFeatures
 import com.daniebeler.pfpixelix.ui.composables.widgets.CustomPullToRefreshBox
 
@@ -89,7 +88,7 @@ private fun InnerEmptyState(emptyState: EmptyState) {
         if (emptyState.heading.isNotBlank()) {
             Text(
                 text = emptyState.heading,
-                fontSize = 24.sp,
+                style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center,
                 fontWeight = FontWeight.Bold
             )

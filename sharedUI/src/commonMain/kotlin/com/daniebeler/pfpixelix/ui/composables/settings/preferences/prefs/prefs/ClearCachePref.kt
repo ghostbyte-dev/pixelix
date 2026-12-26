@@ -27,7 +27,7 @@ fun ClearCachePref(drawerState: DrawerState) {
         icon = Res.drawable.save,
         title = stringResource(Res.string.clear_cache),
         desc = cacheSize.value,
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
+        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 5),
         onClick = { viewModel.cleanCache() }
     )
 }

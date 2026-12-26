@@ -49,7 +49,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -250,7 +249,7 @@ fun PostEditorComposable(
                         Text(
                             text = if (viewModel.mode == EditorMode.EDIT) stringResource(Res.string.edit_post) else stringResource(
                                 Res.string.new_post
-                            ), fontWeight = FontWeight.Bold, fontSize = 18.sp
+                            ), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge
                         )
                     }, actions = {
                         if (viewModel.mediaItems.isNotEmpty() && !viewModel.isOnGeneralPage) {

@@ -1,14 +1,17 @@
 package com.daniebeler.pfpixelix.domain.service.general
 
 import com.daniebeler.pfpixelix.di.AppScope
+import com.daniebeler.pfpixelix.domain.model.Account
 import com.daniebeler.pfpixelix.domain.model.Chat
 import com.daniebeler.pfpixelix.domain.model.Conversation
+import com.daniebeler.pfpixelix.domain.model.MediaAttachment
 import com.daniebeler.pfpixelix.domain.model.Message
 import com.daniebeler.pfpixelix.domain.model.NewMessage
 import com.daniebeler.pfpixelix.domain.model.PagePaginatedResponse
 import com.daniebeler.pfpixelix.domain.service.pixelfed.PixelfedDirectMessagesService
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.domain.service.vernissage.VernissageDirectMessagesService
+import com.daniebeler.pfpixelix.utils.KmpUri
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
@@ -35,7 +38,14 @@ interface DirectMessagesService {
 
     fun getChatMessages(conversationId: String, maxId: String? = null, page: Int = 1): Flow<Resource<Chat>>
 
+    /** Uploads an image, whose id can then be sent in [NewMessage.mediaIds]. */
+    fun uploadImage(uri: KmpUri): Flow<Resource<MediaAttachment>>
+
     fun sendMessage(newMessage: NewMessage): Flow<Resource<Message>>
+
+    fun setMessageLiked(conversationId: String, messageId: String, liked: Boolean): Flow<Resource<Unit>>
+
+    fun getLikedBy(message: Message): Flow<Resource<List<Account>>>
 
     fun deleteMessage(conversationId: String, messageId: String): Flow<Resource<Boolean>>
 
@@ -86,6 +96,8 @@ class DirectMessagesServiceDelegate(
         page: Int
     ): Flow<Resource<Chat>> = current.getChatMessages(conversationId, maxId, page)
 
+    override fun uploadImage(uri: KmpUri): Flow<Resource<MediaAttachment>> = current.uploadImage(uri)
+
     override fun sendMessage(newMessage: NewMessage): Flow<Resource<Message>> = flow {
         var success = false
         current.sendMessage(newMessage).collect { res ->
@@ -98,6 +110,11 @@ class DirectMessagesServiceDelegate(
             readTracker.markAccepted(newMessage.conversationId)
         }
     }
+
+    override fun setMessageLiked(conversationId: String, messageId: String, liked: Boolean): Flow<Resource<Unit>> =
+        current.setMessageLiked(conversationId, messageId, liked)
+
+    override fun getLikedBy(message: Message): Flow<Resource<List<Account>>> = current.getLikedBy(message)
 
     override fun deleteMessage(conversationId: String, messageId: String): Flow<Resource<Boolean>> =
         current.deleteMessage(conversationId, messageId)

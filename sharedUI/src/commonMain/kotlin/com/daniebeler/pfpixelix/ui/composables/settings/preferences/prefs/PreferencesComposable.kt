@@ -28,11 +28,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.daniebeler.pfpixelix.domain.service.platform.PlatformFeatures
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.AutoplayVideoPref
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.CaptionTemplate
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.ClearCachePref
+import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.ContributePref
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.CustomizeAppIconPref
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.DefaultHomeTab
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.DefaultLicensePref
@@ -48,6 +48,7 @@ import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.RepostSettingsPref
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.ShowNewPostButtonPref
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.SwipeBetweenTimelines
+import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.TextSizePref
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.ThemePref
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.UseInAppBrowserPref
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
@@ -145,6 +146,7 @@ fun PreferencesComposable(
             }
 
             ThemePref(isFirst = !PlatformFeatures.customAppIcon && !showNotificationSettings)
+            TextSizePref()
             DefaultHomeTab()
 
             if (PlatformFeatures.inAppBrowser) {
@@ -183,6 +185,8 @@ fun PreferencesComposable(
 
             ClearCachePref(drawerState)
 
+            ContributePref { url -> viewModel.openUrl(url) }
+
             MoreSettingsPref { viewModel.openMoreSettingsPage() }
 
             LogoutPref { viewModel.logout() }
@@ -197,7 +201,7 @@ fun PreferencesComposable(
                     stringResource(Res.string.version_commit_hash),
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
-                fontSize = 12.sp
+                style = MaterialTheme.typography.bodySmall
             )
 
             Spacer(modifier = Modifier.height(24.dp))

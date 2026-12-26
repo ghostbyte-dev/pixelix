@@ -24,6 +24,10 @@ data class Account(
     val includeProfilePageInSearchEngines: Boolean? = null,
     val includePublicPostsInSearchEngines: Boolean? = null
 ): Identifiable {
+    /** Domain of the account's home server, empty if the url is unknown. */
+    val domain: String
+        get() = url.substringAfter("://").substringBefore("/")
+
     companion object {
         fun unknown() = Account(
             id = "unknown",

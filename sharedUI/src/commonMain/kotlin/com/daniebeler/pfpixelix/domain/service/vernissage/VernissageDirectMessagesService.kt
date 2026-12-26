@@ -18,6 +18,7 @@ import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.Vernissa
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageReadDirectMessagesRequestDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.request.VernissageSendMessageRequestDto
 import com.daniebeler.pfpixelix.domain.service.vernissage.model.toDomain
+import com.daniebeler.pfpixelix.utils.KmpUri
 import com.daniebeler.pfpixelix.utils.timeAgo
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
@@ -27,7 +28,8 @@ import kotlinx.serialization.json.Json
 class VernissageDirectMessagesService(
     private val api: VernissageApi,
     private val json: Json,
-    private val session: Session
+    private val session: Session,
+    private val postEditorService: VernissagePostEditorService
 ): DirectMessagesService {
 
     private val conversationParticipants = mutableMapOf<String, List<String>>()
@@ -312,6 +314,8 @@ class VernissageDirectMessagesService(
         )
     }
 
+    override fun uploadImage(uri: KmpUri) = postEditorService.uploadMedia(uri)
+
     override fun sendMessage(newMessage: NewMessage) = loadResource<Message> {
         val targetConversationId = realConversationIdMap[newMessage.conversationId] ?: newMessage.conversationId
         val recipientIds = getRecipientIds(targetConversationId)
@@ -356,6 +360,14 @@ class VernissageDirectMessagesService(
             currentAccountId = currentAccountId,
             formattedTime = timeAgo(timestamp).ifEmpty { timestamp }
         )
+    }
+
+    override fun setMessageLiked(conversationId: String, messageId: String, liked: Boolean) = loadResource<Unit> {
+        if (liked) api.likePost(messageId) else api.unlikePost(messageId)
+    }
+
+    override fun getLikedBy(message: Message) = loadResource<List<Account>> {
+        api.getFavourited(message.id).data.map { it.toDomain() }
     }
 
     override fun deleteMessage(conversationId: String, messageId: String) = loadResource<Boolean> {

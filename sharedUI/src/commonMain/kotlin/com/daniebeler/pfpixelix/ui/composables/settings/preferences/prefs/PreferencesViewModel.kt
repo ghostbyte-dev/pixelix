@@ -37,6 +37,10 @@ class PreferencesViewModel(
         }
     }
 
+    fun openUrl(url: String) {
+        platform.openUrl(url)
+    }
+
     fun openMoreSettingsPage() {
         val customUrl = if (backendType == BackendType.PIXELFED) "settings/home" else "account"
         authService.getCurrentSession()?.let {

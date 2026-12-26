@@ -1,9 +1,13 @@
 package com.daniebeler.pfpixelix.domain.service.pixelfed
 
+import com.daniebeler.pfpixelix.domain.model.Account
 import com.daniebeler.pfpixelix.domain.model.Conversation
+import com.daniebeler.pfpixelix.domain.model.Message
 import com.daniebeler.pfpixelix.domain.model.NewMessage
 import com.daniebeler.pfpixelix.domain.model.PagePaginatedResponse
 import com.daniebeler.pfpixelix.domain.repository.pixelfed.PixelfedApi
+import com.daniebeler.pfpixelix.domain.service.file.FileService
+import com.daniebeler.pfpixelix.domain.service.file.PlatformFile
 import com.daniebeler.pfpixelix.domain.service.general.ConversationFilter
 import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesService
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedReadConversationRequest
@@ -12,7 +16,19 @@ import com.daniebeler.pfpixelix.domain.service.pixelfed.model.PixelfedStartConve
 import com.daniebeler.pfpixelix.domain.service.pixelfed.model.toDomain
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
 import com.daniebeler.pfpixelix.domain.service.utils.loadResource
+import com.daniebeler.pfpixelix.utils.KmpUri
 import dev.zacsweers.metro.Inject
+import io.github.vinceglb.filekit.nameWithoutExtension
+import io.github.vinceglb.filekit.readBytes
+import io.ktor.client.plugins.ClientRequestException
+import io.ktor.client.request.forms.MultiPartFormDataContent
+import io.ktor.client.request.forms.formData
+import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.Json
@@ -20,7 +36,8 @@ import kotlinx.serialization.json.Json
 @Inject
 class PixelfedDirectMessagesService(
     private val api: PixelfedApi,
-    private val json: Json
+    private val json: Json,
+    private val fileService: FileService
 ): DirectMessagesService {
 
     private val nextCursors = mutableMapOf<ConversationFilter, String?>()
@@ -88,7 +105,51 @@ class PixelfedDirectMessagesService(
     }
 
     override fun getChatMessages(conversationId: String, maxId: String?, page: Int) = loadResource {
-        api.getChatMessages(conversationId = conversationId, maxId = maxId).toDomain(conversationId)
+        val response = try {
+            api.getChatMessages(conversationId = conversationId, maxId = maxId)
+        } catch (e: ClientRequestException) {
+            if (e.response.status != HttpStatusCode.NotFound) throw e
+            api.getChatMessagesLegacy(conversationId = conversationId, maxId = maxId)
+        }
+        response.toDomain(conversationId)
+    }
+
+    override fun setMessageLiked(conversationId: String, messageId: String, liked: Boolean) = loadResource<Unit> {
+        if (liked) {
+            api.likeMessage(conversationId = conversationId, messageId = messageId)
+        } else {
+            api.unlikeMessage(conversationId = conversationId, messageId = messageId)
+        }
+    }
+
+    override fun getLikedBy(message: Message) = loadResource<List<Account>> {
+        coroutineScope {
+            message.likedByIds.map { accountId ->
+                async {
+                    try {
+                        api.getAccount(accountId).toDomain()
+                    } catch (_: ClientRequestException) {
+                        // The account may be deleted or suspended, still show the others
+                        null
+                    }
+                }
+            }.awaitAll().filterNotNull()
+        }
+    }
+
+    override fun uploadImage(uri: KmpUri) = loadResource {
+        val file = PlatformFile(uri)
+        if (!fileService.exists(file)) error("File doesn't exist")
+        val bytes = file.readBytes()
+        val mimeType = fileService.getMimeType(file)
+        val data = MultiPartFormDataContent(
+            parts = formData {
+                append("file", bytes, Headers.build {
+                    append(HttpHeaders.ContentType, mimeType)
+                    append(HttpHeaders.ContentDisposition, "filename=${file.nameWithoutExtension}")
+                })
+            })
+        api.uploadMedia(data).toDomain()
     }
 
     override fun sendMessage(newMessage: NewMessage) = loadResource {

@@ -1,0 +1,8 @@
+ - Bilder in Antworten anzeigen
+ - Bilder in Direktnachrichten senden
+ - Direktnachrichten liken
+ - Badge für die Software in der Timeline anzeigen
+ - Einstellung für die Textgröße
+ - Verbessertes Design für Antworten
+ - Neue Doppeltipp-Like-Animation
+ - Fehler bei Profilbeiträgen behoben

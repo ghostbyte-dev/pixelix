@@ -14,9 +14,9 @@ import kotlinx.serialization.Serializable
 data class VernissageUploadedAttachment(
     @SerialName("id") val id: String,
     @SerialName("url") val url: String,
-    @SerialName("preview_url") val previewUrl: String?,
-    @SerialName("blurhash") val blurHash: String?,
-    @SerialName("description") val description: String?,
+    @SerialName("previewUrl") val previewUrl: String? = null,
+    @SerialName("blurhash") val blurHash: String? = null,
+    @SerialName("description") val description: String? = null,
 )
 
 @Serializable

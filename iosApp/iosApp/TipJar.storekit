@@ -1,0 +1,75 @@
+{
+  "identifier": "6C2F1A1E",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "1.99",
+      "familyShareable": false,
+      "internalID": "6C2F1A01",
+      "localizations": [
+        {
+          "description": "A quick boost for the next feature",
+          "displayName": "Espresso",
+          "locale": "en_US"
+        },
+        {
+          "description": "Ein kleiner Schub für das nächste Feature",
+          "displayName": "Espresso",
+          "locale": "de_DE"
+        }
+      ],
+      "productID": "com.daniebeler.pfpixelix.tip.small",
+      "referenceName": "Espresso Tip",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "3.99",
+      "familyShareable": false,
+      "internalID": "6C2F1A02",
+      "localizations": [
+        {
+          "description": "Keeps us going through a bug hunt",
+          "displayName": "Cappuccino",
+          "locale": "en_US"
+        },
+        {
+          "description": "Hält uns bei der Fehlersuche wach",
+          "displayName": "Cappuccino",
+          "locale": "de_DE"
+        }
+      ],
+      "productID": "com.daniebeler.pfpixelix.tip.medium",
+      "referenceName": "Cappuccino Tip",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "9.99",
+      "familyShareable": false,
+      "internalID": "6C2F1A03",
+      "localizations": [
+        {
+          "description": "Fuels a whole night of coding",
+          "displayName": "Pizza",
+          "locale": "en_US"
+        },
+        {
+          "description": "Energie für eine ganze Coding-Nacht",
+          "displayName": "Pizza",
+          "locale": "de_DE"
+        }
+      ],
+      "productID": "com.daniebeler.pfpixelix.tip.large",
+      "referenceName": "Pizza Tip",
+      "type": "Consumable"
+    }
+  ],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

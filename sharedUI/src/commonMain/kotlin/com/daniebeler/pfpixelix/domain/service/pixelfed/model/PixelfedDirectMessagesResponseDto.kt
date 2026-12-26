@@ -30,7 +30,10 @@ data class PixelfedDirectMessageItemDto(
     @SerialName("sensitive") val sensitive: Boolean? = null,
     @SerialName("in_reply_to_id") val inReplyToId: String? = null,
     @SerialName("edited_at") val editedAt: String? = null,
-    @SerialName("created_at") val createdAt: String? = null
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("likes_count") val likesCount: Int = 0,
+    @SerialName("liked") val liked: Boolean = false,
+    @SerialName("liked_by") val likedBy: List<String> = emptyList()
 )
 
 fun PixelfedDirectMessageItemDto.toDomain(): Message {
@@ -45,7 +48,10 @@ fun PixelfedDirectMessageItemDto.toDomain(): Message {
         type = this.type ?: "text",
         media = this.media.firstOrNull()?.url,
         senderId = this.senderId,
-        timestamp = this.createdAt.orEmpty()
+        timestamp = this.createdAt.orEmpty(),
+        likesCount = maxOf(this.likesCount, if (this.liked) 1 else 0),
+        liked = this.liked,
+        likedByIds = this.likedBy
     )
 }
 

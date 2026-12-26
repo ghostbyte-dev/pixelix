@@ -46,6 +46,7 @@ import com.daniebeler.pfpixelix.domain.service.general.PostService
 import com.daniebeler.pfpixelix.domain.service.general.PostServiceDelegate
 import com.daniebeler.pfpixelix.domain.service.general.PushSubscriptionService
 import com.daniebeler.pfpixelix.domain.service.general.PushSubscriptionServiceDelegate
+import com.daniebeler.pfpixelix.domain.service.general.ServerPlatformService
 import com.daniebeler.pfpixelix.domain.service.general.Session
 import com.daniebeler.pfpixelix.domain.service.general.TimelineService
 import com.daniebeler.pfpixelix.domain.service.general.TimelineServiceDelegate
@@ -131,6 +132,7 @@ abstract class AppComponent : ViewModelGraph {
     abstract val notificationBadgeState: NotificationBadgeState
     abstract val directMessagesBadgeState: DirectMessagesBadgeState
     abstract val pushSubscriptionService: PushSubscriptionService
+    abstract val serverPlatformService: ServerPlatformService
 
     @Binds
     abstract val GlobalNavigatorImpl.bindGlobalNavigator: GlobalNavigator

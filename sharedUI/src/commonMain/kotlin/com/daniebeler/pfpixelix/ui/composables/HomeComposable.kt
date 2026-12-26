@@ -41,9 +41,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.daniebeler.pfpixelix.di.LocalAppComponent
-import com.daniebeler.pfpixelix.ui.composables.contribute.ContributeBottomSheet
+import com.daniebeler.pfpixelix.domain.service.platform.PlatformFeatures
 import com.daniebeler.pfpixelix.ui.composables.timelines.global_timeline.GlobalTimelineComposable
 import com.daniebeler.pfpixelix.ui.composables.timelines.home_timeline.HomeTimelineComposable
 import com.daniebeler.pfpixelix.ui.composables.timelines.local_timeline.LocalTimelineComposable
@@ -57,7 +56,6 @@ import org.jetbrains.compose.resources.vectorResource
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.add_circle
 import pixelix.app.generated.resources.app_name
-import pixelix.app.generated.resources.coffee
 import pixelix.app.generated.resources.global
 import pixelix.app.generated.resources.global_timeline_explained
 import pixelix.app.generated.resources.home
@@ -66,6 +64,8 @@ import pixelix.app.generated.resources.local
 import pixelix.app.generated.resources.local_timeline_explained
 import pixelix.app.generated.resources.mail
 import pixelix.app.generated.resources.settings
+import pixelix.app.generated.resources.tip_jar
+import pixelix.app.generated.resources.tip_jar_title
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,11 +83,6 @@ fun HomeComposable(
     )
     var showBottomSheet by remember { mutableStateOf(false) }
 
-    val donationSheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-    )
-    var showDonationBottomSheet by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
     val appComponent = LocalAppComponent.current
@@ -110,17 +105,20 @@ fun HomeComposable(
                     Text(
                         stringResource(Res.string.app_name),
                         fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
+                        style = MaterialTheme.typography.titleLarge
                     )
                 }, actions = {
                     Row {
-                        IconButton(onClick = {
-                            showDonationBottomSheet = true
-                        }) {
-                            Icon(
-                                imageVector = vectorResource(Res.drawable.coffee),
-                                contentDescription = "Coffee"
-                            )
+                        if (PlatformFeatures.supportsTipJar) {
+                            IconButton(onClick = {
+                                navController.navigate(Destination.TipJar)
+                            }) {
+                                Icon(
+                                    imageVector = vectorResource(Res.drawable.tip_jar),
+                                    contentDescription = stringResource(Res.string.tip_jar_title),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
 
                         if (!isNewPostButtonInNavBar) {
@@ -292,23 +290,13 @@ fun HomeComposable(
             }
         }
     }
-
-    if (showDonationBottomSheet) {
-        ModalBottomSheet(
-            onDismissRequest = {
-                showDonationBottomSheet = false
-            }, sheetState = donationSheetState
-        ) {
-            ContributeBottomSheet { url -> viewModel.openUrl(url) }
-        }
-    }
 }
 
 
 @Composable
 fun SheetItem(header: String, description: String) {
     Column {
-        Text(text = header, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(text = header, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
         Text(text = description)
         Spacer(modifier = Modifier.height(16.dp))

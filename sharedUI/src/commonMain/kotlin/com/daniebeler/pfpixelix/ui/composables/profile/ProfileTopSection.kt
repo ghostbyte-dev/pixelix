@@ -1,10 +1,8 @@
 package com.daniebeler.pfpixelix.ui.composables.profile
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -35,12 +32,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import coil3.compose.AsyncImage
 import com.daniebeler.pfpixelix.domain.model.Account
@@ -121,11 +116,11 @@ fun ProfileTopSection(
                             Text(
                                 text = StringFormat.groupDigits(account.postsCount),
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp
+                                style = MaterialTheme.typography.titleMedium
                             )
                             Text(
                                 text = postsLabel,
-                                fontSize = 12.sp
+                                style = MaterialTheme.typography.labelMedium
                             )
                         }
 
@@ -141,10 +136,11 @@ fun ProfileTopSection(
                             Text(
                                 text = StringFormat.groupDigits(account.followersCount),
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp
+                                style = MaterialTheme.typography.titleMedium
                             )
                             Text(
-                                text = followerLabel, fontSize = 12.sp
+                                text = followerLabel,
+                                style = MaterialTheme.typography.labelMedium
                             )
                         }
 
@@ -160,10 +156,11 @@ fun ProfileTopSection(
                             Text(
                                 text = StringFormat.groupDigits(account.followingCount),
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp
+                                style = MaterialTheme.typography.titleMedium
                             )
                             Text(
-                                text = followingLabel, fontSize = 12.sp
+                                text = followingLabel,
+                                style = MaterialTheme.typography.labelSmall
                             )
                         }
                     }
@@ -173,7 +170,7 @@ fun ProfileTopSection(
                     Text(
                         text = account.displayname ?: account.username,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
+                        style = MaterialTheme.typography.titleLarge
                     )
                     if (account.locked) {
                         Spacer(modifier = Modifier.width(8.dp))
@@ -208,7 +205,7 @@ fun ProfileTopSection(
                                         isMuteInfoAlertOpen = true
                                     }
                                 } else {
-                                    {}
+                                    null
                                 })
                         }
 
@@ -226,7 +223,7 @@ fun ProfileTopSection(
                     Text(
                         text = account.pronouns.joinToString(),
                         color = MaterialTheme.colorScheme.primary,
-                        fontSize = 12.sp
+                        style = MaterialTheme.typography.labelMedium
                     )
                 }
 
@@ -235,7 +232,7 @@ fun ProfileTopSection(
                 if (account.note.isNotBlank()) {
                     HashtagsMentionsTextView(
                         text = account.note,
-                        textSize = 14.sp,
+                        textSize = MaterialTheme.typography.bodyMedium.fontSize,
                         mentions = null,
                         navController = navController,
                         openUrl = { url -> openUrl(url) })
@@ -253,7 +250,7 @@ fun ProfileTopSection(
                     Text(
                         text = stringResource(
                             Res.string.joined_date, formatter.format(date)
-                        ), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp
+                        ), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall
                     )
                 }
 
@@ -274,16 +271,15 @@ fun ProfileTopSection(
                         leadingContent = {
                             Text(
                                 text = "Website",
-                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.width(100.dp)
                             )
                         },
                         content = {
                             Text(
                                 text = url,
-                                fontSize = 13.sp,
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         })
@@ -302,7 +298,7 @@ fun ProfileTopSection(
                                 leadingContent = {
                                     Text(
                                         text = field.key,
-                                        fontSize = 13.sp,
+                                        style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.width(100.dp)
@@ -321,7 +317,7 @@ fun ProfileTopSection(
                                 content = {
                                     Text(
                                         text = url,
-                                        fontSize = 13.sp,
+                                        style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 })
@@ -379,15 +375,15 @@ private fun ProfileBadge(
     color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     onClick: (() -> Unit)? = null
 ) {
-    var baseModifier = Modifier.border(BorderStroke(1.dp, color), shape = RoundedCornerShape(8.dp))
-
-    if (onClick != null) {
-        baseModifier = baseModifier.clickable(onClick = onClick)
-    }
-
-    Box(
-        modifier = baseModifier.padding(horizontal = 6.dp)
-    ) {
-        Text(text = text, fontSize = 9.sp, color = color)
-    }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = color,
+        maxLines = 1,
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(color.copy(alpha = 0.12f))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 8.dp, vertical = 3.dp)
+    )
 }

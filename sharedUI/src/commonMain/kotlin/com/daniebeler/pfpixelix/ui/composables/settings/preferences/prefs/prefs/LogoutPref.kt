@@ -33,7 +33,7 @@ fun LogoutPref(logout: () -> Unit) {
         title = stringResource(Res.string.logout),
         trailingContent = null,
         onClick = { showAlert.value = true },
-        shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
+        shapes = ListItemDefaults.segmentedShapes(index = 3, count = 5),
     )
 }
 

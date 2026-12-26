@@ -40,6 +40,7 @@ internal val navigationSavedStateConfiguration = SavedStateConfiguration {
             subclass(Destination.FollowedHashtags::class, Destination.FollowedHashtags.serializer())
             subclass(Destination.AboutInstance::class, Destination.AboutInstance.serializer())
             subclass(Destination.AboutPixelix::class, Destination.AboutPixelix.serializer())
+            subclass(Destination.TipJar::class, Destination.TipJar.serializer())
             subclass(Destination.Profile::class, Destination.Profile.serializer())
             subclass(Destination.ProfileByUsername::class, Destination.ProfileByUsername.serializer())
             subclass(Destination.FirstLogin::class, Destination.FirstLogin.serializer())

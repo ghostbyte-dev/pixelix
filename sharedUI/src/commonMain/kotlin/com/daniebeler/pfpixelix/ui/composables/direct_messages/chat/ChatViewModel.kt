@@ -10,19 +10,27 @@ import co.touchlab.kermit.Logger
 import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.model.Chat
 import com.daniebeler.pfpixelix.domain.model.Conversation
+import com.daniebeler.pfpixelix.domain.model.Message
 import com.daniebeler.pfpixelix.domain.model.NewMessage
 import com.daniebeler.pfpixelix.domain.service.general.AuthService
 import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesService
 import com.daniebeler.pfpixelix.domain.service.general.Session
+import com.daniebeler.pfpixelix.domain.service.platform.Platform
 import com.daniebeler.pfpixelix.domain.service.suggestions.HashtagMentionsSuggestionsManager
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
+import com.daniebeler.pfpixelix.ui.composables.post.LikedByState
 import com.daniebeler.pfpixelix.ui.events.PushNotificationIntentHandler
+import com.daniebeler.pfpixelix.utils.toKmpUri
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import io.github.vinceglb.filekit.PlatformFile
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding<ViewModel>())
@@ -30,6 +38,7 @@ import kotlinx.coroutines.flow.onEach
 class ChatViewModel(
     private val directMessagesService: DirectMessagesService,
     private val authService: AuthService,
+    private val platform: Platform,
     val hashtagMentionsSuggestionsManager: HashtagMentionsSuggestionsManager,
     pushNotificationIntentHandler: PushNotificationIntentHandler,
     session: Session
@@ -43,6 +52,18 @@ class ChatViewModel(
     var chatState by mutableStateOf(ChatState())
     var newMessage by mutableStateOf(TextFieldValue())
     var newMessageState by mutableStateOf(NewMessageState())
+    var selectedImage by mutableStateOf<PlatformFile?>(null)
+        private set
+
+    /** Who liked the message whose likes sheet is open, or null while the sheet is closed. */
+    var likedByState by mutableStateOf<LikedByState?>(null)
+        private set
+    private var likedByJob: Job? = null
+    private val pendingLikes = mutableSetOf<String>()
+
+    val canSendMessage: Boolean
+        get() = chatState.conversationId != null && newMessage.text.length <= 500 &&
+                (newMessage.text.isNotBlank() || selectedImage != null)
 
     init {
         pushNotificationIntentHandler.pushRefreshSignals.onEach {
@@ -56,6 +77,14 @@ class ChatViewModel(
     fun changeNewMessageText(value: TextFieldValue) {
         newMessage = value
         hashtagMentionsSuggestionsManager.changeText(value, viewModelScope)
+    }
+
+    fun selectImage(image: PlatformFile) {
+        selectedImage = image
+    }
+
+    fun removeSelectedImage() {
+        selectedImage = null
     }
 
     fun initializeChat(conversationId: String?, accountId: String?) {
@@ -259,44 +288,58 @@ class ChatViewModel(
 
     fun sendMessage() {
         val conversationId = chatState.conversationId ?: return
-        if (newMessage.text.length > 500) return
-        val newMsg = NewMessage(
-            conversationId = conversationId,
-            message = newMessage.text,
-            type = "text"
-        )
+        if (!canSendMessage || newMessageState.isLoading) return
+        val text = newMessage
+        val image = selectedImage
         newMessage = TextFieldValue()
-        directMessagesService.sendMessage(newMsg).onEach { result ->
-            newMessageState = when (result) {
-                is Resource.Success -> {
-                    val currentMessages = chatState.chat?.messages ?: emptyList()
-                    val messages = listOf(result.data) + currentMessages
-                    val chat = chatState.chat?.copy(messages = messages) ?: Chat(
-                        avatar = "",
-                        id = conversationId,
-                        isLocal = true,
-                        messages = messages,
-                        muted = false,
-                        name = "",
-                        timeAgo = "",
-                        url = "",
-                        username = ""
-                    )
-                    chatState = chatState.copy(chat = chat)
-                    NewMessageState(message = result.data)
-                }
+        selectedImage = null
+        newMessageState = NewMessageState(isLoading = true)
 
-                is Resource.Error -> {
-                    NewMessageState(error = result.message)
-                }
-
-                is Resource.Loading -> {
-                    NewMessageState(
-                        isLoading = true
-                    )
+        viewModelScope.launch {
+            val mediaIds = image?.let {
+                when (val upload = directMessagesService.uploadImage(it.toKmpUri()).last()) {
+                    is Resource.Success -> listOf(upload.data.id)
+                    else -> {
+                        onSendFailed(upload.message.orEmpty(), text, image)
+                        return@launch
+                    }
                 }
             }
-        }.launchIn(viewModelScope)
+            val message = NewMessage(
+                conversationId = conversationId,
+                message = text.text.takeIf { it.isNotBlank() },
+                type = "text",
+                mediaIds = mediaIds
+            )
+            when (val result = directMessagesService.sendMessage(message).last()) {
+                is Resource.Success -> onMessageSent(conversationId, result.data)
+                else -> onSendFailed(result.message.orEmpty(), text, image)
+            }
+        }
+    }
+
+    private fun onMessageSent(conversationId: String, message: Message) {
+        val messages = listOf(message) + chatState.chat?.messages.orEmpty()
+        val chat = chatState.chat?.copy(messages = messages) ?: Chat(
+            avatar = "",
+            id = conversationId,
+            isLocal = true,
+            messages = messages,
+            muted = false,
+            name = "",
+            timeAgo = "",
+            url = "",
+            username = ""
+        )
+        chatState = chatState.copy(chat = chat)
+        newMessageState = NewMessageState(message = message)
+    }
+
+    /** Puts the unsent message back into the input, unless a new one was started meanwhile. */
+    private fun onSendFailed(error: String, text: TextFieldValue, image: PlatformFile?) {
+        if (newMessage.text.isEmpty()) newMessage = text
+        if (selectedImage == null) selectedImage = image
+        newMessageState = NewMessageState(error = error.ifBlank { "Unknown Error" })
     }
 
     fun deleteMessage(messageId: String) {
@@ -320,6 +363,63 @@ class ChatViewModel(
                 }
             }
         }.launchIn(viewModelScope)
+    }
+
+    fun openUrl(url: String) {
+        platform.openUrl(url)
+    }
+
+    fun toggleLike(message: Message, onError: (String) -> Unit) {
+        val conversationId = chatState.conversationId ?: return
+        if (!pendingLikes.add(message.id)) return
+        val liked = !message.liked
+        val accountId = currentAccountId
+
+        updateMessage(message.id) {
+            it.copy(
+                liked = liked,
+                likesCount = (it.likesCount + if (liked) 1 else -1).coerceAtLeast(0),
+                likedByIds = if (liked) it.likedByIds + accountId else it.likedByIds - accountId
+            )
+        }
+        viewModelScope.launch {
+            val result = directMessagesService.setMessageLiked(conversationId, message.id, liked).last()
+            if (result is Resource.Error) {
+                updateMessage(message.id) {
+                    it.copy(
+                        liked = message.liked,
+                        likesCount = message.likesCount,
+                        likedByIds = message.likedByIds
+                    )
+                }
+                onError(result.message)
+            }
+            pendingLikes.remove(message.id)
+        }
+    }
+
+    private fun updateMessage(messageId: String, update: (Message) -> Message) {
+        val chat = chatState.chat ?: return
+        chatState = chatState.copy(
+            chat = chat.copy(messages = chat.messages.map { if (it.id == messageId) update(it) else it })
+        )
+    }
+
+    fun showLikedBy(message: Message) {
+        likedByJob?.cancel()
+        likedByState = LikedByState(isLoading = true)
+        likedByJob = directMessagesService.getLikedBy(message).onEach { result ->
+            likedByState = when (result) {
+                is Resource.Success -> LikedByState(likedBy = result.data)
+                is Resource.Error -> LikedByState(error = result.message)
+                is Resource.Loading -> LikedByState(isLoading = true)
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun hideLikedBy() {
+        likedByJob?.cancel()
+        likedByState = null
     }
 
     fun hideConversation(onSuccess: (() -> Unit)? = null) {

@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.model.AppAccentColor
+import com.daniebeler.pfpixelix.domain.model.AppTextSize
 import com.daniebeler.pfpixelix.domain.model.AppThemeMode
 import com.daniebeler.pfpixelix.domain.model.License
 import com.daniebeler.pfpixelix.domain.model.Visibility
@@ -80,6 +81,9 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
 
     var appThemeMode by int("k_theme_mode", AppThemeMode.FOLLOW_SYSTEM)
     val appThemeModeFlow = intFlow("k_theme_mode", AppThemeMode.FOLLOW_SYSTEM)
+
+    var appTextSize by int("k_text_size", AppTextSize.NORMAL)
+    val appTextSizeFlow = intFlow("k_text_size", AppTextSize.NORMAL)
 
     var accentColor by string("k_accent_color_enum", AppAccentColor.GREEN.name)
     val accentColorFlow = stringFlow("k_accent_color_enum", AppAccentColor.GREEN.name)

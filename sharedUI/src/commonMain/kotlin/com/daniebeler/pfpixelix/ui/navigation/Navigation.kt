@@ -28,6 +28,7 @@ import com.daniebeler.pfpixelix.ui.composables.profile.own_profile.OwnProfileCom
 import com.daniebeler.pfpixelix.ui.composables.session.LoginComposable
 import com.daniebeler.pfpixelix.ui.composables.settings.about_instance.AboutInstanceComposable
 import com.daniebeler.pfpixelix.ui.composables.settings.about_pixelix.AboutPixelixComposable
+import com.daniebeler.pfpixelix.ui.composables.tip_jar.TipJarComposable
 import com.daniebeler.pfpixelix.ui.composables.settings.blocked_accounts.BlockedAccountsComposable
 import com.daniebeler.pfpixelix.ui.composables.settings.bookmarked_posts.BookmarkedPostsComposable
 import com.daniebeler.pfpixelix.ui.composables.settings.followed_hashtags.FollowedHashtagsComposable
@@ -126,6 +127,9 @@ sealed interface Destination : NavKey {
 
     @Serializable
     data object AboutPixelix : Destination
+
+    @Serializable
+    data object TipJar : Destination
 
     @Serializable
     data class Profile(val userId: String?, val username: String?) : Destination
@@ -320,6 +324,10 @@ internal fun appEntryProvider(
 
     entry<Destination.AboutPixelix> {
         AboutPixelixComposable(navigator)
+    }
+
+    entry<Destination.TipJar> {
+        TipJarComposable(navigator)
     }
 
     entry<Destination.OwnProfile>(metadata = noTransitionMetadata) {

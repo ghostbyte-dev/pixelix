@@ -10,6 +10,7 @@
 		37C6ABB43083900700672185 /* WebPushKeyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37C6ABB33083900700672185 /* WebPushKeyStore.swift */; };
 		37C6ABB63083901E00672185 /* SwiftWebPushKeyProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37C6ABB53083901E00672185 /* SwiftWebPushKeyProvider.swift */; };
 		37C6ABB83083A21D00672185 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37C6ABB73083A21D00672185 /* SceneDelegate.swift */; };
+		37C6ABBB3083C00000672185 /* SwiftTipJarProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37C6ABBA3083C00000672185 /* SwiftTipJarProvider.swift */; };
 		A93A953B29CC810C00F8E227 /* iosApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A93A953A29CC810C00F8E227 /* iosApp.swift */; };
 		A93A953F29CC810D00F8E227 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A93A953E29CC810D00F8E227 /* Assets.xcassets */; };
 		A93A954229CC810D00F8E227 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A93A954129CC810D00F8E227 /* Preview Assets.xcassets */; };
@@ -47,6 +48,8 @@
 		37C6ABB53083901E00672185 /* SwiftWebPushKeyProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftWebPushKeyProvider.swift; sourceTree = "<group>"; };
 		37C6ABB73083A21D00672185 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		37C6ABB93083B38700672185 /* iosApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = iosApp.entitlements; sourceTree = "<group>"; };
+		37C6ABBA3083C00000672185 /* SwiftTipJarProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftTipJarProvider.swift; sourceTree = "<group>"; };
+		37C6ABBC3083C00000672185 /* TipJar.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = TipJar.storekit; sourceTree = "<group>"; };
 		A93A953729CC810C00F8E227 /* Pixelix.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pixelix.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A93A953A29CC810C00F8E227 /* iosApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iosApp.swift; sourceTree = "<group>"; };
 		A93A953E29CC810D00F8E227 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -104,6 +107,8 @@
 				37C6ABB33083900700672185 /* WebPushKeyStore.swift */,
 				37C6ABB53083901E00672185 /* SwiftWebPushKeyProvider.swift */,
 				37C6ABB73083A21D00672185 /* SceneDelegate.swift */,
+				37C6ABBA3083C00000672185 /* SwiftTipJarProvider.swift */,
+				37C6ABBC3083C00000672185 /* TipJar.storekit */,
 			);
 			path = iosApp;
 			sourceTree = "<group>";
@@ -280,6 +285,7 @@
 				A93A953B29CC810C00F8E227 /* iosApp.swift in Sources */,
 				37C6ABB63083901E00672185 /* SwiftWebPushKeyProvider.swift in Sources */,
 				37C6ABB83083A21D00672185 /* SceneDelegate.swift in Sources */,
+				37C6ABBB3083C00000672185 /* SwiftTipJarProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

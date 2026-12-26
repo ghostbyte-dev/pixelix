@@ -1,0 +1,5 @@
+ - Show images in replies
+ - Send images in direct messages
+ - Like direct messages
+ - Show federation software badge in the timeline
+ - Fixed a bug with profile posts

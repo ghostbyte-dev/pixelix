@@ -1,0 +1,5 @@
+ - Bilder in Antworten anzeigen
+ - Bilder in Direktnachrichten senden
+ - Direktnachrichten liken
+ - Badge der Software in der Timeline anzeigen
+ - Fehler bei Profilbeiträgen behoben

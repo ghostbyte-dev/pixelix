@@ -2,4 +2,7 @@
  - Send images in direct messages
  - Like direct messages
  - Show federation software badge in the timeline
+ - Text size preference
+ - Improved replies design
+ - New double tap like animation
  - Fixed a bug with profile posts

@@ -30,13 +30,17 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.daniebeler.pfpixelix.domain.service.tipjar.TipJarProducts
 import com.daniebeler.pfpixelix.domain.service.tipjar.TipProduct
 import com.daniebeler.pfpixelix.ui.composables.widgets.ScreenScaffold
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import pixelix.app.generated.resources.Res
+import pixelix.app.generated.resources.tip_cappuccino
+import pixelix.app.generated.resources.tip_espresso
 import pixelix.app.generated.resources.tip_jar
 import pixelix.app.generated.resources.tip_jar_desc
 import pixelix.app.generated.resources.tip_jar_failed
@@ -48,6 +52,7 @@ import pixelix.app.generated.resources.tip_jar_retry
 import pixelix.app.generated.resources.tip_jar_signature
 import pixelix.app.generated.resources.tip_jar_thank_you
 import pixelix.app.generated.resources.tip_jar_title
+import pixelix.app.generated.resources.tip_pizza
 
 @Composable
 fun TipJarComposable(
@@ -159,6 +164,13 @@ private fun PersonalNoteCard() {
     }
 }
 
+private fun tipIcon(productId: String): DrawableResource = when (productId) {
+    TipJarProducts.ESPRESSO -> Res.drawable.tip_espresso
+    TipJarProducts.CAPPUCCINO -> Res.drawable.tip_cappuccino
+    TipJarProducts.PIZZA -> Res.drawable.tip_pizza
+    else -> Res.drawable.tip_jar
+}
+
 @Composable
 private fun TipProductCard(
     product: TipProduct,
@@ -179,11 +191,17 @@ private fun TipProductCard(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
-            Icon(
-                imageVector = vectorResource(Res.drawable.tip_jar),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
+            Box(
+                modifier = Modifier.size(44.dp).clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = vectorResource(tipIcon(product.id)),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
             Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(
                     text = product.title,

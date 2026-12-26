@@ -116,6 +116,18 @@ fun HomeComposable(
                     )
                 }, actions = {
                     Row {
+                        if (PlatformFeatures.supportsTipJar) {
+                            IconButton(onClick = {
+                                navController.navigate(Destination.TipJar)
+                            }) {
+                                Icon(
+                                    imageVector = vectorResource(Res.drawable.tip_jar),
+                                    contentDescription = stringResource(Res.string.tip_jar_title),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+
                         IconButton(onClick = {
                             showDonationBottomSheet = true
                         }) {
@@ -123,17 +135,6 @@ fun HomeComposable(
                                 imageVector = vectorResource(Res.drawable.coffee),
                                 contentDescription = "Coffee"
                             )
-                        }
-
-                        if (PlatformFeatures.supportsTipJar) {
-                            IconButton(onClick = {
-                                navController.navigate(Destination.TipJar)
-                            }) {
-                                Icon(
-                                    imageVector = vectorResource(Res.drawable.tip_jar),
-                                    contentDescription = stringResource(Res.string.tip_jar_title)
-                                )
-                            }
                         }
 
                         if (!isNewPostButtonInNavBar) {

@@ -23,11 +23,11 @@ interface TipJarService {
 
 object TipJarProducts {
     /** Product ids as configured in App Store Connect (consumables). */
-    val ids = listOf(
-        "com.daniebeler.pfpixelix.tip.small",
-        "com.daniebeler.pfpixelix.tip.medium",
-        "com.daniebeler.pfpixelix.tip.large"
-    )
+    const val ESPRESSO = "com.daniebeler.pfpixelix.tip.small"
+    const val CAPPUCCINO = "com.daniebeler.pfpixelix.tip.medium"
+    const val PIZZA = "com.daniebeler.pfpixelix.tip.large"
+
+    val ids = listOf(ESPRESSO, CAPPUCCINO, PIZZA)
 }
 
 /** Set by the platforms that support in-app tips (currently only iOS). */

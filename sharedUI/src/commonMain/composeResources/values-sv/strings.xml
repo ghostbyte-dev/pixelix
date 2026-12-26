@@ -452,4 +452,25 @@
     <string name="members">Medlemmar</string>
     <string name="this_message_was_deleted_by_the_user">Detta meddelande raderades av användaren.</string>
     <string name="show_new_post_button">Visa knapp för nytt inlägg i navigeringsfältet</string>
+    <string name="text_size">Textstorlek</string>
+    <string name="text_size_small">Liten</string>
+    <string name="text_size_normal">Normal</string>
+    <string name="text_size_large">Stor</string>
+    <string name="text_size_extra_large">Extra stor</string>
+    <plurals name="view_more_replies">
+        <item quantity="one">Visa %1$d mer svar</item>
+        <item quantity="other">Visa %1$d mera svar</item>
+    </plurals>
+    <string name="like">Gilla</string>
+    <string name="unlike">Avgilla</string>
+    <string name="copy_text">Kopiera text</string>
+    <string name="tip_jar_title">Dricksburk</string>
+    <string name="tip_jar_headline">Stöd Pixelix</string>
+    <string name="tip_jar_desc">Pixelix byggs och underhålls på vår fritid. Om du uppskattar att använda appen hjälper ett litet bidrag oss att fortsätta förbättra den och täcka våra kostnader.</string>
+    <string name="tip_jar_note">Dricks är engångsköp och låser inte upp några funktioner. Tack för ditt stöd!</string>
+    <string name="tip_jar_load_error">Dricks kunde inte laddas. Kontrollera din anslutning och försök igen.</string>
+    <string name="tip_jar_retry">Försök igen</string>
+    <string name="tip_jar_thank_you">Tack så mycket för ditt stöd! ❤️</string>
+    <string name="tip_jar_pending">Ditt dricks väntar på godkännande. Tack!</string>
+    <string name="tip_jar_failed">Köpet kunde inte slutföras. Du har inte debiterats.</string>
 </resources>

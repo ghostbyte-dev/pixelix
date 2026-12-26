@@ -295,7 +295,7 @@
     <string name="notification">Teavitus</string>
     <string name="accept_follow_request">Kinnita jälgimispäring</string>
     <string name="reject_follow_request">Keeldu jälgimispäringust</string>
-    <string name="reason">Põhjuks</string>
+    <string name="reason">Põhjus</string>
     <string name="caption_template">Selgitusteksti mall</string>
     <string name="send">Saada</string>
     <string name="default_visibility">Vaikimisi nähtavus</string>
@@ -424,4 +424,25 @@
     <string name="members">Liikmed</string>
     <string name="this_message_was_deleted_by_the_user">Kasutaja on selle sõnumi kustutanud.</string>
     <string name="show_new_post_button">Näita menüüribal uue postituse nuppu</string>
+    <plurals name="view_more_replies">
+        <item quantity="one">Vaata veel %1$d vastust</item>
+        <item quantity="other">Vaata veel %1$d vastust</item>
+    </plurals>
+    <string name="text_size">Teksti suurus</string>
+    <string name="text_size_small">Väike</string>
+    <string name="text_size_normal">Tavaline</string>
+    <string name="text_size_large">Suur</string>
+    <string name="text_size_extra_large">Väga suur</string>
+    <string name="like">Meeldib</string>
+    <string name="unlike">Ei meeldi</string>
+    <string name="copy_text">Kopeeri tekst</string>
+    <string name="tip_jar_headline">Toeta Pixelixi</string>
+    <string name="tip_jar_retry">Proovi uuesti</string>
+    <string name="tip_jar_thank_you">Suur tänu sulle sinu toetuse eest! ❤️</string>
+    <string name="tip_jar_desc">Pixelixi arendamine ja hooldamine toimub meie vabast ajast. Kui sulle meeldib seda kasutada, aitab väike rahaline toetus meil rakendust edasi arendada ja kulusid katta.</string>
+    <string name="tip_jar_note">Sellised rahalised toetused on ühekordsed ostud ja sellega ei kaasne rakenduses mitte mingit uut funktsionaalsust. Täname sind toetuse eest!</string>
+    <string name="tip_jar_failed">Ostu lõpetamine ei õnnestunud. Sinu pangakontolt pole raha maha võetud.</string>
+    <string name="tip_jar_pending">Sinu rahaline toetud ootab kinnitamist. Täname!</string>
+    <string name="tip_jar_load_error">Rahalise toetuse lehe laadimine ei õnnestunud. Palun kontrolli, kas internetiühendus toimib ja proovi uuesti.</string>
+    <string name="tip_jar_title">Rahaline toetus</string>
 </resources>

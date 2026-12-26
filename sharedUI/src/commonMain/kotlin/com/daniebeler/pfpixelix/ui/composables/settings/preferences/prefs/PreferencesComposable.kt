@@ -32,6 +32,7 @@ import com.daniebeler.pfpixelix.domain.service.platform.PlatformFeatures
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.AutoplayVideoPref
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.CaptionTemplate
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.ClearCachePref
+import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.ContributePref
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.CustomizeAppIconPref
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.DefaultHomeTab
 import com.daniebeler.pfpixelix.ui.composables.settings.preferences.prefs.prefs.DefaultLicensePref
@@ -183,6 +184,8 @@ fun PreferencesComposable(
             Spacer(modifier = Modifier.height(6.dp))
 
             ClearCachePref(drawerState)
+
+            ContributePref { url -> viewModel.openUrl(url) }
 
             MoreSettingsPref { viewModel.openMoreSettingsPage() }
 

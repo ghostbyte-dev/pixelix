@@ -43,7 +43,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.daniebeler.pfpixelix.di.LocalAppComponent
 import com.daniebeler.pfpixelix.domain.service.platform.PlatformFeatures
-import com.daniebeler.pfpixelix.ui.composables.contribute.ContributeBottomSheet
 import com.daniebeler.pfpixelix.ui.composables.timelines.global_timeline.GlobalTimelineComposable
 import com.daniebeler.pfpixelix.ui.composables.timelines.home_timeline.HomeTimelineComposable
 import com.daniebeler.pfpixelix.ui.composables.timelines.local_timeline.LocalTimelineComposable
@@ -57,7 +56,6 @@ import org.jetbrains.compose.resources.vectorResource
 import pixelix.app.generated.resources.Res
 import pixelix.app.generated.resources.add_circle
 import pixelix.app.generated.resources.app_name
-import pixelix.app.generated.resources.coffee
 import pixelix.app.generated.resources.global
 import pixelix.app.generated.resources.global_timeline_explained
 import pixelix.app.generated.resources.home
@@ -85,11 +83,6 @@ fun HomeComposable(
     )
     var showBottomSheet by remember { mutableStateOf(false) }
 
-    val donationSheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-    )
-    var showDonationBottomSheet by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
     val appComponent = LocalAppComponent.current
@@ -126,15 +119,6 @@ fun HomeComposable(
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                             }
-                        }
-
-                        IconButton(onClick = {
-                            showDonationBottomSheet = true
-                        }) {
-                            Icon(
-                                imageVector = vectorResource(Res.drawable.coffee),
-                                contentDescription = "Coffee"
-                            )
                         }
 
                         if (!isNewPostButtonInNavBar) {
@@ -304,16 +288,6 @@ fun HomeComposable(
                     )
                 }
             }
-        }
-    }
-
-    if (showDonationBottomSheet) {
-        ModalBottomSheet(
-            onDismissRequest = {
-                showDonationBottomSheet = false
-            }, sheetState = donationSheetState
-        ) {
-            ContributeBottomSheet { url -> viewModel.openUrl(url) }
         }
     }
 }

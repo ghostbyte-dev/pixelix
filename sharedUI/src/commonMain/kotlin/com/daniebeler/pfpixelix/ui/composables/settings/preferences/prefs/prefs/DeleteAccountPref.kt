@@ -25,7 +25,7 @@ fun DeleteAccountPref(openUrl: () -> Unit) {
                 imageVector = vectorResource(Res.drawable.open), contentDescription = null
             )
         },
-        shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+        shapes = ListItemDefaults.segmentedShapes(index = 4, count = 5),
         onClick = openUrl,
         containerColor = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer

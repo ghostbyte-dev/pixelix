@@ -7,7 +7,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.daniebeler.pfpixelix.di.AppScope
 import com.daniebeler.pfpixelix.domain.service.general.Session
-import com.daniebeler.pfpixelix.domain.service.platform.Platform
 import com.daniebeler.pfpixelix.domain.service.preferences.UserPreferences
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -20,7 +19,6 @@ import kotlinx.coroutines.launch
 @Inject
 class HomeViewModel(
     private val prefs: UserPreferences,
-    private val platform: Platform,
     session: Session
 ) : ViewModel() {
 
@@ -38,9 +36,5 @@ class HomeViewModel(
     fun markPushPermissionRequested() {
         hasRequestedPushPermission = true
         prefs.hasRequestedPushPermission = true
-    }
-
-    fun openUrl (url: String) {
-        platform.openUrl(url)
     }
 }

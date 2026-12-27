@@ -115,6 +115,10 @@ fun ChatElementComposable(
     val showDeleteMessageDialog = remember { mutableStateOf(false) }
     var showMediaDialog by remember { mutableStateOf<Message?>(null) }
     var volumeOn by rememberSaveable { mutableStateOf(true) }
+    // Servers don't tell each other that a video was converted from a GIF, so GIFs from other servers
+    // can only be recognized by their content.
+    var isSilentClip by rememberSaveable(message.media) { mutableStateOf(false) }
+    val mediaType = if (isSilentClip) Message.TYPE_GIFV else message.type
 
     val backgroundColor = if (message.isAuthor) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer
     val textColor = if (message.isAuthor) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
@@ -226,14 +230,15 @@ fun ChatElementComposable(
                                 message.media?.let { media ->
                                     MessageMedia(
                                         media = media,
-                                        type = message.type,
-                                        onClick = { showMediaDialog = message },
+                                        type = mediaType,
+                                        onClick = { showMediaDialog = message.copy(type = mediaType) },
                                         volumeOn = volumeOn,
                                         onToggleVolume = { volumeOn = !volumeOn },
                                         time = if (message.text.isBlank()) messageTime else "",
                                         // Leaves enough room to read the text below
                                         minWidth = if (message.text.isBlank()) 0.dp else 200.dp,
-                                        knownSize = message.mediaSize
+                                        knownSize = message.mediaSize,
+                                        onSilentClipDetected = { isSilentClip = true }
                                     )
                                 }
 

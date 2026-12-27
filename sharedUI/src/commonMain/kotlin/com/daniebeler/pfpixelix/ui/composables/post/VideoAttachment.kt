@@ -45,9 +45,11 @@ import co.touchlab.kermit.Logger
 import com.daniebeler.pfpixelix.domain.service.general.NetworkProxy
 import com.daniebeler.pfpixelix.ui.composables.widgets.LocalVideoPlaybackCoordinator
 import com.daniebeler.pfpixelix.utils.KeepScreenOn
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flowOf
 import org.jetbrains.compose.resources.vectorResource
+import org.openani.mediamp.MediaStatus
 import org.openani.mediamp.MediampPlayer
 import org.openani.mediamp.PlaybackEvent
 import org.openani.mediamp.PlaybackException
@@ -74,6 +76,7 @@ fun VideoPlayerContent(
     autoplay: Boolean,
     onReady: () -> Unit = {},
     allowFullscreenOnClick: Boolean = true,
+    onSilentClipDetected: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val coordinator = LocalVideoPlaybackCoordinator.current
@@ -115,6 +118,19 @@ fun VideoPlayerContent(
     }
     DisposableEffect(id, coordinator) {
         onDispose { coordinator.clear(id) }
+    }
+    if (onSilentClipDetected != null) {
+        val latestOnSilentClipDetected by rememberUpdatedState(onSilentClipDetected)
+        val properties by player.mediaProperties.collectAsState()
+        val isSilentClip = state.mediaStatus == MediaStatus.Ready && audioTracks != null &&
+                tracks.isEmpty() && isShortClip(properties?.durationMillis)
+        LaunchedEffect(player, isSilentClip) {
+            if (isSilentClip) {
+                // Some backends report the tracks slightly after the media is ready
+                delay(300)
+                latestOnSilentClipDetected()
+            }
+        }
     }
     LaunchedEffect(player, state.isPlaying) {
         if (state.isPlaying) latestOnReady()
@@ -209,6 +225,10 @@ fun VideoPlayerContent(
         }
     }
 }
+
+/** Whether a video without sound is short enough to be treated like a GIF. */
+internal fun isShortClip(durationMillis: Long?): Boolean =
+    durationMillis != null && durationMillis in 1..30_000
 
 @Composable
 private fun PlaybackButton(playWhenReady: Boolean, onClick: () -> Unit) {

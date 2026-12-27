@@ -42,7 +42,7 @@ private val MaxImageLoadSize = 480.dp
 /**
  * The image, GIF or video of a message. A non-empty [time] is shown on top of it. Images are as wide as
  * their own dimensions require, but at least [minWidth]. [knownSize] avoids a size change once the
- * media is loaded.
+ * media is loaded. [onSilentClipDetected] is called for videos that are most likely converted GIFs.
  */
 @Composable
 fun MessageMedia(
@@ -54,9 +54,10 @@ fun MessageMedia(
     time: String,
     minWidth: Dp = 0.dp,
     knownSize: Size? = null,
+    onSilentClipDetected: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    var imageSize by remember(media) { mutableStateOf(knownSize.takeIf { type == Message.TYPE_GIFV }) }
+    var imageSize by remember(media, type) { mutableStateOf(knownSize.takeIf { type == Message.TYPE_GIFV }) }
     val sizeModifier = if (type == "photo" || type == Message.TYPE_GIFV) {
         imageSize?.let {
             val size = chatImageSize(it.width, it.height, minWidth)
@@ -111,7 +112,8 @@ fun MessageMedia(
                 volumeOn = volumeOn,
                 onToggleVolume = { onToggleVolume() },
                 autoplay = false,
-                allowFullscreenOnClick = true
+                allowFullscreenOnClick = true,
+                onSilentClipDetected = onSilentClipDetected
             )
         }
 

@@ -6,7 +6,7 @@ val VernissageCapabilities = Capabilities(
         supportsDMRequests = false,
         supportsPushNotifications = true
     ), post = PostCapabilities(
-        showCameraMetadata = true, showLikedBy = false
+        showCameraMetadata = true, showLikedBy = false, supportsMediaInComments = false
     ), profile = ProfileCapabilities(
         showCollectionsOwnProfile = false,
         showAdvancedMuteOptions = true,

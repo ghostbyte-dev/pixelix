@@ -42,7 +42,7 @@ interface PostService {
 
     fun getLikedPosts(maxId: String? = null): Flow<Resource<PaginatedResponse<Post>>>
 
-    fun createReply(postId: String, content: String): Flow<Resource<Post>>
+    fun createReply(postId: String, content: String, mediaIds: List<String> = emptyList()): Flow<Resource<Post>>
 
     fun getReplies(postId: String): Flow<Resource<List<ReplyNode>>>
     fun postContext(postId: String): Flow<Resource<PostContext>>
@@ -190,8 +190,8 @@ class PostServiceDelegate(
         current.getLikedPosts(maxId)
 
     override fun createReply(
-        postId: String, content: String
-    ): Flow<Resource<Post>> = current.createReply(postId, content)
+        postId: String, content: String, mediaIds: List<String>
+    ): Flow<Resource<Post>> = current.createReply(postId, content, mediaIds)
 
     override fun getReplies(postId: String): Flow<Resource<List<ReplyNode>>> =
         current.getReplies(postId)

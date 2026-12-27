@@ -97,8 +97,12 @@ class PixelfedPostService(
 
     }
 
-    override fun createReply(postId: String, content: String) = loadResource {
-        val dto = NewReply(status = content, toId = postId)
+    override fun createReply(postId: String, content: String, mediaIds: List<String>) = loadResource {
+        val dto = NewReply(
+            status = content,
+            toId = postId,
+            mediaIds = mediaIds.takeIf { it.isNotEmpty() }
+        )
         api.createReply(dto).toDomain()
     }
 

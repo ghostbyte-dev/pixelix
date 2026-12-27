@@ -8,7 +8,8 @@ val PixelfedCapabilities = Capabilities(
     ),
     post = PostCapabilities(
         showCameraMetadata = false,
-        showLikedBy = true
+        showLikedBy = true,
+        supportsMediaInComments = true
     ),
     profile = ProfileCapabilities(
         showCollectionsOwnProfile = true,

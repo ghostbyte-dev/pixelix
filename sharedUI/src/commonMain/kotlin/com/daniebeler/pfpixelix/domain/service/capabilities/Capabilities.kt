@@ -25,7 +25,8 @@ data class TrendingCapabilities(
 
 data class PostCapabilities(
     val showCameraMetadata: Boolean,
-    val showLikedBy: Boolean
+    val showLikedBy: Boolean,
+    val supportsMediaInComments: Boolean
 )
 
 data class ProfileCapabilities(

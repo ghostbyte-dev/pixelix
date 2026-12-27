@@ -40,6 +40,7 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,7 +65,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
@@ -80,7 +80,6 @@ import com.daniebeler.pfpixelix.domain.service.general.ReplyNode
 import com.daniebeler.pfpixelix.ui.composables.hashtagMentionText.HashtagsMentionsTextView
 import com.daniebeler.pfpixelix.ui.composables.states.ErrorComposable
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
-import com.daniebeler.pfpixelix.ui.composables.widgets.MaxLengthTextField
 import com.daniebeler.pfpixelix.ui.composables.widgets.SuggestionsBar
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
@@ -113,6 +112,8 @@ fun CommentsBottomSheet(
     sheetState: SheetState? = null
 ) {
     val suggestionsState by viewModel.hashtagMentionsSuggestionsManager.suggestionsState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(viewModel) { viewModel.observeReplyText() }
 
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -208,15 +209,17 @@ fun CommentsBottomSheet(
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    Box(Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
+                        ReplyImagePreview(viewModel)
+                    }
                     Row(
                         modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
                         verticalAlignment = Alignment.Bottom
                     ) {
                         OutlinedTextField(
-                            value = viewModel.replyText,
-                            onValueChange = { viewModel.updateReplyText(it) },
+                            state = viewModel.replyText,
                             placeholder = { Text(stringResource(Res.string.reply)) },
-                            singleLine = false,
+                            trailingIcon = attachReplyImageButton(viewModel),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -227,6 +230,7 @@ fun CommentsBottomSheet(
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(max = 200.dp)
+                                .receiveReplyImages(viewModel)
                                 .onFocusChanged { focusState ->
                                     viewModel.hashtagMentionsSuggestionsManager.onFocusChanged(
                                         focusState.isFocused
@@ -240,8 +244,6 @@ fun CommentsBottomSheet(
                         )
 
                         Spacer(Modifier.width(12.dp))
-
-                        val maxCharacters = viewModel.instance?.configuration?.statusConfig?.maxCharacters ?: Int.MAX_VALUE
 
                         if (viewModel.ownReplyState.isLoading) {
                             Box(
@@ -259,15 +261,11 @@ fun CommentsBottomSheet(
                         } else {
                             Button(
                                 onClick = {
-                                    if (!viewModel.ownReplyState.isLoading) {
-                                        focusManager.clearFocus()
-                                        keyboardController?.hide()
-
-                                        viewModel.createReply(post.id, viewModel.replyText.text)
-                                        viewModel.replyText = TextFieldValue()
-                                    }
+                                    focusManager.clearFocus()
+                                    keyboardController?.hide()
+                                    viewModel.sendReply(post.id)
                                 },
-                                enabled = viewModel.replyText.text.isNotBlank() && viewModel.replyText.text.length <= maxCharacters,
+                                enabled = viewModel.canSendReply,
                                 modifier = Modifier
                                     .height(56.dp)
                                     .width(56.dp),
@@ -310,10 +308,7 @@ fun CommentsBottomSheet(
                     state = suggestionsState,
                     bottomBarPadding = false,
                     onSelected = { selected ->
-                        viewModel.replyText =
-                            viewModel.hashtagMentionsSuggestionsManager.selectSuggestion(
-                                selected, viewModel.replyText
-                            )
+                        viewModel.selectReplySuggestion(selected)
                     }
                 )
             }
@@ -530,7 +525,7 @@ private fun ReplyElement(
         AddReplyDialog(onDismissRequest = { openAddReplyDialog.value = false }, onConfirmation = {
             openAddReplyDialog.value = false
             replyCount++
-            viewModel.createReply(reply.post.id, it)
+            viewModel.sendReply(reply.post.id)
         }, instance = instance, viewModel = viewModel)
     }
 
@@ -567,7 +562,7 @@ private fun ReplyElement(
 @Composable
 fun AddReplyDialog(
     onDismissRequest: () -> Unit,
-    onConfirmation: (replyText: String) -> Unit,
+    onConfirmation: () -> Unit,
     instance: Instance?,
     viewModel: PostViewModel
 ) {
@@ -601,28 +596,37 @@ fun AddReplyDialog(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    MaxLengthTextField(
-                        value = viewModel.replyText,
-                        onValueChange = { viewModel.updateReplyText(it) },
-                        textFieldModifier = Modifier.fillMaxWidth().onFocusChanged { focusState ->
-                            viewModel.hashtagMentionsSuggestionsManager.onFocusChanged(focusState.isFocused)
-                        },
-                        label = Res.string.reply,
-                        maxLength = instance?.configuration?.statusConfig?.maxCharacters,
-                        submit = { text ->
-                            onConfirmation(
-                                text
-                            )
-                            viewModel.replyText = TextFieldValue()
-                        },
+                    Box(Modifier.fillMaxWidth()) { ReplyImagePreview(viewModel) }
+                    TextField(
+                        state = viewModel.replyText,
+                        placeholder = { Text(stringResource(Res.string.reply)) },
+                        trailingIcon = attachReplyImageButton(viewModel),
+                        shape = MaterialTheme.shapes.medium,
                         colors = TextFieldDefaults.colors(
                             unfocusedIndicatorColor = Color.Transparent,
                             focusedIndicatorColor = Color.Transparent,
                             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
-
                         ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 200.dp)
+                            .receiveReplyImages(viewModel)
+                            .onFocusChanged { focusState ->
+                                viewModel.hashtagMentionsSuggestionsManager.onFocusChanged(focusState.isFocused)
+                            }
                     )
+                    val maxLength = instance?.configuration?.statusConfig?.maxCharacters
+                    val length = viewModel.replyText.text.length
+                    if (maxLength != null && length > maxLength - 30) {
+                        Text(
+                            text = stringResource(Res.string.character_count, length, maxLength),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (length > maxLength) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(4.dp)
+                        )
+                    }
                     Spacer(modifier = Modifier.height(24.dp))
 
                     Row(
@@ -630,12 +634,8 @@ fun AddReplyDialog(
                     ) {
                         TextButton(onClick = onDismissRequest) { Text(stringResource(Res.string.cancel)) }
                         TextButton(
-                            onClick = {
-                                onConfirmation(viewModel.replyText.text)
-                                viewModel.replyText = TextFieldValue()
-                            },
-                            enabled = (instance?.configuration?.statusConfig?.maxCharacters
-                                ?: Int.MAX_VALUE) > viewModel.replyText.text.length
+                            onClick = onConfirmation,
+                            enabled = viewModel.canSendReply
                         ) { Text(stringResource(Res.string.send)) }
                     }
                 }
@@ -650,10 +650,7 @@ fun AddReplyDialog(
                         state = suggestionsState,
                         bottomBarPadding = false,
                         onSelected = { selected ->
-                            viewModel.replyText =
-                                viewModel.hashtagMentionsSuggestionsManager.selectSuggestion(
-                                    selected, viewModel.replyText
-                                )
+                            viewModel.selectReplySuggestion(selected)
                         })
                 }
             }

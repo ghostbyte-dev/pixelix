@@ -269,6 +269,7 @@ fun PostComposable(
     ErrorComposableDialog(viewModel.ownReplyState.error, {
         viewModel.ownReplyState = OwnReplyState()
     })
+    ErrorComposableDialog(viewModel.replyAttachmentError, { viewModel.replyAttachmentError = "" })
     ErrorComposableDialog(viewModel.repliesState.error, {
         viewModel.repliesState = viewModel.repliesState.copy(error = "")
     })

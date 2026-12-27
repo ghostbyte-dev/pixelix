@@ -73,8 +73,12 @@ class VernissagePostService(
         api.getLikedPosts(maxId)
     }
 
-    override fun createReply(postId: String, content: String) = loadResource {
-        val dto = VernissageNewReplyDto(note = content, replyToStatusId = postId)
+    override fun createReply(postId: String, content: String, mediaIds: List<String>) = loadResource {
+        val dto = VernissageNewReplyDto(
+            note = content,
+            replyToStatusId = postId,
+            attachmentIds = mediaIds
+        )
         api.createReply(json.encodeToString(dto)).toDomain()
     }
 

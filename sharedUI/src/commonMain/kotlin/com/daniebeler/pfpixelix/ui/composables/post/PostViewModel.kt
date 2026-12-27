@@ -1,8 +1,11 @@
 package com.daniebeler.pfpixelix.ui.composables.post
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -33,20 +36,27 @@ import com.daniebeler.pfpixelix.domain.service.platform.Platform
 import com.daniebeler.pfpixelix.domain.service.preferences.UserPreferences
 import com.daniebeler.pfpixelix.domain.service.suggestions.HashtagMentionsSuggestionsManager
 import com.daniebeler.pfpixelix.domain.service.utils.Resource
+import com.daniebeler.pfpixelix.ui.composables.direct_messages.chat.isUnsupportedMediaType
 import com.daniebeler.pfpixelix.ui.composables.post.reply.OwnReplyState
 import com.daniebeler.pfpixelix.ui.composables.post.reply.RepliesState
 import com.daniebeler.pfpixelix.ui.composables.profile.RelationshipState
+import com.daniebeler.pfpixelix.utils.toKmpUri
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
+import pixelix.app.generated.resources.Res
+import pixelix.app.generated.resources.media_type_not_supported_server
 
 
 @ViewModelKey
@@ -88,8 +98,21 @@ class PostViewModel(
     var isDoubleTapEnabled by mutableStateOf(true)
     var isAutoplayVideos by mutableStateOf(true)
     var blurSensitiveContent by mutableStateOf(false)
-    var instance: Instance? = null
-    var replyText by mutableStateOf(TextFieldValue())
+    var instance: Instance? by mutableStateOf(null)
+    val replyText = TextFieldState()
+
+    /** The last text set by the app instead of the user, for which no suggestions are shown. */
+    private var programmaticReplyText: TextFieldValue? = null
+    var selectedReplyImage by mutableStateOf<PlatformFile?>(null)
+        private set
+
+    /** Why an image could not be attached to a comment. */
+    var replyAttachmentError by mutableStateOf("")
+
+    val canSendReply: Boolean
+        get() = !ownReplyState.isLoading &&
+                replyText.text.length <= (instance?.configuration?.statusConfig?.maxCharacters ?: Int.MAX_VALUE) &&
+                (replyText.text.isNotBlank() || selectedReplyImage != null)
 
     var volume by mutableStateOf(prefs.enableVolume)
     var relationshipState by mutableStateOf(RelationshipState())
@@ -215,41 +238,79 @@ class PostViewModel(
         }.launchIn(viewModelScope)
     }
 
-    fun createReply(postId: String, commentText: String) {
-        if (commentText.isNotEmpty()) {
-            postService.createReply(postId, commentText).onEach { result ->
-                when (result) {
-                    is Resource.Success -> {
-                        ownReplyState = OwnReplyState(reply = result.data)
+    /** Sends the written comment as a reply to the post or comment with the [postId]. */
+    fun sendReply(postId: String) {
+        if (!canSendReply) return
+        val text = replyText.toTextFieldValue()
+        val image = selectedReplyImage
+        replyText.clearText()
+        selectedReplyImage = null
+        ownReplyState = OwnReplyState(isLoading = true)
 
-                        val newNode = ReplyNode(
-                            post = result.data,
-                            knownReplyCount = 0,
-                            childrenState = ReplyChildrenState.Loaded(emptyList())
-                        )
-
-                        repliesState = if (postId == post?.id) {
-                            repliesState.copy(replies = repliesState.replies + newNode)
-                        } else {
-                            repliesState.copy(
-                                replies = repliesState.replies.insertChild(
-                                    postId,
-                                    newNode
-                                )
-                            )
-                        }
-                    }
-
-                    is Resource.Error -> {
-                        ownReplyState = OwnReplyState(error = result.message)
-                    }
-
-                    is Resource.Loading -> {
-                        ownReplyState = OwnReplyState(isLoading = true)
+        viewModelScope.launch {
+            val mediaIds = image?.let {
+                when (val upload = postEditorService.uploadMedia(it.toKmpUri()).last()) {
+                    is Resource.Success -> listOf(upload.data.id)
+                    else -> {
+                        onReplyFailed(upload.message.orEmpty(), text, image)
+                        return@launch
                     }
                 }
-            }.launchIn(viewModelScope)
+            }.orEmpty()
+            when (val result = postService.createReply(postId, text.text, mediaIds).last()) {
+                is Resource.Success -> onReplySent(postId, result.data)
+                else -> onReplyFailed(result.message.orEmpty(), text, image)
+            }
         }
+    }
+
+    private fun onReplySent(postId: String, reply: Post) {
+        ownReplyState = OwnReplyState(reply = reply)
+
+        val newNode = ReplyNode(
+            post = reply,
+            knownReplyCount = 0,
+            childrenState = ReplyChildrenState.Loaded(emptyList())
+        )
+        repliesState = repliesState.copy(
+            replies = if (postId == post?.id) {
+                repliesState.replies + newNode
+            } else {
+                repliesState.replies.insertChild(postId, newNode)
+            }
+        )
+    }
+
+    /** Puts the unsent comment back into the input, unless a new one was started meanwhile. */
+    private fun onReplyFailed(error: String, text: TextFieldValue, image: PlatformFile?) {
+        if (replyText.text.isEmpty() && selectedReplyImage == null) {
+            setReplyText(text)
+            selectedReplyImage = image
+        }
+        ownReplyState = OwnReplyState(error = error.ifBlank { "Unknown Error" })
+    }
+
+    /** Attaches the [image], and takes it back if it turns out that the server doesn't accept it. */
+    fun selectReplyImage(image: PlatformFile) {
+        val previousImage = selectedReplyImage
+        selectedReplyImage = image
+        viewModelScope.launch {
+            val mimeType = fileService.getMimeType(image)
+            val loadedInstance = instance
+                ?: (instanceService.getInstance().last() as? Resource.Success)?.data
+            val supportedTypes = loadedInstance?.configuration?.mediaAttachmentConfig?.supportedMimeTypes
+            if (isUnsupportedMediaType(mimeType, supportedTypes) && selectedReplyImage === image) {
+                selectedReplyImage = previousImage
+                replyAttachmentError = getString(
+                    Res.string.media_type_not_supported_server,
+                    mimeType.substringAfter('/').uppercase()
+                )
+            }
+        }
+    }
+
+    fun removeSelectedReplyImage() {
+        selectedReplyImage = null
     }
 
     fun deleteReply(postId: String) {
@@ -698,9 +759,29 @@ class PostViewModel(
         platform.shareText(text)
     }
 
-    fun updateReplyText(newReplyText: TextFieldValue) {
-        replyText = newReplyText
-        hashtagMentionsSuggestionsManager.changeText(newReplyText, viewModelScope)
+    /** Keeps the hashtag and mention suggestions up to date while a comment is being written. */
+    suspend fun observeReplyText() {
+        snapshotFlow { replyText.toTextFieldValue() }.collect { value ->
+            if (value != programmaticReplyText) {
+                programmaticReplyText = null
+                hashtagMentionsSuggestionsManager.changeText(value, viewModelScope)
+            }
+        }
     }
-}
 
+    fun selectReplySuggestion(suggestion: String) {
+        setReplyText(
+            hashtagMentionsSuggestionsManager.selectSuggestion(suggestion, replyText.toTextFieldValue())
+        )
+    }
+
+    private fun setReplyText(value: TextFieldValue) {
+        programmaticReplyText = value
+        replyText.edit {
+            replace(0, length, value.text)
+            selection = value.selection
+        }
+    }
+
+    private fun TextFieldState.toTextFieldValue() = TextFieldValue(text.toString(), selection)
+}

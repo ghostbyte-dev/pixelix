@@ -6,7 +6,7 @@ val NoCapabilities = Capabilities(
         supportsDMRequests = false,
         supportsPushNotifications = false
     ), post = PostCapabilities(
-        showCameraMetadata = false, showLikedBy = false
+        showCameraMetadata = false, showLikedBy = false, supportsMediaInComments = false
     ), profile = ProfileCapabilities(
         showCollectionsOwnProfile = false,
         showAdvancedMuteOptions = false,

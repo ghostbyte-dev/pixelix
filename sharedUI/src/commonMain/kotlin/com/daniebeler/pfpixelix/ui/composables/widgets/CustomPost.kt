@@ -90,7 +90,7 @@ fun CustomPost(
             ) {
                 if (post.mediaAttachments.isNotEmpty()) {
                     AsyncImage(
-                        model = if (isFullQuality) post.mediaAttachments[0].url
+                        model = if (isFullQuality && !post.mediaAttachments[0].isGif) post.mediaAttachments[0].url
                         else post.mediaAttachments[0].thumbnail ?: post.mediaAttachments[0].url,
                         contentScale = ContentScale.Crop,
                         contentDescription = null,

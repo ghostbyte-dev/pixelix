@@ -46,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -544,7 +545,7 @@ private fun PostMediaContent(
             ) { page ->
                 Box(modifier = Modifier.fillMaxSize().zIndex(10f)) {
                     PostImage(
-                        mediaAttachment = post.mediaAttachments[page],
+                        originalAttachment = post.mediaAttachments[page],
                         postId = postId,
                         setZindex = setZindex,
                         viewModel = viewModel,
@@ -576,7 +577,7 @@ private fun PostMediaContent(
     } else if (post.mediaAttachments.isNotEmpty()) {
         Box(modifier = Modifier.fillMaxSize().zIndex(10f)) {
             PostImage(
-                mediaAttachment = post.mediaAttachments[0],
+                originalAttachment = post.mediaAttachments[0],
                 postId = postId,
                 setZindex = setZindex,
                 viewModel = viewModel,
@@ -1035,7 +1036,7 @@ private fun PostDeleteDialog(viewModel: PostViewModel) {
 
 @Composable
 fun PostImage(
-    mediaAttachment: MediaAttachment,
+    originalAttachment: MediaAttachment,
     postId: String,
     setZindex: (zIndex: Float) -> Unit,
     viewModel: PostViewModel,
@@ -1048,6 +1049,8 @@ fun PostImage(
     pinned: Boolean
 ) {
     val likeHearts = remember { LikeHeartsState() }
+    var isSilentClip by rememberSaveable(originalAttachment.url) { mutableStateOf(false) }
+    val mediaAttachment = originalAttachment.asGifIf(isSilentClip)
     var imageLoaded by remember(mediaAttachment) { mutableStateOf(false) }
     var showMediaDialog by remember { mutableStateOf<MediaAttachment?>(null) }
     var altText by remember { mutableStateOf("") }
@@ -1106,7 +1109,16 @@ fun PostImage(
                         }
                     })
                 }) {
-            if (mediaAttachment.type != "video") {
+            if (mediaAttachment.isGif) {
+                GifAttachment(
+                    mediaAttachment,
+                    onSizeKnown = {
+                        zoomState.setContentSize(it)
+                        imageLoaded = true
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else if (mediaAttachment.type != "video") {
                 ImageWrapper(
                     mediaAttachment,
                     fullQuality,
@@ -1121,6 +1133,7 @@ fun PostImage(
                     viewModel,
                     { imageLoaded = true },
                     isMasonry,
+                    onSilentClipDetected = { isSilentClip = true },
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -1227,10 +1240,12 @@ private fun ImageWrapper(
 
 @Composable
 fun MediaDialog(
-    mediaAttachment: MediaAttachment, closeDialog: () -> Unit, postViewModel: PostViewModel
+    originalAttachment: MediaAttachment, closeDialog: () -> Unit, postViewModel: PostViewModel
 ) {
     val zoomState = rememberZoomState()
 
+    var isSilentClip by rememberSaveable(originalAttachment.url) { mutableStateOf(false) }
+    val mediaAttachment = originalAttachment.asGifIf(isSilentClip)
     var isLoading by remember { mutableStateOf(true) }
     Dialog(
         onDismissRequest = closeDialog,
@@ -1242,7 +1257,15 @@ fun MediaDialog(
         ) {
             LoadingComposable(isLoading)
             Box(modifier = Modifier.zIndex(2f).zoomable(zoomState)) {
-                if (mediaAttachment.type != "video") {
+                if (mediaAttachment.isGif) {
+                    GifAttachment(
+                        mediaAttachment,
+                        onSizeKnown = {
+                            zoomState.setContentSize(it)
+                            isLoading = false
+                        }
+                    )
+                } else if (mediaAttachment.type != "video") {
                     ImageWrapper(
                         mediaAttachment,
                         true,
@@ -1252,7 +1275,8 @@ fun MediaDialog(
                     )
                 } else {
                     VideoAttachment(
-                        mediaAttachment, postViewModel, { isLoading = false }, isMasonry = false
+                        mediaAttachment, postViewModel, { isLoading = false }, isMasonry = false,
+                        onSilentClipDetected = { isSilentClip = true }
                     )
                 }
             }
@@ -1269,12 +1293,17 @@ fun MediaDialog(
     }
 }
 
+/** Servers don't tell each other about converted GIFs, so some are only recognized by their content. */
+private fun MediaAttachment.asGifIf(isSilentClip: Boolean) =
+    if (isSilentClip) copy(type = MediaAttachment.TYPE_GIFV) else this
+
 @Composable
 private fun VideoAttachment(
     attachment: MediaAttachment,
     viewModel: PostViewModel,
     onReady: () -> Unit,
     isMasonry: Boolean,
+    onSilentClipDetected: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     VideoPlayerContent(
@@ -1286,6 +1315,8 @@ private fun VideoAttachment(
         autoplay = viewModel.isAutoplayVideos,
         onReady = onReady,
         allowFullscreenOnClick = !isMasonry,
+        // It may be a real video, which must not start by itself if autoplay is turned off
+        onSilentClipDetected = onSilentClipDetected.takeIf { viewModel.isAutoplayVideos },
         modifier = modifier,
     )
 }

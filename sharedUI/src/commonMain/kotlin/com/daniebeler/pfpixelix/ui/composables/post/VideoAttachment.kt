@@ -228,7 +228,7 @@ fun VideoPlayerContent(
 
 /** Whether a video without sound is short enough to be treated like a GIF. */
 internal fun isShortClip(durationMillis: Long?): Boolean =
-    durationMillis != null && durationMillis in 1..30_000
+    durationMillis != null && durationMillis in 1..10_000
 
 @Composable
 private fun PlaybackButton(playWhenReady: Boolean, onClick: () -> Unit) {

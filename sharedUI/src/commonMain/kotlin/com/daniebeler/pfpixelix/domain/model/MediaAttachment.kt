@@ -20,7 +20,17 @@ data class MediaAttachment(
     val description: String?,
     val license: License?,
     val place: Place?
-)
+) {
+    /** Whether this is a GIF that the server converted to a video. */
+    val isGif: Boolean get() = type == TYPE_GIFV
+
+    /** A small still image, if there is one. GIFs only have a [thumbnail], their [url] is a video. */
+    val stillUrl: String get() = previewUrl ?: thumbnail?.takeIf { isGif } ?: url
+
+    companion object {
+        const val TYPE_GIFV = "gifv"
+    }
+}
 
 data class MediaMetadata(
     val createDate: String?,

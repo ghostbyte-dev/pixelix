@@ -68,6 +68,7 @@ import coil3.size.Size
 import com.daniebeler.pfpixelix.domain.model.Message
 import com.daniebeler.pfpixelix.ui.composables.hashtagMentionText.HashtagsMentionsTextView
 import com.daniebeler.pfpixelix.ui.composables.post.HeartRedColor
+import com.daniebeler.pfpixelix.ui.composables.post.GifVideo
 import com.daniebeler.pfpixelix.ui.composables.post.VideoPlayerContent
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator

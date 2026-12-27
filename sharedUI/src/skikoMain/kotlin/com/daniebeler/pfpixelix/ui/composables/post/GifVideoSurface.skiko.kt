@@ -1,4 +1,4 @@
-package com.daniebeler.pfpixelix.ui.composables.direct_messages.chat
+package com.daniebeler.pfpixelix.ui.composables.post
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

@@ -33,6 +33,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.size.Precision
 import com.daniebeler.pfpixelix.domain.model.Message
+import com.daniebeler.pfpixelix.ui.composables.post.GifVideo
 import com.daniebeler.pfpixelix.ui.composables.post.VideoPlayerContent
 import com.daniebeler.pfpixelix.ui.composables.states.LoadingComposable
 

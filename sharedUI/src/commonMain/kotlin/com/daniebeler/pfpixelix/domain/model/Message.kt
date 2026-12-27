@@ -26,6 +26,6 @@ data class Message(
 ) {
     companion object {
         /** A GIF that the server converted to a video. */
-        const val TYPE_GIFV = "gifv"
+        const val TYPE_GIFV = MediaAttachment.TYPE_GIFV
     }
 }

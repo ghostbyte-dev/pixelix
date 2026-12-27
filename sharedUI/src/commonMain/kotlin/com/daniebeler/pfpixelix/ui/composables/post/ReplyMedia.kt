@@ -27,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.daniebeler.pfpixelix.domain.model.MediaAttachment
@@ -126,6 +128,14 @@ private fun ReplyMediaPreview(
                 imageVector = vectorResource(Res.drawable.eye_off),
                 contentDescription = stringResource(Res.string.sensitive_nsfw_media),
                 modifier = Modifier.size(36.dp)
+            )
+        } else if (attachment.isGif) {
+            GifVideo(
+                url = attachment.url,
+                onSizeKnown = {},
+                modifier = Modifier.matchParentSize().semantics {
+                    attachment.description?.let { contentDescription = it }
+                }
             )
         } else {
             AsyncImage(

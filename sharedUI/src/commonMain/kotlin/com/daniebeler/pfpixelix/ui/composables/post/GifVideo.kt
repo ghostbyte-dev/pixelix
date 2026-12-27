@@ -1,5 +1,8 @@
-package com.daniebeler.pfpixelix.ui.composables.direct_messages.chat
+package com.daniebeler.pfpixelix.ui.composables.post
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -8,12 +11,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.touchlab.kermit.Logger
+import com.daniebeler.pfpixelix.domain.model.MediaAttachment
 import com.daniebeler.pfpixelix.domain.service.general.NetworkProxy
 import kotlinx.coroutines.flow.filterIsInstance
 import org.openani.mediamp.MediampPlayer
@@ -66,6 +71,28 @@ internal fun GifVideo(url: String, onSizeKnown: (Size) -> Unit, modifier: Modifi
         player = player,
         modifier = modifier.onVisibilityChanged(minFractionVisible = 0.1f) { isVisible = it }
     )
+}
+
+/** A GIF at its own aspect ratio, as large as the available space allows. */
+@Composable
+internal fun GifAttachment(
+    attachment: MediaAttachment,
+    onSizeKnown: (Size) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var ratio by remember(attachment.url) {
+        mutableStateOf(attachment.aspectRatio?.toFloat()?.takeIf { it.isFinite() && it > 0f })
+    }
+    Box(modifier, contentAlignment = Alignment.Center) {
+        GifVideo(
+            url = attachment.url,
+            onSizeKnown = {
+                if (ratio == null) ratio = it.width / it.height
+                onSizeKnown(it)
+            },
+            modifier = Modifier.fillMaxWidth().aspectRatio(ratio ?: 1f)
+        )
+    }
 }
 
 /** Shows the video of the [player], cropped to fill the available space. */

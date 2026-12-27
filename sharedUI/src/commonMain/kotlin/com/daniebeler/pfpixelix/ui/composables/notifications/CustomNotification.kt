@@ -244,9 +244,9 @@ fun CustomNotification(
             val doesAncestorAttachmentExist = ancestorAttachments.isNotEmpty()
             if (showImage && (doesMediaAttachmentExist || doesAncestorAttachmentExist)) {
                 val previewUrl = if (doesMediaAttachmentExist) {
-                    notificationAttachments.firstOrNull()?.let { it.previewUrl ?: it.url }
+                    notificationAttachments.firstOrNull()?.stillUrl
                 } else {
-                    ancestorAttachments.firstOrNull()?.let { it.previewUrl ?: it.url }
+                    ancestorAttachments.firstOrNull()?.stillUrl
                 }
                 if (previewUrl != null) {
                     Spacer(modifier = Modifier.width(10.dp))

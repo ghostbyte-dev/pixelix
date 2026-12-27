@@ -19,5 +19,13 @@ data class Message(
     /** Whether the current user likes this message. */
     val liked: Boolean = false,
     /** Only filled if the server sends the likers along with the message. */
-    val likedByIds: List<String> = emptyList()
-)
+    val likedByIds: List<String> = emptyList(),
+    /** The dimensions of the media in pixels, if the server sends them. */
+    val mediaWidth: Int? = null,
+    val mediaHeight: Int? = null
+) {
+    companion object {
+        /** A GIF that the server converted to a video. */
+        const val TYPE_GIFV = "gifv"
+    }
+}

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size as GeometrySize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -120,7 +122,7 @@ fun ChatElementComposable(
     val arrangement = if (message.isAuthor) Arrangement.End else Arrangement.Start
     val contentAlignment = if (message.isAuthor) Alignment.TopEnd else Alignment.TopStart
 
-    val hasMedia = message.media != null
+    val hasMedia = message.media != null && !message.isDeleted
     val showLikes = message.likesCount > 0 && !message.isDeleted
     var isSingleLineBubble by remember(message.id, message.text, hasMedia) { mutableStateOf(!hasMedia) }
     val isPill = isSingleLineBubble && !hasMedia
@@ -143,6 +145,9 @@ fun ChatElementComposable(
     }
     val horizontalPadding = 14.dp
     val verticalPadding = 7.dp
+    val textBackground = Modifier
+        .background(backgroundColor)
+        .padding(horizontal = horizontalPadding, vertical = verticalPadding)
     val topOuterPadding = if (hasPrevSameSender) 1.dp else 4.dp
     val bottomOuterPadding = if (hasNextSameSender) 1.dp else 4.dp
 
@@ -193,9 +198,9 @@ fun ChatElementComposable(
                         modifier = Modifier
                             .padding(bottom = if (showLikes) LikesBadgeOverhang else 0.dp)
                             .clip(bubbleShape)
-                            .background(color = backgroundColor)
                             .longPressable(enabled = !message.isDeleted) { showMenu = true }
-                            .padding(horizontal = horizontalPadding, vertical = verticalPadding)
+                            // Media fills the whole bubble, only the text below it has a background
+                            .then(if (hasMedia) Modifier else textBackground)
                     ) {
                         if (message.isDeleted) {
                             Column {
@@ -217,7 +222,7 @@ fun ChatElementComposable(
                                 }
                             }
                         } else {
-                            Column {
+                            MediaWithText {
                                 message.media?.let { media ->
                                     MessageMedia(
                                         media = media,
@@ -225,9 +230,11 @@ fun ChatElementComposable(
                                         onClick = { showMediaDialog = message },
                                         volumeOn = volumeOn,
                                         onToggleVolume = { volumeOn = !volumeOn },
-                                        textColor = textColor
+                                        time = if (message.text.isBlank()) messageTime else "",
+                                        // Leaves enough room to read the text below
+                                        minWidth = if (message.text.isBlank()) 0.dp else 200.dp,
+                                        knownSize = message.mediaSize
                                     )
-                                    Spacer(Modifier.height(4.dp))
                                 }
 
                                 if (message.text.isNotBlank()) {
@@ -243,16 +250,15 @@ fun ChatElementComposable(
                                             }
                                         },
                                         onOpenUrl = openUrl,
-                                        modifier = if (hasMedia) Modifier.fillMaxWidth() else Modifier,
+                                        modifier = if (hasMedia) Modifier.fillMaxWidth().then(textBackground) else Modifier,
                                         navController = navController
                                     )
-                                } else if (messageTime.isNotEmpty()) {
+                                } else if (!hasMedia && messageTime.isNotEmpty()) {
                                     Text(
                                         text = messageTime,
                                         color = textColor.copy(alpha = 0.72f),
                                         style = MaterialTheme.typography.labelSmall,
-                                        lineHeight = 1.2.em,
-                                        modifier = Modifier.align(Alignment.End)
+                                        lineHeight = 1.2.em
                                     )
                                 }
                             }
@@ -407,6 +413,13 @@ private fun MessageMenu(
     }
 }
 
+private val Message.mediaSize: GeometrySize?
+    get() {
+        val width = mediaWidth?.takeIf { it > 0 } ?: return null
+        val height = mediaHeight?.takeIf { it > 0 } ?: return null
+        return GeometrySize(width.toFloat(), height.toFloat())
+    }
+
 /** How far the likes badge hangs out below the message bubble. */
 private val LikesBadgeOverhang = 18.dp
 
@@ -437,6 +450,26 @@ private fun LikesBadge(likesCount: Int, onClick: () -> Unit, modifier: Modifier 
                 style = MaterialTheme.typography.labelMedium,
                 lineHeight = 1.17.em
             )
+        }
+    }
+}
+
+/** Places the elements below each other, all following ones being exactly as wide as the first. */
+@Composable
+private fun MediaWithText(content: @Composable () -> Unit) {
+    Layout(content) { measurables, constraints ->
+        val first = measurables.firstOrNull()?.measure(constraints)
+        val width = first?.width ?: 0
+        val others = measurables.drop(1).map {
+            it.measure(constraints.copy(minWidth = width, maxWidth = width, minHeight = 0))
+        }
+        val placeables = listOfNotNull(first) + others
+        layout(width, placeables.sumOf { it.height }) {
+            var y = 0
+            placeables.forEach {
+                it.placeRelative(0, y)
+                y += it.height
+            }
         }
     }
 }
@@ -576,7 +609,14 @@ private fun MediaDialogChat(
         ) {
             LoadingComposable(isLoading)
             Box(modifier = Modifier.zIndex(2f).zoomable(zoomState).clickable { }) {
-                if (message.type != "video") {
+                if (message.type == Message.TYPE_GIFV) {
+                    var size by remember { mutableStateOf(message.mediaSize) }
+                    GifVideo(
+                        url = message.media,
+                        onSizeKnown = { if (size == null) size = it },
+                        modifier = Modifier.fillMaxWidth().aspectRatio(size?.let { it.width / it.height } ?: 1f)
+                    )
+                } else if (message.type != "video") {
                     AsyncImage(
                         model = ImageRequest.Builder(LocalPlatformContext.current).data(
                             message.media

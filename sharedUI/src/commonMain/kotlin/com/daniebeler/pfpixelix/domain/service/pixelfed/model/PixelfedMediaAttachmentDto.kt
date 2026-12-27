@@ -37,7 +37,9 @@ data class PixelfedMetaDto(
 
 @Serializable
 data class PixelfedOriginalDto(
-    @SerialName("aspect") val aspect: Double
+    @SerialName("aspect") val aspect: Double,
+    @SerialName("width") val width: Int? = null,
+    @SerialName("height") val height: Int? = null
 )
 
 fun PixelfedMediaAttachmentDto.toDomain(): MediaAttachment {

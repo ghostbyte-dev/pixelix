@@ -37,6 +37,8 @@ data class PixelfedDirectMessageItemDto(
 )
 
 fun PixelfedDirectMessageItemDto.toDomain(): Message {
+    val attachment = this.media.firstOrNull()
+    val originalMedia = attachment?.meta?.original
     return Message(
         hidden = this.sensitive ?: false,
         id = this.id,
@@ -45,13 +47,16 @@ fun PixelfedDirectMessageItemDto.toDomain(): Message {
         seen = true,
         text = this.text ?: "",
         timeAgo = this.createdAt ?: "",
-        type = this.type ?: "text",
-        media = this.media.firstOrNull()?.url,
+        // Pixelfed converts GIFs to videos, only the attachment tells them apart
+        type = if (attachment?.type == Message.TYPE_GIFV) Message.TYPE_GIFV else this.type ?: "text",
+        media = attachment?.url,
         senderId = this.senderId,
         timestamp = this.createdAt.orEmpty(),
         likesCount = maxOf(this.likesCount, if (this.liked) 1 else 0),
         liked = this.liked,
-        likedByIds = this.likedBy
+        likedByIds = this.likedBy,
+        mediaWidth = originalMedia?.width,
+        mediaHeight = originalMedia?.height
     )
 }
 

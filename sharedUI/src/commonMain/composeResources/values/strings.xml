@@ -447,4 +447,5 @@
         <item quantity="one">View %1$d more reply</item>
         <item quantity="other">View %1$d more replies</item>
     </plurals>
+    <string name="media_type_not_supported_server">This server doesn't support %1$s files.</string>
 </resources>

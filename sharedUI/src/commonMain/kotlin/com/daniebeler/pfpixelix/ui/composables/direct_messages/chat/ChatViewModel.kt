@@ -1,8 +1,11 @@
 package com.daniebeler.pfpixelix.ui.composables.direct_messages.chat
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -12,8 +15,10 @@ import com.daniebeler.pfpixelix.domain.model.Chat
 import com.daniebeler.pfpixelix.domain.model.Conversation
 import com.daniebeler.pfpixelix.domain.model.Message
 import com.daniebeler.pfpixelix.domain.model.NewMessage
+import com.daniebeler.pfpixelix.domain.service.file.FileService
 import com.daniebeler.pfpixelix.domain.service.general.AuthService
 import com.daniebeler.pfpixelix.domain.service.general.DirectMessagesService
+import com.daniebeler.pfpixelix.domain.service.general.InstanceService
 import com.daniebeler.pfpixelix.domain.service.general.Session
 import com.daniebeler.pfpixelix.domain.service.platform.Platform
 import com.daniebeler.pfpixelix.domain.service.suggestions.HashtagMentionsSuggestionsManager
@@ -27,10 +32,14 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
+import pixelix.app.generated.resources.Res
+import pixelix.app.generated.resources.media_type_not_supported_server
 
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding<ViewModel>())
@@ -39,6 +48,8 @@ class ChatViewModel(
     private val directMessagesService: DirectMessagesService,
     private val authService: AuthService,
     private val platform: Platform,
+    private val fileService: FileService,
+    instanceService: InstanceService,
     val hashtagMentionsSuggestionsManager: HashtagMentionsSuggestionsManager,
     pushNotificationIntentHandler: PushNotificationIntentHandler,
     session: Session
@@ -50,10 +61,22 @@ class ChatViewModel(
         get() = authService.getCurrentSession()?.accountId.orEmpty()
 
     var chatState by mutableStateOf(ChatState())
-    var newMessage by mutableStateOf(TextFieldValue())
+    val newMessage = TextFieldState()
+
+    /** The last text set by the app instead of the user, for which no suggestions are shown. */
+    private var programmaticText: TextFieldValue? = null
     var newMessageState by mutableStateOf(NewMessageState())
     var selectedImage by mutableStateOf<PlatformFile?>(null)
         private set
+
+    /** Why an image could not be attached. Separate from [newMessageState], which may be sending. */
+    var attachmentError by mutableStateOf("")
+
+    /** The media types the server accepts, or null if they could not be loaded. */
+    private val supportedMimeTypes = viewModelScope.async {
+        val instance = instanceService.getInstance().last()
+        (instance as? Resource.Success)?.data?.configuration?.mediaAttachmentConfig?.supportedMimeTypes
+    }
 
     /** Who liked the message whose likes sheet is open, or null while the sheet is closed. */
     var likedByState by mutableStateOf<LikedByState?>(null)
@@ -72,15 +95,45 @@ class ChatViewModel(
                 getChatMessages(resolvedConversationId, refreshing = false)
             }
         }.launchIn(viewModelScope)
+
+        snapshotFlow { newMessage.toTextFieldValue() }.onEach { value ->
+            if (value != programmaticText) {
+                programmaticText = null
+                hashtagMentionsSuggestionsManager.changeText(value, viewModelScope)
+            }
+        }.launchIn(viewModelScope)
     }
 
-    fun changeNewMessageText(value: TextFieldValue) {
-        newMessage = value
-        hashtagMentionsSuggestionsManager.changeText(value, viewModelScope)
+    fun selectSuggestion(suggestion: String) {
+        setNewMessage(
+            hashtagMentionsSuggestionsManager.selectSuggestion(suggestion, newMessage.toTextFieldValue())
+        )
     }
 
+    private fun setNewMessage(value: TextFieldValue) {
+        programmaticText = value
+        newMessage.edit {
+            replace(0, length, value.text)
+            selection = value.selection
+        }
+    }
+
+    private fun TextFieldState.toTextFieldValue() = TextFieldValue(text.toString(), selection)
+
+    /** Attaches the [image], and takes it back if it turns out that the server doesn't accept it. */
     fun selectImage(image: PlatformFile) {
+        val previousImage = selectedImage
         selectedImage = image
+        viewModelScope.launch {
+            val mimeType = fileService.getMimeType(image)
+            if (isUnsupportedMediaType(mimeType, supportedMimeTypes.await()) && selectedImage === image) {
+                selectedImage = previousImage
+                attachmentError = getString(
+                    Res.string.media_type_not_supported_server,
+                    mimeType.substringAfter('/').uppercase()
+                )
+            }
+        }
     }
 
     fun removeSelectedImage() {
@@ -289,9 +342,9 @@ class ChatViewModel(
     fun sendMessage() {
         val conversationId = chatState.conversationId ?: return
         if (!canSendMessage || newMessageState.isLoading) return
-        val text = newMessage
+        val text = newMessage.toTextFieldValue()
         val image = selectedImage
-        newMessage = TextFieldValue()
+        newMessage.clearText()
         selectedImage = null
         newMessageState = NewMessageState(isLoading = true)
 
@@ -337,7 +390,7 @@ class ChatViewModel(
 
     /** Puts the unsent message back into the input, unless a new one was started meanwhile. */
     private fun onSendFailed(error: String, text: TextFieldValue, image: PlatformFile?) {
-        if (newMessage.text.isEmpty()) newMessage = text
+        if (newMessage.text.isEmpty()) setNewMessage(text)
         if (selectedImage == null) selectedImage = image
         newMessageState = NewMessageState(error = error.ifBlank { "Unknown Error" })
     }

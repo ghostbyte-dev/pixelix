@@ -79,6 +79,7 @@ import com.daniebeler.pfpixelix.ui.composables.widgets.SuggestionsBar
 import com.daniebeler.pfpixelix.ui.navigation.AppNavigator
 import com.daniebeler.pfpixelix.ui.navigation.Destination
 import com.daniebeler.pfpixelix.utils.formatLocalizedOnlyDate
+import com.daniebeler.pfpixelix.utils.receiveImages
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import io.github.vinceglb.filekit.dialogs.FileKitMode
 import io.github.vinceglb.filekit.dialogs.FileKitType
@@ -315,8 +316,7 @@ fun ChatComposable(
                             verticalAlignment = Alignment.Bottom
                         ) {
                             OutlinedTextField(
-                                value = viewModel.newMessage,
-                                onValueChange = { viewModel.changeNewMessageText(it) },
+                                state = viewModel.newMessage,
                                 placeholder = { Text(stringResource(Res.string.message)) },
                                 trailingIcon = {
                                     IconButton(
@@ -329,7 +329,6 @@ fun ChatComposable(
                                         )
                                     }
                                 },
-                                singleLine = false,
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -337,7 +336,10 @@ fun ChatComposable(
                                     unfocusedBorderColor = Color.Transparent,
                                     focusedBorderColor = Color.Transparent
                                 ),
-                                modifier = Modifier.weight(1f).heightIn(max = 200.dp),
+                                modifier = Modifier.weight(1f).heightIn(max = 200.dp).receiveImages(
+                                    onImage = { viewModel.selectImage(it) },
+                                    onError = { viewModel.attachmentError = it.message.orEmpty() }
+                                ),
                                 shape = CircleShape,
                                 keyboardOptions = KeyboardOptions(
                                     capitalization = KeyboardCapitalization.Sentences,
@@ -400,10 +402,7 @@ fun ChatComposable(
                             state = suggestionsState,
                             bottomBarPadding = false,
                             onSelected = { selected ->
-                                viewModel.newMessage =
-                                    viewModel.hashtagMentionsSuggestionsManager.selectSuggestion(
-                                        selected, viewModel.newMessage
-                                    )
+                                viewModel.selectSuggestion(selected)
                             })
                     }
                 }
@@ -412,6 +411,7 @@ fun ChatComposable(
         ErrorComposableDialog(viewModel.newMessageState.error, {
             viewModel.newMessageState = NewMessageState()
         })
+        ErrorComposableDialog(viewModel.attachmentError, { viewModel.attachmentError = "" })
 
         MaxWidthTopBar {
             TopAppBar(

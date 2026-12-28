@@ -446,4 +446,5 @@
     <string name="tip_jar_load_error">Rahalise toetuse lehe laadimine ei õnnestunud. Palun kontrolli, kas internetiühendus toimib ja proovi uuesti.</string>
     <string name="tip_jar_title">Rahaline toetus</string>
     <string name="tip_jar_signature">Daniel ja Emanuel</string>
+    <string name="media_type_not_supported_server">See server ei toeta %1$s faile.</string>
 </resources>

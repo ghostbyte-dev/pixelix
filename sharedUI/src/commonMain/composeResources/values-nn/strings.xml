@@ -408,7 +408,7 @@
     <string name="feedback_btn_title">Del tilbakemeldingar</string>
     <string name="feedback_btn_desc">Dine idéar bidreg direkte til å forbetre applikasjonen</string>
     <string name="translations_title">Omsettingar</string>
-    <string name="translations_desc">Vil du sjå Pixelix på ditt eige språk? Vi er avhengige av det flotte fellesskapet vårt for å gjerne applikasjonen tilgjengeleg for alle rundt om i verda.</string>
+    <string name="translations_desc">Vil du sjå Pixelix på ditt eige språk? Vi er avhengige av det flotte fellesskapet vårt for å gjere applikasjonen tilgjengeleg for alle rundt om i verda.</string>
     <string name="translations_btn_title">Hjelp til med å omsette Pixelix</string>
     <string name="translations_btn_desc">Del språkferdigheitene dine med fellesskapet</string>
     <string name="add_account">Legg til konto</string>
@@ -455,4 +455,17 @@
         <item quantity="one">Vis eitt svar til</item>
         <item quantity="other">Vis %1$d svar til</item>
     </plurals>
+    <string name="like">Lik</string>
+    <string name="unlike">Slutt å like</string>
+    <string name="copy_text">Kopier tekst</string>
+    <string name="tip_jar_headline">Spander ein kaffi på oss</string>
+    <string name="tip_jar_desc">Hei! Vi er Daniel og Emanuel, to brør som bygger Pixelix på fritida vår, ved sida av universitetsstudium og andre prosjekt. Om du likar applikasjonen hadde vi sett stor pris på litt driks – det hjelper oss med å halde prosjektet i gang.</string>
+    <string name="tip_jar_signature">Daniel &amp; Emanuel</string>
+    <string name="tip_jar_note">Drikkepengar låser ikkje opp noko. Pixelix er gratis for alle, med eller utan driks.</string>
+    <string name="tip_jar_load_error">Kunne ikkje laste drikkepengar. Sjekk tilkoplinga di og prøv igjen.</string>
+    <string name="tip_jar_retry">Prøv igjen</string>
+    <string name="tip_jar_thank_you">Tusen takk for støtta di! ❤️</string>
+    <string name="tip_jar_failed">Kunne ikkje fullføre betalinga. Du er ikkje blitt belasta.</string>
+    <string name="media_type_not_supported_server">Denne tenaren støttar ikkje %1$s-filer.</string>
+    <string name="tip_jar_title">Drikkepengar</string>
 </resources>

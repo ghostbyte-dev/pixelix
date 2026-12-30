@@ -10,17 +10,17 @@
     <path
         android:pathData="M3,0.16L23,0.16L23,10.16L13,10.16l0,10L3,20.16Z"
         android:strokeWidth="0.75"
-        android:fillColor="#f2ffff"
+        android:fillColor="#000000"
         android:strokeLineCap="round"/>
     <path
         android:pathData="m23,10.16l10,0l0,20L13,30.16l0,-10l10,0z"
         android:strokeWidth="0.75"
-        android:fillColor="#f2ffff"
+        android:fillColor="#000000"
         android:strokeLineCap="round"/>
     <path
         android:pathData="M3,30.16L3,40.16L13,40.16l0,-10z"
         android:strokeWidth="0.75"
-        android:fillColor="#f2ffff"
+        android:fillColor="#000000"
         android:strokeLineCap="round"/>
   </group>
 </vector>

@@ -629,7 +629,7 @@ private fun MediaDialogChat(
                         ).size(Size.ORIGINAL).precision(Precision.EXACT).build(),
                         contentDescription = null,
                         modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.FillBounds,
+                        contentScale = ContentScale.Fit,
                         onSuccess = { state ->
                         })
                 } else {

@@ -5,7 +5,6 @@ package com.daniebeler.pfpixelix.domain.service.file
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.okio.OkioSerializer
-import androidx.datastore.core.okio.WebLocalStorage
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferencesSerializer
@@ -31,7 +30,7 @@ actual class FileService actual constructor(
 
         actual fun createPreferences(name: String): DataStore<Preferences> {
             return PreferenceDataStoreFactory.create(
-                storage = WebLocalStorage(
+                storage = LocalStorage(
                     name = name,
                     serializer = PreferencesSerializer,
                 )
@@ -39,7 +38,7 @@ actual class FileService actual constructor(
         }
         actual fun <T> createDataStore(name: String, serializer: OkioSerializer<T>): DataStore<T> {
             return DataStoreFactory.create(
-                storage = WebLocalStorage(
+                storage = LocalStorage(
                     name = name,
                     serializer = serializer,
                 )

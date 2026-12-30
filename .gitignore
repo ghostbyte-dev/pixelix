@@ -23,3 +23,4 @@ package*.json
 .flatpak-builder
 .flatpak-gradle
 /sharedUI/src/commonMain/composeResources/values/version.xml
+.wrangler

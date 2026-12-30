@@ -27,6 +27,13 @@ export async function onRequest({ request, next, env }) {
         return errorResponse("Invalid target URL", 400, request);
     }
 
+    // Required environment variable: comma-separated origins of the websites that may use
+    // this proxy, e.g. "https://app.example.com". If it is missing, every request is rejected.
+    const allowedOrigins = (env?.ALLOWED_ORIGINS ?? "").split(",").map(origin => origin.trim().toLowerCase().replace(/\/$/, "")).filter(Boolean);
+    if (!allowedOrigins.includes(request.headers.get("Origin"))) {
+        return errorResponse("Origin not allowed", 403, request);
+    }
+
     // Optional Pages environment variable: comma-separated exact upstream hostnames.
     const allowedHosts = env?.ALLOWED_HOSTS?.split(",").map(host => host.trim().toLowerCase()).filter(Boolean);
     if (allowedHosts?.length && !allowedHosts.includes(target.hostname)) {

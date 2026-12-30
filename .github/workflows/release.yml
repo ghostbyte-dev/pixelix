@@ -191,3 +191,8 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           gh release upload "$TAG" "pixelix_${TAG}.flatpak" --clobber
+  web:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy-web.yml
+    secrets: inherit

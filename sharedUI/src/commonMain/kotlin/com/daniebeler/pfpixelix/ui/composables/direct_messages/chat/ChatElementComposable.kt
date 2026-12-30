@@ -611,10 +611,12 @@ private fun MediaDialogChat(
     ) {
         Box(
             modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.8f))
-                .clickable { closeDialog() }, contentAlignment = Alignment.Center
+                .clickable(interactionSource = null, indication = null) { closeDialog() },
+            contentAlignment = Alignment.Center
         ) {
             LoadingComposable(isLoading)
-            Box(modifier = Modifier.zIndex(2f).zoomable(zoomState).clickable { }) {
+            Box(modifier = Modifier.zIndex(2f).zoomable(zoomState)
+                .clickable(interactionSource = null, indication = null) { }) {
                 if (message.type == Message.TYPE_GIFV) {
                     var size by remember { mutableStateOf(message.mediaSize) }
                     GifVideo(

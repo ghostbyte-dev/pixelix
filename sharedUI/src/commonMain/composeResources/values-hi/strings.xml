@@ -16,16 +16,16 @@
     <string name="load_more">अधिक प्रदर्शित करें</string>
     <string name="follow">अनुसरण करें</string>
     <string name="unfollow">अनुसरण हटाएँ</string>
-    <string name="followers">अनुसरणकर्ताओं</string>
+    <string name="followers">अनुसरणकर्ता</string>
     <plurals name="follower">
         <item quantity="one">अनुसरणकर्ता</item>
-        <item quantity="other">अनुसरणकर्ताओं</item>
+        <item quantity="other">अनुसरणकर्ता</item>
     </plurals>
     <plurals name="following">
         <item quantity="one">अनुसृत</item>
         <item quantity="other">अनुसृत</item>
     </plurals>
-    <string name="posts_title">लेखों</string>
+    <string name="posts_title">लेख</string>
     <plurals name="posts">
         <item quantity="one">लेख</item>
         <item quantity="other">लेखों</item>
@@ -197,7 +197,7 @@
     <string name="conversation_unhidden">वार्तालाप दृश्य किया गया</string>
     <string name="mute_conversation">वार्तालाप मौन करें</string>
     <string name="unmute_conversation">वार्तालाप का मौन हटाएँ</string>
-    <string name="media_type_not_supported_server">यह सेवक %1$s संचिकाओं का समर्थन नहीं करता।</string>
+    <string name="media_type_not_supported_server">इस सेवक पर %1$s संचिकाएँ समर्थित नहीं हैं।</string>
     <string name="conversation_muted">वार्तालाप मौन किया गया</string>
     <string name="conversation_unmuted">वार्तालाप का मौन हटाया गया</string>
     <string name="group_details">समूह विवरण</string>
@@ -353,7 +353,7 @@
     <string name="brand">व्यापार-चिह्न</string>
     <string name="model">प्रतिरूप</string>
     <string name="flash">क्षणिक-प्रकाश</string>
-    <string name="lens">दर्शक-काच</string>
+    <string name="lens">काचिका</string>
     <string name="focal_length">केंद्र-दूरी</string>
     <string name="focal_length_35mm">केंद्र-दूरी 35 mm</string>
     <string name="aperture">प्रकाश-रंध्र</string>

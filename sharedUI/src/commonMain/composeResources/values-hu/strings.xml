@@ -453,4 +453,25 @@
     <string name="notification_settings">Értesítési beállítások</string>
     <string name="select_from_gallery">Kiválasztás a galériából</string>
     <string name="select_from_files">Kiválasztás fájlok közül</string>
+    <string name="text_size">Szövegméret</string>
+    <string name="text_size_small">Kicsi</string>
+    <string name="text_size_normal">Normál</string>
+    <string name="text_size_large">Nagy</string>
+    <string name="text_size_extra_large">Extra nagy</string>
+    <string name="like">Kedvelés</string>
+    <string name="copy_text">Szöveg másolása</string>
+    <string name="tip_jar_headline">Vegyél nekünk egy kávét</string>
+    <string name="tip_jar_desc">Szia! Mi Daniel és Emanuel vagyunk. Két testvér, akik a Pixelixet fejlesztjük szabadidőnkben az egyetemi tanulmányaink és más projektek mellett.Ha kedveled az alkalmazást, egy kis borravalóval bearanyozhatod a napunkat, és segíthetsz folytatni a munkát.</string>
+    <string name="tip_jar_signature">Daniel és Emanuel</string>
+    <string name="tip_jar_note">A támogatás nem nyit meg új funkciókat. A Pixelix ingyenes marad mindenkinek, borravalóval vagy anélkül.</string>
+    <string name="tip_jar_load_error">Az oldal nem tölthető be.Ellenőrizd az internetkapcsolatot és próbáld újra.</string>
+    <string name="tip_jar_retry">Próbáld újra</string>
+    <string name="tip_jar_thank_you">Köszönjük szépen a támogatást.❤️</string>
+    <string name="tip_jar_pending">A támogatás jóváhagyásra vár. Köszönjük!</string>
+    <string name="tip_jar_failed">A vásárlást nem lehet teljesíteni. Nem történt terhelés.</string>
+    <plurals name="view_more_replies">
+        <item quantity="one">Még %1$d válasz mutatása</item>
+        <item quantity="other">Még %1$d válasz mutatása</item>
+    </plurals>
+    <string name="media_type_not_supported_server">A kiszolgáló nem támogat %1$s fájlokat.</string>
 </resources>

@@ -4,7 +4,7 @@
     <string name="settings">विन्यास</string>
     <string name="liked_posts">रुचित लेख</string>
     <string name="bookmarked_posts">संचित लेख</string>
-    <string name="followed_hashtags">अनुसृत चिह्न</string>
+    <string name="followed_hashtags">अनुसृत विषय-चिह्न</string>
     <string name="blocked_accounts">अवरुद्ध व्यक्तिविवरण</string>
     <string name="muted_accounts">मौन व्यक्तिविवरण</string>
     <string name="logout">निर्गम</string>
@@ -12,11 +12,11 @@
     <string name="block_this_profile">व्यक्तिविवरण अवरुद्ध करें</string>
     <string name="unblock_this_profile">व्यक्तिविवरण अनवरुद्ध करें</string>
     <string name="mute_this_profile">व्यक्तिविवरण मौन करें</string>
-    <string name="unmute_this_profile">व्यक्तिविवरण अमौन करें</string>
+    <string name="unmute_this_profile">व्यक्तिविवरण मौन हटाएँ</string>
     <string name="load_more">अधिक प्रदर्शित करें</string>
     <string name="follow">अनुसरण करें</string>
     <string name="unfollow">अनुसरण हटाएँ</string>
-    <string name="followers">अनुसरणकर्ता</string>
+    <string name="followers">अनुसरणकर्ताओं</string>
     <plurals name="follower">
         <item quantity="one">अनुसरणकर्ता</item>
         <item quantity="other">अनुसरणकर्ताओं</item>
@@ -32,7 +32,7 @@
     </plurals>
     <string name="hashtags">विषय-चिह्न</string>
     <string name="reblogged_your_post">आपका लेख पुनःप्रकाशित किया</string>
-    <string name="liked_your_post">आपका लेख रुचा</string>
+    <string name="liked_your_post">आपके लेख को रुचित किया</string>
     <string name="followed_you">आपका अनुसरण किया</string>
     <string name="share_this_post">यह लेख साझा करें</string>
     <string name="trending">प्रचलित</string>
@@ -91,7 +91,7 @@
     <string name="alt_text">विकल्प पाठ</string>
     <string name="caption">वर्णन</string>
     <string name="sensitive_nsfw_media">संवेदनशील / कार्यस्थल हेतु असुरक्षित माध्यम</string>
-    <string name="content_warning_or_spoiler_text">सामग्री चेतावनी</string>
+    <string name="content_warning_or_spoiler_text">सामग्री-चेतावनी अथवा कथाभंग पाठ</string>
     <string name="audience">दर्शकगण</string>
     <string name="unlisted">सूचीबहिर्भूत</string>
     <string name="followers_only">केवल अनुसरणकर्ता</string>
@@ -101,19 +101,19 @@
     <string name="visibility_x">दृश्यता: %1$s</string>
     <string name="clear_cache">संचित-स्मृति रिक्त करें</string>
     <string name="preferences">वरीयताएँ</string>
-    <string name="hide_sensitive_content">संवेदनशील सामग्री गुप्त करें</string>
+    <string name="hide_sensitive_content">संवेदनशील सामग्री अदृश्य करें</string>
     <string name="about_x">%1$s के विषय में</string>
     <string name="more_settings">अधिक विन्यास</string>
     <string name="no_trending_profiles">कोई प्रचलित व्यक्तिविवरण नहीं</string>
     <string name="no_trending_hashtags">कोई प्रचलित विषय-चिह्न नहीं</string>
     <string name="no_categories">कोई श्रेणी नहीं</string>
-    <string name="no_cameras">कोई दर्शन-यंत्र नहीं</string>
-    <string name="no_lenses">कोई दृष्टि-काच नहीं</string>
-    <string name="no_films">कोई चित्र-पटल नहीं</string>
+    <string name="no_cameras">कोई छायाग्राही नहीं</string>
+    <string name="no_lenses">कोई काचिकाएँ नहीं</string>
+    <string name="no_films">कोई चित्रपट नहीं</string>
     <string name="no_trending_posts">कोई प्रचलित लेख नहीं</string>
     <string name="upload_your_first_post">अपना प्रथम लेख आरोहित करें</string>
     <string name="the_profiles_you_follow_will_appear_here">आपके अनुसृत व्यक्तिविवरण यहाँ प्रदर्शित होंगे</string>
-    <string name="explore_trending_profiles">प्रचलित व्यक्तिविवरणों का अन्वेषण करें</string>
+    <string name="explore_trending_profiles">प्रचलित व्यक्तिविवरणों का पर्यवेक्षण करें</string>
     <string name="nobody_follows_you_yet">अभी आपका कोई अनुसरण नहीं करता</string>
     <string name="empty">रिक्त</string>
     <string name="follow_accounts_or_hashtags_to_fill_your_home_timeline">अपनी मुख्य कालरेखा भरने हेतु व्यक्तिविवरण या विषय-चिह्न का अनुसरण करें</string>
@@ -162,7 +162,7 @@
     <string name="unmute_account">व्यक्तिविवरण का मौन हटाएँ?</string>
     <string name="mute">मौन करें</string>
     <string name="mute_account">व्यक्तिविवरण मौन करें?</string>
-    <string name="sent_a_dm">गुप्त संदेश प्रेषित किया</string>
+    <string name="sent_a_dm">निजी संदेश प्रेषित किया</string>
     <string name="theme_system">तंत्र</string>
     <string name="theme_dark">अंधकारमय</string>
     <string name="theme_light">प्रकाशमय</string>
@@ -238,10 +238,10 @@
     <string name="two_icons_info">यदि मूल चिह्न से भिन्न कोई चिह्न चयनित किया जाए, तो आपके अनुप्रयोग-कोष्ठ में दो चिह्न दृश्य होंगे।</string>
     <string name="current_account">वर्तमान व्यक्तिविवरण:</string>
     <string name="other_accounts">अन्य व्यक्तिविवरण:</string>
-    <string name="add_pixelfed_account">Pixelfed व्यक्तिविवरण संयोजित करें</string>
+    <string name="add_pixelfed_account">Pixelfed व्यक्तिविवरण जोड़ें</string>
     <string name="download_image">प्रतिमा अवरोहित करें</string>
     <string name="profile">व्यक्तिविवरण</string>
-    <string name="alerts">प्राप्ति-पेटिका</string>
+    <string name="alerts">प्राप्तपेटिका</string>
     <string name="are_you_sure_you_want_to_remove_this_account">क्या आप निश्चित हैं कि आप इस व्यक्तिविवरण को हटाना चाहते हैं?</string>
     <string name="remove_account">व्यक्तिविवरण हटाएँ?</string>
     <string name="remove">हटाएँ</string>
@@ -249,7 +249,7 @@
     <string name="mutual_followers">पारस्परिक अनुसरणकर्ता</string>
     <string name="license">अनुज्ञप्ति: %1$s</string>
     <string name="license_label">अनुज्ञप्ति</string>
-    <string name="hide_alt_text_button">अदृश्य-पाठ बटन छिपाएँ</string>
+    <string name="hide_alt_text_button">विकल्प-पाठ बटन अदृश्य करें</string>
     <string name="instances">सेवक:</string>
     <string name="total_posts">कुल लेख:</string>
     <string name="total_users">कुल प्रयोक्ता:</string>
@@ -277,7 +277,7 @@
     <string name="unlike">अरुचि करें</string>
     <string name="copy_text">पाठ प्रतिलिपि करें</string>
     <string name="this_message_was_deleted_by_the_user">यह संदेश प्रयोक्ता द्वारा विलोपित किया गया।</string>
-    <string name="video_player_not_supported">चित्र-यंत्रक असमर्थित है</string>
+    <string name="video_player_not_supported">चलच्चित्र-प्रदर्शक असमर्थित है</string>
     <string name="blur_sensitive_content">संवेदनशील सामग्री अस्पष्ट करें</string>
     <plurals name="seconds_ago">
         <item quantity="one">%1$d क्षण पूर्व</item>
@@ -288,8 +288,8 @@
         <item quantity="other">%1$d मिनटों पूर्व</item>
     </plurals>
     <plurals name="hours_ago">
-        <item quantity="one">%1$d घंटा पूर्व</item>
-        <item quantity="other">%1$d घंटे पूर्व</item>
+        <item quantity="one">%1$d घण्टा पूर्व</item>
+        <item quantity="other">%1$d घण्टे पूर्व</item>
     </plurals>
     <plurals name="days_ago">
         <item quantity="one">%1$d दिन पूर्व</item>
@@ -320,7 +320,7 @@
     <string name="scam">प्रवंचना</string>
     <string name="terrorism">आतंकवाद</string>
     <string name="reported">सूचना दी गई</string>
-    <string name="delete_account">प्रयोक्ता-पञ्जी विलोपित करें</string>
+    <string name="delete_account">प्रयोक्ता-पंजिका विलोपित करें</string>
     <string name="character_count">%1$d / %2$d अक्षर</string>
     <string name="swipe_between_tabs">टैब परिवर्तन हेतु स्वाइप करें</string>
     <string name="double_tap_to_like">लेखों में रुचि हेतु दोहरा स्पर्श करें</string>
@@ -338,7 +338,7 @@
     <string name="include_profile_in_search_engines">व्यक्तिविवरण अन्वेषक-यंत्रों में सम्मिलित करें</string>
     <string name="optional_end_date">वैकल्पिक अंत-तिथि</string>
     <string name="requested">अनुरोधित</string>
-    <string name="new_comment">नई टिप्पणी लिखी</string>
+    <string name="new_comment">नवीन टिप्पणी लिखी</string>
     <string name="follow_request">आपका अनुसरण करने का अनुरोध किया</string>
     <string name="new_status">नवीन लेख का निर्माण किया</string>
     <string name="boosted_status_updated">पुनःप्रकाशित लेख अद्यतन हुआ</string>
@@ -346,9 +346,9 @@
     <string name="accept_follow_request">अनुसरण अनुरोध स्वीकार करें</string>
     <string name="reject_follow_request">अनुसरण अनुरोध अस्वीकार करें</string>
     <string name="reason">कारण</string>
-    <string name="caption_template">वर्णन-साँचा</string>
+    <string name="caption_template">वर्णन-प्रतिरूप</string>
     <string name="send">प्रेषित करें</string>
-    <string name="default_visibility">स्वभाविक दृश्यता</string>
+    <string name="default_visibility">पूर्वनिर्धारित दृश्यता</string>
     <string name="mentioned_only">केवल उल्लिखित</string>
     <string name="brand">व्यापार-चिह्न</string>
     <string name="model">प्रतिरूप</string>
@@ -363,7 +363,7 @@
     <string name="creation_date">निर्माण-तिथि</string>
     <string name="creation_time">निर्माण-काल</string>
     <string name="disable_comments">टिप्पणियाँ अक्षम करें</string>
-    <string name="category">वर्ग</string>
+    <string name="category">श्रेणी</string>
     <string name="next">अग्रिम</string>
     <string name="publish">प्रकाशित करें</string>
     <string name="gps_coordinates">GPS निर्देशांक</string>
@@ -372,10 +372,10 @@
     <string name="film">चित्र-पटल</string>
     <string name="chemistry">रसायनशास्त्र</string>
     <string name="scanner">क्रमवीक्षक</string>
-    <string name="hide_camera_metadata">चित्र-यंत्र अधि-अंक अदृश्य करें</string>
+    <string name="hide_camera_metadata">छायाग्राही अधि-अंक अदृश्य करें</string>
     <string name="back">पश्चात्</string>
     <string name="edit_images">चित्र संपादित करें</string>
-    <string name="compress">संक्षिप्त करें</string>
+    <string name="compress">संपीडित करें</string>
     <string name="compressing">संपीडित किया जा रहा है…</string>
     <string name="default_license">पूर्वनिर्धारित अनुज्ञप्ति</string>
     <string name="fields">क्षेत्र</string>
@@ -387,7 +387,7 @@
     <string name="new_post_settings">नवीन लेख विन्यास</string>
     <string name="show_new_post_button">नौवहन पट्टिका में नवीन लेख बटन दृश्य करें</string>
     <string name="use_dynamic_colors">गतिशील रंगों का उपयोग करें</string>
-    <string name="default_timeline_tab">पूर्वनिर्धारित कालरेखा पटलिका</string>
+    <string name="default_timeline_tab">पूर्वनिर्धारित कालरेखा टैब</string>
     <string name="editors_choice_accounts">संपादकीय चयन: पंजिका</string>
     <string name="editors_choice_accounts_explained">इस सेवक पर संग्रहाध्यक्षों द्वारा प्रदर्शित कलाकारों का संग्रह।</string>
     <string name="editors_choice_posts">संपादकीय चयन: लेख</string>

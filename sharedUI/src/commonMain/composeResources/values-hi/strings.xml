@@ -28,7 +28,7 @@
     <string name="posts_title">लेख</string>
     <plurals name="posts">
         <item quantity="one">लेख</item>
-        <item quantity="other">लेखों</item>
+        <item quantity="other">लेख</item>
     </plurals>
     <string name="hashtags">विषय-चिह्न</string>
     <string name="reblogged_your_post">आपका लेख पुनःप्रकाशित किया</string>

@@ -8,13 +8,13 @@
         <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16x16.png">
         <link rel="manifest" href="./manifest.json">
         <title>Pixelix</title>
-        <!-- Privacy-friendly analytics by Plausible -->
-        <script async src="https://plausible.ghostbyte.dev/js/pa-LiShkp0Ek_PRGMwp76qac.js"></script>
+        <!-- Privacy-friendly analytics by Plausible, proxied through /px/ by the Caddy server -->
+        <script async src="/px/app.js"></script>
         <script>
             window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
             // In-app navigation pushes history entries without changing the URL. Automatic capture
             // would count each of those as another pageview, so send a single one per load instead.
-            plausible.init({ autoCapturePageviews: false });
+            plausible.init({ autoCapturePageviews: false, endpoint: "/px/e" });
             plausible('pageview');
         </script>
         <style>

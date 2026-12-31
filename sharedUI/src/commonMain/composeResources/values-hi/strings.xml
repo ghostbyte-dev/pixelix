@@ -10,7 +10,7 @@
     <string name="logout">निर्गम</string>
     <string name="share_this_profile">व्यक्तिविवरण साझा करें</string>
     <string name="block_this_profile">व्यक्तिविवरण अवरुद्ध करें</string>
-    <string name="unblock_this_profile">व्यक्तिविवरण अनवरुद्ध करें</string>
+    <string name="unblock_this_profile">व्यक्तिविवरण का अवरोध हटाएँ</string>
     <string name="mute_this_profile">व्यक्तिविवरण मौन करें</string>
     <string name="unmute_this_profile">व्यक्तिविवरण मौन हटाएँ</string>
     <string name="load_more">अधिक प्रदर्शित करें</string>
@@ -46,10 +46,10 @@
     <string name="admin">प्रशासक</string>
     <string name="users">प्रयोक्ता</string>
     <string name="stats">सांख्यिकी</string>
-    <string name="unblock">अनवरुद्ध करें</string>
-    <string name="unblock_caps">अनवरुद्ध करें</string>
-    <string name="unblock_account">व्यक्तिविवरण अनवरुद्ध करें?</string>
-    <string name="confirm_to_unblock_this_account">अनवरुद्ध करने की पुष्टि करें</string>
+    <string name="unblock">अवरोध हटाएँ</string>
+    <string name="unblock_caps">अवरोध हटाएँ</string>
+    <string name="unblock_account">व्यक्तिविवरण का अवरोध हटाएँ?</string>
+    <string name="confirm_to_unblock_this_account">इस व्यक्तिविवरण का अवरोध हटाने की पुष्टि करें</string>
     <string name="no_blocked_accounts">कोई अवरुद्ध व्यक्तिविवरण नहीं</string>
     <string name="cancel">निरस्त करें</string>
     <string name="post_by">द्वारा लेख</string>

@@ -79,8 +79,8 @@
     <string name="home">गृह</string>
     <string name="likes">%1$s रुचि</string>
     <string name="search">अन्वेषण</string>
-    <string name="unmute_caps">मौन मुक्त करें</string>
-    <string name="unmute">मौन मुक्त करें</string>
+    <string name="unmute_caps">मौन हटाएँ</string>
+    <string name="unmute">मौन हटाएँ</string>
     <string name="media_description">माध्यम विवरण</string>
     <string name="no_posts_yet">अभी कोई लेख नहीं</string>
     <string name="mentioned_you_in_a_post">आपका उल्लेख किया</string>
@@ -108,7 +108,7 @@
     <string name="no_trending_hashtags">कोई प्रचलित विषय-चिह्न नहीं</string>
     <string name="no_categories">कोई श्रेणी नहीं</string>
     <string name="no_cameras">कोई छायाग्राही नहीं</string>
-    <string name="no_lenses">कोई काचिकाएँ नहीं</string>
+    <string name="no_lenses">कोई काचिका नहीं</string>
     <string name="no_films">कोई चित्रपट नहीं</string>
     <string name="no_trending_posts">कोई प्रचलित लेख नहीं</string>
     <string name="upload_your_first_post">अपना प्रथम लेख आरोहित करें</string>
@@ -235,7 +235,7 @@
     <string name="change">परिवर्तन</string>
     <string name="mentioned_you">आपका उल्लेख किया</string>
     <string name="latest_image_widget_description">अपने मुख्य पटल पर ही मुख्य कालरेखा के नवीनतम लेख का अवलोकन करें</string>
-    <string name="two_icons_info">यदि मूल चिह्न से भिन्न कोई चिह्न चयनित किया जाए, तो आपके अनुप्रयोग-कोष्ठ में दो चिह्न दृश्य होंगे।</string>
+    <string name="two_icons_info">यदि पूर्वनिर्धारित चिह्न से भिन्न कोई चिह्न चयनित किया जाए, तो आपके अनुप्रयोग-कोष्ठ में दो चिह्न दृश्य होंगे।</string>
     <string name="current_account">वर्तमान व्यक्तिविवरण:</string>
     <string name="other_accounts">अन्य व्यक्तिविवरण:</string>
     <string name="add_pixelfed_account">Pixelfed व्यक्तिविवरण जोड़ें</string>
@@ -369,7 +369,7 @@
     <string name="gps_coordinates">GPS निर्देशांक</string>
     <string name="latitude">अक्षांश</string>
     <string name="longitude">देशांतर</string>
-    <string name="film">चित्र-पटल</string>
+    <string name="film">चित्रपट</string>
     <string name="chemistry">रसायनशास्त्र</string>
     <string name="scanner">क्रमवीक्षक</string>
     <string name="hide_camera_metadata">छायाग्राही अधि-अंक अदृश्य करें</string>
@@ -379,7 +379,7 @@
     <string name="compressing">संपीडित किया जा रहा है…</string>
     <string name="default_license">पूर्वनिर्धारित अनुज्ञप्ति</string>
     <string name="fields">क्षेत्र</string>
-    <string name="add_field">क्षेत्र संयोजित करें</string>
+    <string name="add_field">क्षेत्र जोड़ें</string>
     <string name="key">कुंजी</string>
     <string name="value">मूल्य</string>
     <string name="content_settings">सामग्री विन्यास</string>

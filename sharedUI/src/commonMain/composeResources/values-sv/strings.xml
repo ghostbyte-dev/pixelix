@@ -452,4 +452,27 @@
     <string name="members">Medlemmar</string>
     <string name="this_message_was_deleted_by_the_user">Detta meddelande raderades av användaren.</string>
     <string name="show_new_post_button">Visa knapp för nytt inlägg i navigeringsfältet</string>
+    <string name="text_size">Textstorlek</string>
+    <string name="text_size_small">Liten</string>
+    <string name="text_size_normal">Normal</string>
+    <string name="text_size_large">Stor</string>
+    <string name="text_size_extra_large">Extra stor</string>
+    <plurals name="view_more_replies">
+        <item quantity="one">Visa %1$d mer svar</item>
+        <item quantity="other">Visa %1$d mera svar</item>
+    </plurals>
+    <string name="like">Gilla</string>
+    <string name="unlike">Avgilla</string>
+    <string name="copy_text">Kopiera text</string>
+    <string name="tip_jar_title">Dricksburk</string>
+    <string name="tip_jar_headline">Köp oss en kaffe</string>
+    <string name="tip_jar_desc">Hej! Vi är Daniel och Emanuel, två bröder som bygger Pixelix på fritiden, vid sidan av universitetsstudier och andra projekt. Om du gillar appen blir vi jätteglada för en liten slant – det hjälper oss att hålla projektet igång.</string>
+    <string name="tip_jar_note">Dricks låser inte upp någonting. Pixelix förblir gratis för alla, med eller utan dricks.</string>
+    <string name="tip_jar_load_error">Dricks kunde inte laddas. Kontrollera din anslutning och försök igen.</string>
+    <string name="tip_jar_retry">Försök igen</string>
+    <string name="tip_jar_thank_you">Tack så mycket för ditt stöd! ❤️</string>
+    <string name="tip_jar_pending">Ditt dricks väntar på godkännande. Tack!</string>
+    <string name="tip_jar_failed">Köpet kunde inte slutföras. Du har inte debiterats.</string>
+    <string name="tip_jar_signature">Daniel &amp; Emanuel</string>
+    <string name="media_type_not_supported_server">Den här servern stöder inte %1$s-filer.</string>
 </resources>

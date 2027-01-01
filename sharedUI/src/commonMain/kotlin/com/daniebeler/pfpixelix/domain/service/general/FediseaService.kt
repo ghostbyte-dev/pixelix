@@ -35,7 +35,7 @@ class FediseaService(
         backendType: BackendType,
         limit: Int
     ): Flow<Resource<FediseaServersResponse>> = loadResource {
-        val softwareName = if (backendType == BackendType.PIXELFED) "pixelfed" else "Vernissage"
+        val softwareName = if (backendType == BackendType.PIXELFED) "pixelfed" else "vernissage"
         api.getOpenServers(search, software = softwareName, size = limit)
     }
 }
